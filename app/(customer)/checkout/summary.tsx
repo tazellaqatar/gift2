@@ -15,10 +15,10 @@ import { offerBusinessName, offerIcon, offerImage, offerTitle, offerTone } from 
 import { useThemeRefresh } from '@/src/lib/theme';
 import { getOffer, validatePromoCode } from '@/src/lib/data';
 import { useGiftDraft } from '@/src/lib/gift-draft';
+import { formatMoney } from '@/src/lib/money';
+import { SERVICE_FEE_PERCENT, serviceFeeMinor } from '@/src/lib/pricing';
 import type { AccentTone, Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
-
-const SERVICE_FEE_MINOR = 0;
 
 export default function CheckoutSummaryScreen() {
   useThemeRefresh();
@@ -66,7 +66,9 @@ export default function CheckoutSummaryScreen() {
   }
 
   const tone = offerTone(offer) as AccentTone;
-  const total = draft.amountMinor + SERVICE_FEE_MINOR;
+  const lang = i18n.language === 'ar' ? 'ar' : 'en';
+  const feeMinor = serviceFeeMinor(draft.amountMinor);
+  const total = draft.amountMinor + feeMinor;
 
   async function applyPromo() {
     if (!promo.trim()) {
@@ -101,7 +103,10 @@ export default function CheckoutSummaryScreen() {
 
       <Card style={styles.lines}>
         <Row label={t('checkout.giftCard')} value={t('checkout.amount')} />
-        <Row label={t('checkout.fee')} value="QAR 0.00" />
+        <Row
+          label={t('checkout.feePercent', { percent: SERVICE_FEE_PERCENT })}
+          value={formatMoney(feeMinor, lang)}
+        />
         <View style={styles.divider} />
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t('checkout.total')}</Text>

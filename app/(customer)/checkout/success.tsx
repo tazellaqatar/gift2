@@ -56,7 +56,10 @@ export default function CheckoutSuccessScreen() {
   }, [orderId, draft.amountMinor]);
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
-  const wantsWhatsapp = draft.deliveryMethod === 'whatsapp';
+  // A self-purchase lands in the buyer's own My Gifts, so there is nobody to
+  // send it to and the WhatsApp share step does not apply.
+  const isSelf = Boolean(draft.buyForSelf);
+  const wantsWhatsapp = !isSelf && draft.deliveryMethod === 'whatsapp';
   const whatsappPhone = draft.recipient?.phone ?? '';
   const canWhatsapp = wantsWhatsapp && isUsablePhone(whatsappPhone);
 
@@ -84,18 +87,24 @@ export default function CheckoutSuccessScreen() {
           <Glyph name="congratulations" size={44} />
         </View>
         <Text style={styles.title}>
-          {scheduled ? t('checkout.scheduledTitle') : t('checkout.successTitle')}
+          {isSelf
+            ? t('checkout.selfSuccessTitle')
+            : scheduled
+              ? t('checkout.scheduledTitle')
+              : t('checkout.successTitle')}
         </Text>
         <Text style={styles.body}>
-          {scheduled && draft.deliveryDate
-            ? t('checkout.scheduledBody', {
-                date: formatDate(draft.deliveryDate, i18n.language),
-              })
-            : wantsWhatsapp
-              ? t('checkout.whatsappSuccessBody', {
-                  name: draft.recipient?.name ?? t('send.recipientTitle'),
+          {isSelf
+            ? t('checkout.selfSuccessBody')
+            : scheduled && draft.deliveryDate
+              ? t('checkout.scheduledBody', {
+                  date: formatDate(draft.deliveryDate, i18n.language),
                 })
-              : t('checkout.successBody', { name: draft.recipient?.name ?? t('send.recipientTitle') })}
+              : wantsWhatsapp
+                ? t('checkout.whatsappSuccessBody', {
+                    name: draft.recipient?.name ?? t('send.recipientTitle'),
+                  })
+                : t('checkout.successBody', { name: draft.recipient?.name ?? t('send.recipientTitle') })}
         </Text>
 
         <Card style={styles.receipt}>

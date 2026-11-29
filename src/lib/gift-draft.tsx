@@ -55,6 +55,8 @@ export interface GiftDraft {
   deliveryMethod: DeliveryMethod;
   deliveryDate: string | null;
   message: string;
+  /** The buyer keeps the card: it is issued straight into My Gifts. */
+  buyForSelf: boolean;
   /** Card cover id from `src/lib/gift-covers.ts`. */
   cover: string;
   media: GiftMedia | null;
@@ -79,6 +81,7 @@ export const EMPTY_DRAFT: GiftDraft = {
   deliveryMethod: 'email',
   deliveryDate: null,
   message: '',
+  buyForSelf: false,
   cover: DEFAULT_COVER_ID,
   media: null,
   cardBackItems: [],
