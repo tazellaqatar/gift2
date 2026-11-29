@@ -11,6 +11,7 @@ import { IconTile, type IconTileTone } from '@/src/components/IconTile';
 import { Screen } from '@/src/components/Screen';
 import { claimShareUrl } from '@/src/lib/claim-link';
 import { buyerClaimLink, getNotification, markNotificationRead } from '@/src/lib/data';
+import { notificationCopy } from '@/src/lib/notification-copy';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { formatDate } from '@/src/lib/time';
 import type { AppNotification, NotificationKind } from '@/src/lib/types';
@@ -109,6 +110,12 @@ export default function NotificationDetailScreen() {
     );
   }
 
+  const copy = notificationCopy(item);
+  const values = {
+    name: item.name || t('notifications.someone'),
+    ...(copy.bulk ? { count: item.count } : {}),
+  };
+
   return (
     <Screen>
       <FlowHeader title={t('notifications.detailTitle')} onBack={() => router.back()} />
@@ -119,9 +126,9 @@ export default function NotificationDetailScreen() {
           size={64}
           tone={KIND_TONE[item.kind] ?? 'lavender'}
         />
-        <Text style={styles.title}>{t(item.titleKey)}</Text>
+        <Text style={styles.title}>{t(copy.titleKey, values)}</Text>
         <Text style={styles.date}>{formatDate(item.created_at, i18n.language)}</Text>
-        <Text style={styles.body}>{t(item.bodyKey)}</Text>
+        <Text style={styles.body}>{t(copy.bodyKey, values)}</Text>
       </Card>
 
       {item.kind === 'due' && item.gift_id ? (

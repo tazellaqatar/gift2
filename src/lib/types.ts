@@ -231,6 +231,10 @@ export interface AppNotification {
   created_at: string;
   read: boolean;
   gift_id?: string;
+  /** Sender/recipient name for the body's {{name}} placeholder. */
+  name?: string;
+  /** Set on batched bulk-order notifications, which use plural copy. */
+  count?: number;
   /** Set when support answered a ticket — opens the thread in the app. */
   support_request_id?: string;
 }

@@ -11,7 +11,13 @@ import { FlowHeader } from '@/src/components/FlowHeader';
 import { IconTile, type IconTileTone } from '@/src/components/IconTile';
 import { Screen } from '@/src/components/Screen';
 import { useAuth } from '@/src/lib/auth';
-import { listNotifications, markAllNotificationsRead, markNotificationRead } from '@/src/lib/data';
+import {
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  PAGE_SIZE,
+} from '@/src/lib/data';
+import { notificationCopy } from '@/src/lib/notification-copy';
 import {
   enablePushNotifications,
   getPushPermission,
@@ -51,6 +57,8 @@ export default function NotificationsScreen() {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   // The system permission prompt can only be asked once per install, so it is
   // requested here, with context, and only if this card has not been answered.
   const [showPushPrompt, setShowPushPrompt] = useState(false);
@@ -60,12 +68,33 @@ export default function NotificationsScreen() {
     try {
       const rows = await listNotifications();
       setNotifications(rows);
+      // A short page means there is nothing more to fetch. A full one might be
+      // the whole history, but the next tap will simply come back empty.
+      setHasMore(rows.length >= PAGE_SIZE.notifications);
     } catch {
       setNotifications([]);
+      setHasMore(false);
     } finally {
       setLoading(false);
     }
   }, []);
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const rows = await listNotifications({ offset: notifications.length });
+      setNotifications((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...rows.filter((item) => !seen.has(item.id))];
+      });
+      setHasMore(rows.length >= PAGE_SIZE.notifications);
+    } catch {
+      // Keep the rows already on screen; the button remains for another try.
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   // Reload every time the screen comes back, so a notification marked as read
   // elsewhere stays read.
@@ -175,33 +204,48 @@ export default function NotificationsScreen() {
         />
       ) : (
         <View style={styles.list}>
-          {notifications.map((item) => (
-            <Pressable
-              key={item.id}
-              onPress={() => open(item)}
-              accessibilityRole="button"
-              accessibilityLabel={t(item.titleKey)}
-              style={({ pressed }) => pressed && styles.pressed}
-            >
-              <Card tone={item.read ? 'surface' : 'teal'} style={styles.item}>
-                <IconTile
-                  icon={KIND_ICON[item.kind] ?? 'bell'}
-                  size={46}
-                  tone={KIND_TONE[item.kind] ?? 'lavender'}
-                />
-                <View style={styles.copy}>
-                  <Text style={styles.title}>{t(item.titleKey)}</Text>
-                  <Text style={styles.body} numberOfLines={2}>
-                    {t(item.bodyKey)}
-                  </Text>
-                  <Text style={styles.date}>
-                    {formatDate(item.created_at, i18n.language)}
-                  </Text>
-                </View>
-                {!item.read ? <View style={styles.dot} /> : null}
-              </Card>
-            </Pressable>
-          ))}
+          {notifications.map((item) => {
+            const copy = notificationCopy(item);
+            const values = {
+              name: item.name || t('notifications.someone'),
+              ...(copy.bulk ? { count: item.count } : {}),
+            };
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => open(item)}
+                accessibilityRole="button"
+                accessibilityLabel={t(copy.titleKey, values)}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <Card tone={item.read ? 'surface' : 'teal'} style={styles.item}>
+                  <IconTile
+                    icon={KIND_ICON[item.kind] ?? 'bell'}
+                    size={46}
+                    tone={KIND_TONE[item.kind] ?? 'lavender'}
+                  />
+                  <View style={styles.copy}>
+                    <Text style={styles.title}>{t(copy.titleKey, values)}</Text>
+                    <Text style={styles.body} numberOfLines={2}>
+                      {t(copy.bodyKey, values)}
+                    </Text>
+                    <Text style={styles.date}>
+                      {formatDate(item.created_at, i18n.language)}
+                    </Text>
+                  </View>
+                  {!item.read ? <View style={styles.dot} /> : null}
+                </Card>
+              </Pressable>
+            );
+          })}
+          {hasMore ? (
+            <Button
+              label={t('notifications.viewMore')}
+              variant="secondary"
+              loading={loadingMore}
+              onPress={loadMore}
+            />
+          ) : null}
         </View>
       )}
     </Screen>

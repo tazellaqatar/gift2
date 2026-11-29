@@ -176,15 +176,14 @@ export interface PageOptions {
 }
 
 /**
- * Default page sizes. They sit well above what a normal customer accumulates
- * today, so list screens keep showing a full history, while a runaway one
- * (thousands of orders or notifications) is bounded to a single page.
+ * Default page sizes. Notifications are deliberately short so the list stays
+ * quick to scan; its "View more" button fetches the next page on demand.
  */
 export const PAGE_SIZE = {
   vouchers: 100,
   redemptions: 200,
   orders: 50,
-  notifications: 50,
+  notifications: 5,
   support: 50,
   favourites: 50,
   catalog: 200,
@@ -776,6 +775,12 @@ export async function countMyOrders(): Promise<number> {
 
 /** Maps a notification row onto the shape a screen renders. */
 function mapNotification(row: NotificationRow): AppNotification {
+  const payload = row.payload as {
+    gift_id?: string;
+    support_request_id?: string;
+    name?: string;
+    count?: number;
+  } | null;
   return {
     id: row.id,
     kind: row.kind as NotificationKind,
@@ -783,9 +788,10 @@ function mapNotification(row: NotificationRow): AppNotification {
     bodyKey: row.body_key,
     created_at: row.created_at,
     read: Boolean(row.read_at),
-    gift_id: (row.payload as { gift_id?: string } | null)?.gift_id,
-    support_request_id: (row.payload as { support_request_id?: string } | null)
-      ?.support_request_id,
+    gift_id: payload?.gift_id,
+    name: payload?.name || undefined,
+    count: Number(payload?.count) || undefined,
+    support_request_id: payload?.support_request_id,
   };
 }
 
@@ -794,10 +800,10 @@ function mapNotification(row: NotificationRow): AppNotification {
  * survives leaving the screen.
  */
 export async function listNotifications(options?: PageOptions): Promise<AppNotification[]> {
-  if (demoMode) {
-    return MOCK_NOTIFICATIONS;
-  }
   const page = pageWindow(options, PAGE_SIZE.notifications);
+  if (demoMode) {
+    return MOCK_NOTIFICATIONS.slice(page.from, page.to + 1);
+  }
   const { data, error } = await getSupabase()
     .from('notifications')
     .select('id, kind, title_key, body_key, payload, read_at, created_at')
