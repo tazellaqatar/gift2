@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { addToBulkBasket } from '@/lib/bulk-basket';
 import { formatMoney } from '@/lib/money';
+import { BULK_SERVICE_FEE_PERCENT, bulkServiceFeeMinor } from '@/lib/pricing';
 
 type Tier = { min_quantity: number; max_quantity: number | null; unit_price_minor: number; sort_order?: number };
 
@@ -16,6 +17,7 @@ export interface BulkPurchaseLabels {
   maxHint: string;
   appliedPrice: string;
   totalFace: string;
+  serviceFee: string;
   totalPay: string;
   youSave: string;
   placeOrder: string;
@@ -36,6 +38,7 @@ const EN: BulkPurchaseLabels = {
   maxHint: '· Maximum {max}',
   appliedPrice: 'Applied bulk price per card',
   totalFace: 'Total face value',
+  serviceFee: `Service fee (${BULK_SERVICE_FEE_PERCENT}%)`,
   totalPay: 'Total amount to pay',
   youSave: 'You save',
   placeOrder: 'Place bulk order',
@@ -124,11 +127,14 @@ export function BulkOfferPurchase({
 
   const calc = useMemo(() => {
     const unit = unitPriceForQuantity(baseUnitPriceMinor, tiers, qty);
+    // Card value, then the service fee the buyer pays on top (2.5%).
     const total = unit * qty;
+    const fee = bulkServiceFeeMinor(total);
+    const amountDue = total + fee;
     const faceTotal = faceValueMinor * qty;
     const savings = Math.max(0, faceTotal - total);
     const savingsPct = faceTotal > 0 ? Math.round((savings / faceTotal) * 100) : 0;
-    return { unit, total, faceTotal, savings, savingsPct };
+    return { unit, total, fee, amountDue, faceTotal, savings, savingsPct };
   }, [baseUnitPriceMinor, faceValueMinor, tiers, qty]);
 
   const limitMax = [maxQuantity, availableQuantity].filter((v): v is number => v != null && v > 0);
@@ -171,7 +177,8 @@ export function BulkOfferPurchase({
         <div className="split-list" style={{ marginTop: 8 }}>
           <div><span className="k">{t.appliedPrice}</span><span className="v strong">{formatMoney(calc.unit)}</span></div>
           <div><span className="k">{t.totalFace}</span><span className="v">{formatMoney(calc.faceTotal)}</span></div>
-          <div><span className="k">{t.totalPay}</span><span className="v strong" style={{ fontSize: '1.1rem' }}>{formatMoney(calc.total)}</span></div>
+          <div><span className="k">{t.serviceFee}</span><span className="v">{formatMoney(calc.fee)}</span></div>
+          <div><span className="k">{t.totalPay}</span><span className="v strong" style={{ fontSize: '1.1rem' }}>{formatMoney(calc.amountDue)}</span></div>
           <div><span className="k">{t.youSave}</span><span className="v">{formatMoney(calc.savings)} {calc.savingsPct > 0 ? `(${calc.savingsPct}%)` : ''}</span></div>
         </div>
 

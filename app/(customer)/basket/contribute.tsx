@@ -20,6 +20,7 @@ import { useThemeRefresh } from '@/src/lib/theme';
 import { offerBusinessName, offerImage, offerTitle, offerTone } from '@/src/lib/catalog';
 import { getOffer } from '@/src/lib/data';
 import { formatMoney } from '@/src/lib/money';
+import { SERVICE_FEE_PERCENT, serviceFeeMinor } from '@/src/lib/pricing';
 import type { AccentTone, Offer, OccasionId } from '@/src/lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
@@ -92,7 +93,10 @@ export default function ContributeScreen() {
     [offers, pending],
   );
 
-  const total = items.reduce((sum, item) => sum + item.amountMinor, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.amountMinor, 0);
+  // Priced per card, matching create-basket-payment line by line.
+  const fee = items.reduce((sum, item) => sum + serviceFeeMinor(item.amountMinor), 0);
+  const total = subtotal + fee;
 
   async function pay() {
     if (paying || items.length === 0) return;
@@ -267,6 +271,12 @@ export default function ContributeScreen() {
           </View>
         ))}
         <View style={styles.divider} />
+        <View style={styles.feeRow}>
+          <Text style={styles.feeLabel}>
+            {t('checkout.feePercent', { percent: SERVICE_FEE_PERCENT })}
+          </Text>
+          <Text style={styles.feeValue}>{formatMoney(fee, lang)}</Text>
+        </View>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t('basket.paymentTotal')}</Text>
           <Text style={styles.totalValue}>{formatMoney(total, lang)}</Text>
@@ -314,6 +324,9 @@ const styles = themedStyles(() => ({
   itemVendor: { fontFamily: fonts.regular, fontSize: fontSizes.xs, color: colors.textMuted },
   itemAmount: { fontSize: fontSizes.md, color: colors.text },
   divider: { height: 1, backgroundColor: colors.borderSoft },
+  feeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  feeLabel: { fontFamily: fonts.medium, fontSize: fontSizes.sm, color: colors.textMuted },
+  feeValue: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.textMuted },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalLabel: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
   totalValue: { fontFamily: fonts.extrabold, fontSize: fontSizes.xl, color: colors.text },

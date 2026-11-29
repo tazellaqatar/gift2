@@ -6,18 +6,44 @@
 // the supplier share the provider allocates: there is no separate line item for
 // MyFatoorah to reconcile.
 //
-// MyFatoorah deducts the platform commission from that supplier share, so the
-// commission recorded here is the percentage of the share, not of face value.
-// Keep PLATFORM_COMMISSION_PERCENT in step with the commission configured on
-// the account's suppliers.
+// MyFatoorah deducts the platform commission from that supplier share
+// (CommissionPercentage is a percentage of the supplier's InvoiceShare), so the
+// commission recorded here is the percentage of the fee-inclusive share, not of
+// face value. Keeping it on the share is also what makes the split reconcile:
+// vendor_share_minor + commission_minor = the amount the customer paid.
+// Keep the percentages in step with the commission configured on the account's
+// suppliers.
 
+/** Gift-card checkout rates (mobile app, single-card invoice). */
 export const SERVICE_FEE_PERCENT = 3.6;
 export const PLATFORM_COMMISSION_PERCENT = 7;
 
+/** Bulk-order rates (business/enterprise portal). Lower fee, lower commission. */
+export const BULK_SERVICE_FEE_PERCENT = 2.5;
+export const BULK_PLATFORM_COMMISSION_PERCENT = 3;
+
+export interface PricingRates {
+  serviceFeePercent: number;
+  commissionPercent: number;
+}
+
+export const GIFT_CARD_PRICING: PricingRates = {
+  serviceFeePercent: SERVICE_FEE_PERCENT,
+  commissionPercent: PLATFORM_COMMISSION_PERCENT,
+};
+
+export const BULK_PRICING: PricingRates = {
+  serviceFeePercent: BULK_SERVICE_FEE_PERCENT,
+  commissionPercent: BULK_PLATFORM_COMMISSION_PERCENT,
+};
+
 /** Service fee in fils, rounded to the nearest fil. */
-export function serviceFeeMinor(amountMinor: number): number {
+export function serviceFeeMinor(
+  amountMinor: number,
+  percent: number = SERVICE_FEE_PERCENT,
+): number {
   if (!Number.isInteger(amountMinor) || amountMinor <= 0) return 0;
-  return Math.round((amountMinor * SERVICE_FEE_PERCENT) / 100);
+  return Math.round((amountMinor * percent) / 100);
 }
 
 export interface OrderItemPrice {
@@ -28,11 +54,14 @@ export interface OrderItemPrice {
   vendorShareMinor: number;
 }
 
-/** Price one order line from its face value. */
-export function priceOrderItem(unitPriceMinor: number): OrderItemPrice {
-  const fee = serviceFeeMinor(unitPriceMinor);
+/** Price one order line from its face value and the rates for its checkout. */
+export function priceOrderItem(
+  unitPriceMinor: number,
+  rates: PricingRates = GIFT_CARD_PRICING,
+): OrderItemPrice {
+  const fee = serviceFeeMinor(unitPriceMinor, rates.serviceFeePercent);
   const totalMinor = unitPriceMinor + fee;
-  const commissionMinor = Math.round((totalMinor * PLATFORM_COMMISSION_PERCENT) / 100);
+  const commissionMinor = Math.round((totalMinor * rates.commissionPercent) / 100);
   return {
     unitPriceMinor,
     serviceFeeMinor: fee,

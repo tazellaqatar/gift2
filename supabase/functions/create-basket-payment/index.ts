@@ -11,6 +11,7 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, sha256Hex } from '../_shared/clients.ts';
 import { mfConfig } from '../_shared/myfatoorah.ts';
 import { createInvoiceForOrder, InvoiceError } from '../_shared/invoices.ts';
+import { priceOrderItem, type OrderItemPrice } from '../_shared/pricing.ts';
 
 interface ContributionLine {
   productId: string;
@@ -78,7 +79,9 @@ Deno.serve(async (req) => {
     if (productsError) throw productsError;
 
     const byId = new Map<string, any>((products ?? []).map((product: any) => [product.id, product]));
-    const prepared: Array<{ product: any; amountMinor: number }> = [];
+    const prepared: Array<{ product: any; price: OrderItemPrice }> = [];
+    let subtotalMinor = 0;
+    let feeMinor = 0;
     let totalMinor = 0;
     let currency = 'QAR';
 
@@ -93,8 +96,14 @@ Deno.serve(async (req) => {
       const max = Number(product.max_amount_minor ?? 0);
       if (min > 0 && amount < min) return json({ error: 'invalid_amount' }, 400);
       if (max > 0 && amount > max) return json({ error: 'invalid_amount' }, 400);
-      prepared.push({ product, amountMinor: amount });
-      totalMinor += amount;
+      // A contribution is priced exactly like a single-card purchase: the
+      // customer pays face value plus the 3.6% service fee, and the provider's
+      // 7% commission comes out of the fee-inclusive supplier share.
+      const price = priceOrderItem(amount);
+      prepared.push({ product, price });
+      subtotalMinor += price.unitPriceMinor;
+      feeMinor += price.serviceFeeMinor;
+      totalMinor += price.totalMinor;
       currency = product.currency || currency;
     }
 
@@ -131,8 +140,8 @@ Deno.serve(async (req) => {
         basket_id: basketId,
         order_ref: orderRef,
         currency,
-        subtotal_minor: totalMinor,
-        fee_minor: 0,
+        subtotal_minor: subtotalMinor,
+        fee_minor: feeMinor,
         total_minor: totalMinor,
         status: 'pending',
         payment_status: 'unpaid',
@@ -145,16 +154,17 @@ Deno.serve(async (req) => {
     if (orderError) throw orderError;
 
     const { error: itemError } = await admin.from('order_items').insert(
-      prepared.map(({ product, amountMinor }) => ({
+      prepared.map(({ product, price }) => ({
         order_id: order.id,
         product_id: product.id,
         enterprise_product_id: product.enterprise_product_id,
         vendor_id: product.vendor_id,
         quantity: 1,
-        unit_price_minor: amountMinor,
-        total_minor: amountMinor,
-        commission_minor: 0,
-        vendor_share_minor: amountMinor,
+        unit_price_minor: price.unitPriceMinor,
+        service_fee_minor: price.serviceFeeMinor,
+        total_minor: price.totalMinor,
+        commission_minor: price.commissionMinor,
+        vendor_share_minor: price.vendorShareMinor,
         currency: product.currency || currency,
         recipient_name: basket.recipient_name,
       })),
