@@ -36,14 +36,15 @@ export default function GiftsScreen() {
   const { t, i18n } = useTranslation();
   const { ready, cards, receivedCards, sentCards, usableCards, entries, sessionsLeft, valueLeft, reload } =
     useCards();
-  const { claimedBaskets } = useBaskets();
+  const { claimedBaskets, reload: reloadBaskets } = useBaskets();
   const { user } = useAuth();
   const [filter, setFilter] = useState<Filter>('all');
 
   useFocusEffect(
     useCallback(() => {
       void reload();
-    }, [reload]),
+      void reloadBaskets();
+    }, [reload, reloadBaskets]),
   );
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
