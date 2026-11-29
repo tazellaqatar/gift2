@@ -308,7 +308,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
     Keyboard.dismiss();
     Animated.timing(opening, {
       toValue: 0,
-      duration: 340,
+      duration: 500,
       easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(({ finished }) => {
