@@ -83,7 +83,10 @@ is made during checkout.
 3. Activate **Tazella Gift Cards**.
 4. Go to **WooCommerce → Settings → Payments → Tazella gift cards**.
 5. Paste the **API key** and **signing secret** issued in the vendor dashboard,
-   set **Environment** to the environment the key was issued for, and save.
+   set **Environment** to the environment the key was issued for, and set
+   **Site URL** to the Tazella deployment (`https://giftcards-jade.vercel.app`
+   until the `tazella.com.qa` domain is attached). Site URL is Tazella's URL,
+   not the store's URL, and the shipped default is already this value.
 6. The settings page runs a `/health` call. It must say **Connection verified**
    before you enable the method.
 7. Enable the method and place a sandbox order.
@@ -178,7 +181,7 @@ WooCommerce remains the order system for the store.
 use Tazella\GiftCards\Client;
 
 $client = new Client(
-    'https://tazella.com.qa',
+    'https://giftcards-jade.vercel.app',
     'wordpress',
     'sandbox',
     $apiKey,

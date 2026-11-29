@@ -86,8 +86,11 @@ class Tazella_WooCommerce_Gateway extends WC_Payment_Gateway
             'base_url' => [
                 'title' => __('Site URL', 'tazella-gift-cards'),
                 'type' => 'url',
-                'default' => 'https://tazella.com.qa',
-                'description' => __('The Tazella deployment that issued the credential.', 'tazella-gift-cards'),
+                'default' => 'https://giftcards-jade.vercel.app',
+                'description' => __(
+                    'The Tazella deployment that issued the credential (currently https://giftcards-jade.vercel.app). This is Tazella\'s URL, not your store URL.',
+                    'tazella-gift-cards'
+                ),
             ],
             'platform_code' => [
                 'title' => __('Platform code', 'tazella-gift-cards'),
@@ -414,7 +417,7 @@ class Tazella_WooCommerce_Gateway extends WC_Payment_Gateway
     private function client()
     {
         return new Client(
-            $this->setting('base_url', 'TAZELLA_WC_BASE_URL') ?: 'https://tazella.com.qa',
+            $this->setting('base_url', 'TAZELLA_WC_BASE_URL') ?: 'https://giftcards-jade.vercel.app',
             $this->setting('platform_code', 'TAZELLA_WC_PLATFORM_CODE') ?: 'wordpress',
             $this->setting('environment', 'TAZELLA_WC_ENVIRONMENT') ?: 'sandbox',
             $this->setting('api_key', 'TAZELLA_WC_API_KEY'),

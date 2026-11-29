@@ -242,9 +242,16 @@ final class Client
 
         $payload = json_decode($response['body'], true);
         if (!is_array($payload)) {
+            // A store URL, a parked domain or a proxy answers with HTML or a
+            // bare 400/404. Say which URL was called so the admin can correct
+            // the Site URL instead of guessing at the credential.
             throw new TazellaException(
                 'INTERNAL_ERROR',
-                'The gateway returned an unreadable response.',
+                sprintf(
+                    'The Site URL did not return a Tazella API response (HTTP %d) from %s. Set Site URL to the Tazella deployment, not your store URL.',
+                    $response['status'],
+                    $this->baseUrl
+                ),
                 false,
                 null,
                 $response['status']

@@ -34,14 +34,21 @@ silently. Never hand a vendor a ZIP built from an older checkout.
 3. WooCommerce → Settings → Payments → **Tazella gift cards**.
 4. Paste the API key and signing secret.
 5. Set **Environment** to the environment the key was issued for.
-6. Leave **Platform code** as `wordpress` and **External vendor ID** empty.
-7. Save. The page must show **Connection verified: wordpress (sandbox, platform
+6. Set **Site URL** to the Tazella deployment — `https://giftcards-jade.vercel.app`
+   until `tazella.com.qa` is attached. This field is Tazella's URL, **not** the
+   store's URL; the shipped default is already correct.
+7. Leave **Platform code** as `wordpress` and **External vendor ID** empty.
+8. Save. The page must show **Connection verified: wordpress (sandbox, platform
    active)**. If it does not, the message names the failure:
    - `UNAUTHORIZED` — key, secret or environment do not match the credential.
    - `PLATFORM_NOT_ACTIVE` — Tazella support has suspended the platform/credential.
    - `MAPPING_NOT_ACTIVE` — the store mapping is not active yet.
-8. Enable the payment method.
-9. Place a sandbox order and pay with a sandbox card code.
+   - **The Site URL did not return a Tazella API response (HTTP 400/404)** — Site
+     URL points at the store or at a domain that does not serve the Tazella API.
+     `tazella.com.qa` did not resolve when this was written; use the live
+     deployment above.
+9. Enable the payment method.
+10. Place a sandbox order and pay with a sandbox card code.
 
 ## 4. Go-live verification (Tazella side)
 
