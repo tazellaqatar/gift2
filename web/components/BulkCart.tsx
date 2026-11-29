@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { readBulkBasket, writeBulkBasket, type BasketLine } from '@/lib/bulk-basket';
 import { unitPriceForQuantity } from '@/lib/bulk';
 import { formatMoney } from '@/lib/money';
+import { BULK_SERVICE_FEE_PERCENT, bulkServiceFeeMinor } from '@/lib/pricing';
 
 export interface BulkCartOffer {
   id: string;
@@ -48,10 +49,15 @@ export function BulkCart({ offers }: { offers: BulkCartOffer[] }) {
 
   const byId = useMemo(() => new Map(offers.map((offer) => [offer.id, offer])), [offers]);
   const selected = lines.filter((line) => line.quantity > 0 && byId.has(line.offerId));
-  const totalMinor = selected.reduce((sum, line) => {
+  const lineTotalMinor = (line: BasketLine) => {
     const offer = byId.get(line.offerId)!;
-    return sum + unitPriceForQuantity(offer.baseUnitPriceMinor, offer.tiers, line.quantity) * line.quantity;
-  }, 0);
+    return unitPriceForQuantity(offer.baseUnitPriceMinor, offer.tiers, line.quantity) * line.quantity;
+  };
+  const subtotalMinor = selected.reduce((sum, line) => sum + lineTotalMinor(line), 0);
+  // Priced per line, exactly like bulk_checkout_create, so the display and the
+  // invoice agree to the fil when rounding differs.
+  const feeMinor = selected.reduce((sum, line) => sum + bulkServiceFeeMinor(lineTotalMinor(line)), 0);
+  const totalMinor = subtotalMinor + feeMinor;
   const hasUnready = selected.some((line) => !byId.get(line.offerId)!.supplierReady);
 
   function update(offerId: string, quantity: number) {
@@ -179,6 +185,10 @@ export function BulkCart({ offers }: { offers: BulkCartOffer[] }) {
                   </div>
                 );
               })}
+              <div>
+                <span className="k">Service fee ({BULK_SERVICE_FEE_PERCENT}%)</span>
+                <span className="v">{formatMoney(feeMinor)}</span>
+              </div>
               <div>
                 <span className="k strong">Total</span>
                 <span className="v strong">{formatMoney(totalMinor)}</span>

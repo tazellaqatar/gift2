@@ -137,6 +137,7 @@ export default async function BusinessOfferDetailPage({
             maxHint: t.checkout.maxHint,
             appliedPrice: t.checkout.appliedPrice,
             totalFace: t.checkout.totalFace,
+            serviceFee: t.checkout.serviceFee,
             totalPay: t.checkout.totalPay,
             youSave: t.checkout.youSave,
             placeOrder: t.checkout.placeOrder,
