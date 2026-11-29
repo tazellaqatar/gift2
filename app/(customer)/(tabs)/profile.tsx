@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +12,7 @@ import { ListRow } from '@/src/components/ListRow';
 import { PageHeader } from '@/src/components/PageHeader';
 import { Screen } from '@/src/components/Screen';
 import { useAuth } from '@/src/lib/auth';
-import { useCards } from '@/src/lib/cards';
 import { useThemeRefresh } from '@/src/lib/theme';
-import { countMyOrders } from '@/src/lib/data';
 import { getLegalBundle } from '@/src/legal';
 import { setLanguage, type Language } from '@/src/i18n';
 import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
@@ -24,29 +22,9 @@ export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const legal = getLegalBundle(i18n.language === 'ar' ? 'ar' : 'en').ui;
   const { user, signOut, isDemo } = useAuth();
-  // The wallet provider already loaded the vouchers; reading them here again
-  // would download and map the same rows a second time.
-  const { cards } = useCards();
-  const [orderCount, setOrderCount] = useState(0);
-
-  useEffect(() => {
-    if (!user) return undefined;
-    let active = true;
-    countMyOrders()
-      .then((count) => active && setOrderCount(count))
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [user]);
 
   const name = (user?.user_metadata?.full_name as string | undefined) ?? t('common.appName');
   const email = user?.email ?? t('auth.demoHint');
-
-  const activeCards = useMemo(
-    () => cards.filter((card) => card.status === 'claimed' || card.status === 'issued').length,
-    [cards],
-  );
 
   async function changeLanguage(lang: Language) {
     await setLanguage(lang);
@@ -101,21 +79,6 @@ export default function ProfileScreen() {
           onPress={() => router.push('/(customer)/profile/edit')}
         />
       </Card>
-
-      <View style={styles.statsRow}>
-        <Card tone="teal" style={styles.statCard}>
-          <Text style={styles.statValue}>{cards.length}</Text>
-          <Text style={styles.statLabel}>{t('gifts.sent')}</Text>
-        </Card>
-        <Card tone="lavender" style={styles.statCard}>
-          <Text style={styles.statValue}>{activeCards}</Text>
-          <Text style={styles.statLabel}>{t('gifts.active')}</Text>
-        </Card>
-        <Card tone="gold" style={styles.statCard}>
-          <Text style={styles.statValue}>{orderCount}</Text>
-          <Text style={styles.statLabel}>{t('orders.title')}</Text>
-        </Card>
-      </View>
 
       <Card>
         <ListRow
@@ -259,18 +222,6 @@ const styles = themedStyles(() => ({
   },
   demo: {
     fontFamily: fonts.regular,
-    fontSize: fontSizes.xs,
-    color: colors.textMuted,
-  },
-  statsRow: { flexDirection: 'row', gap: spacing.sm },
-  statCard: { flex: 1, alignItems: 'center', gap: 1, paddingVertical: spacing.sm + 2 },
-  statValue: {
-    fontFamily: fonts.extrabold,
-    fontSize: fontSizes.xl,
-    color: colors.text,
-  },
-  statLabel: {
-    fontFamily: fonts.medium,
     fontSize: fontSizes.xs,
     color: colors.textMuted,
   },
