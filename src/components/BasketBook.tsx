@@ -347,7 +347,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
   useEffect(() => {
     Animated.timing(liftAnim, {
       toValue: -liftAmount,
-      duration: 260,
+      duration: 180,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
@@ -426,6 +426,10 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
     if (sending) return;
     const text = writing.trim();
     if (!pending && !text) return;
+    // Dismiss the keyboard immediately so the book can animate back down
+    // while the upload happens, instead of waiting for the (slow) network
+    // call to finish first.
+    Keyboard.dismiss();
     setSending(true);
     setError(null);
     try {
@@ -442,7 +446,6 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
       }
       setWriting('');
       setPending(null);
-      Keyboard.dismiss();
       setComposerOpen(false);
       setPageIndex(Math.max(0, Math.ceil((pages.length + 1) / NOTES_PER_PAGE) - 1));
     } catch (sendError) {
