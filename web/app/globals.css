@@ -452,6 +452,42 @@ p {
   color: var(--ink);
 }
 
+/* Credentials revealed once after issuing a WordPress key. Each value gets its
+   own row so the label, the API key and the signing secret never run together,
+   and the full value stays readable and selectable in one click. */
+.credential-reveal {
+  display: grid;
+  gap: 8px;
+}
+
+.credential-reveal-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.credential-reveal-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #646464;
+}
+
+.credential-reveal-value {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  user-select: all;
+}
+
 /* ------------------------------------------------------------------ */
 /* Header / footer                                                     */
 /* ------------------------------------------------------------------ */

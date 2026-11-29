@@ -112,15 +112,17 @@ export function VendorIntegrationPanel({
                   </p>
                 )}
                 {state.status === 'success' && (
-                  <div className="callout info" style={{ display: 'grid', gap: 8 }}>
+                  <div className="callout info" style={{ display: 'grid', gap: 10 }}>
                     <strong>{labels.shownOnce}</strong>
-                    <div>
-                      <span className="k">{labels.apiKey}</span>
-                      <code>{state.apiKey}</code>
-                    </div>
-                    <div>
-                      <span className="k">{labels.signingSecret}</span>
-                      <code>{state.signingSecret}</code>
+                    <div className="credential-reveal">
+                      <div className="credential-reveal-row">
+                        <span className="credential-reveal-label">{labels.apiKey}</span>
+                        <code className="credential-reveal-value">{state.apiKey}</code>
+                      </div>
+                      <div className="credential-reveal-row">
+                        <span className="credential-reveal-label">{labels.signingSecret}</span>
+                        <code className="credential-reveal-value">{state.signingSecret}</code>
+                      </div>
                     </div>
                     <p className="small">{labels.warning}</p>
                   </div>
