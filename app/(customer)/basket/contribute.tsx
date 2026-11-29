@@ -18,7 +18,7 @@ import { env, hasSupabaseConfig } from '@/src/lib/env';
 import { getSupabase } from '@/src/lib/supabase';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { offerBusinessName, offerImage, offerTitle, offerTone } from '@/src/lib/catalog';
-import { getOffer } from '@/src/lib/data';
+import { createDemoBasketPayment, getOffer } from '@/src/lib/data';
 import { formatMoney } from '@/src/lib/money';
 import { SERVICE_FEE_PERCENT, serviceFeeMinor } from '@/src/lib/pricing';
 import type { AccentTone, Offer, OccasionId } from '@/src/lib/types';
@@ -98,6 +98,21 @@ export default function ContributeScreen() {
   const fee = items.reduce((sum, item) => sum + serviceFeeMinor(item.amountMinor), 0);
   const total = subtotal + fee;
 
+  /** The basket exists before payment so the paid lines have a home. */
+  async function ensureBasket() {
+    if (basket) return basket;
+    const created = await createBasket({
+      name: params.name ?? t('basket.defaultName'),
+      recipientName: params.recipient ?? t('basket.yourRecipient'),
+      occasion: (params.occasion as OccasionId | undefined) ?? 'birthday',
+      coverId: params.cover || undefined,
+      targetMinor: Number(params.target ?? 0) || 0,
+      items: [],
+    });
+    if (!created) throw new Error('basket_create_failed');
+    return created;
+  }
+
   async function pay() {
     if (paying || items.length === 0) return;
     setPaying(true);
@@ -107,18 +122,7 @@ export default function ContributeScreen() {
       // Demo mode: no payment backend, so create the basket locally with its
       // cards and jump straight to the basket page.
       if (!hasSupabaseConfig) {
-        let target = basket;
-        if (!target) {
-          target = await createBasket({
-            name: params.name ?? t('basket.defaultName'),
-            recipientName: params.recipient ?? t('basket.yourRecipient'),
-            occasion: (params.occasion as OccasionId | undefined) ?? 'birthday',
-            coverId: params.cover || undefined,
-            targetMinor: Number(params.target ?? 0) || 0,
-            items: [],
-          });
-          if (!target) throw new Error('basket_create_failed');
-        }
+        const target = await ensureBasket();
         for (const { offer, amountMinor } of items) {
           await addItem(target.id, { offer, amountMinor });
         }
@@ -126,20 +130,8 @@ export default function ContributeScreen() {
         return;
       }
 
-      // The basket exists before the invoice so the paid lines have a home.
       // Its cards are only written by the webhook once the payment succeeds.
-      let target = basket;
-      if (!target) {
-        target = await createBasket({
-          name: params.name ?? t('basket.defaultName'),
-          recipientName: params.recipient ?? t('basket.yourRecipient'),
-          occasion: (params.occasion as OccasionId | undefined) ?? 'birthday',
-          coverId: params.cover || undefined,
-          targetMinor: Number(params.target ?? 0) || 0,
-          items: [],
-        });
-        if (!target) throw new Error('basket_create_failed');
-      }
+      const target = await ensureBasket();
 
       const { data, error } = await getSupabase().functions.invoke('create-basket-payment', {
         body: {
@@ -166,6 +158,33 @@ export default function ContributeScreen() {
       });
     } catch (paymentError) {
       console.error('[basket] payment request failed', paymentError);
+      setPayError(t('basket.paymentError'));
+    } finally {
+      setPaying(false);
+    }
+  }
+
+  /**
+   * Development-only contribution: writes the priced lines and adds them to
+   * the shared box without an invoice. Nothing is charged and vendor balances
+   * are untouched.
+   */
+  async function payDemo() {
+    if (paying || items.length === 0) return;
+    setPaying(true);
+    setPayError(null);
+    try {
+      const target = await ensureBasket();
+      const result = await createDemoBasketPayment({
+        basketId: target.id,
+        items: items.map(({ offer, amountMinor }) => ({ productId: offer.id, amountMinor })),
+      });
+      router.push({
+        pathname: '/(customer)/checkout/processing',
+        params: { orderId: result.order_id, basketId: target.id },
+      });
+    } catch (demoError) {
+      console.error('[basket] demo payment failed', demoError);
       setPayError(t('basket.paymentError'));
     } finally {
       setPaying(false);
@@ -306,6 +325,9 @@ export default function ContributeScreen() {
             : t('basket.contributeCta', { amount: formatMoney(total, lang) })
         }
       />
+      {__DEV__ && hasSupabaseConfig ? (
+        <Button label={t('checkout.payDemo')} variant="secondary" disabled={paying} onPress={payDemo} />
+      ) : null}
     </Screen>
   );
 }

@@ -179,11 +179,7 @@ export default function PaymentScreen() {
       });
     } catch (demoError) {
       console.error('[checkout] demo payment failed', demoError);
-      setPayError(
-        demoError instanceof Error && demoError.message.includes('demo_orders_admin_only')
-          ? 'Demo checkout is only available to admin accounts.'
-          : 'We could not create the demo order. Please try again.',
-      );
+      setPayError('We could not create the demo order. Please try again.');
     } finally {
       setPaying(false);
     }

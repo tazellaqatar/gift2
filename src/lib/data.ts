@@ -668,9 +668,10 @@ export interface DemoOrderResult {
 
 /**
  * Development helper for the checkout's "Pay (demo)" button: creates a paid
- * order and issues its gift card without contacting MyFatoorah. Admin-only; it
- * records the same fee/commission split as a real line but no payment or ledger
- * entry, so vendor balances and payouts are not affected.
+ * order and issues its gift card without contacting MyFatoorah. Any signed-in
+ * test account may use it; it records the same fee/commission split as a real
+ * line but no payment or ledger entry, so vendor balances and payouts are not
+ * affected.
  */
 export async function createDemoOrder(input: {
   productId: string;
@@ -692,6 +693,35 @@ export async function createDemoOrder(input: {
   });
   if (error) throw error;
   return data as DemoOrderResult;
+}
+
+/** Result of the development-only demo basket contribution RPC. */
+export interface DemoBasketPaymentResult {
+  order_id: string;
+  order_ref: string;
+  basket_id: string;
+  added: number;
+  subtotal_minor: number;
+  service_fee_minor: number;
+  total_minor: number;
+}
+
+/**
+ * Development helper for the basket's "Pay (demo)" button: prices and adds the
+ * contribution to the shared box without contacting MyFatoorah. Any signed-in
+ * basket participant may use it; it writes no payment or ledger entry, so vendor
+ * balances and payouts are not affected.
+ */
+export async function createDemoBasketPayment(input: {
+  basketId: string;
+  items: { productId: string; amountMinor: number }[];
+}): Promise<DemoBasketPaymentResult> {
+  const { data, error } = await getSupabase().rpc('create_demo_basket_payment', {
+    p_basket_id: input.basketId,
+    p_items: input.items,
+  });
+  if (error) throw error;
+  return data as DemoBasketPaymentResult;
 }
 
 export async function listMyOrders(options?: PageOptions): Promise<Order[]> {
