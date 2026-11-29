@@ -262,6 +262,28 @@ describeDb('money path (real database, rolled back)', { timeout: 90_000 }, () =>
     });
   });
 
+  it('credits the seller its net share, not the gross invoice share', async () => {
+    await inRolledBackTransaction(async (client) => {
+      // A 3.6% fee-inclusive line with the 7% platform commission recorded on
+      // it: the seller is paid the share MyFatoorah actually deposits.
+      const fixture = await createMoneyPathFixture(client, { amountMinor: 10360, commissionMinor: 725 });
+      expect(fixture.vendorShareMinor).toBe(9635);
+
+      await confirmPayment(client, fixture);
+
+      const credits = await saleCredits(client, fixture.orderId);
+      expect(credits).toHaveLength(1);
+      expect(Number(credits[0].amount)).toBe(9635);
+
+      const { rows } = await client.query(
+        `select balance_after_minor from public.financial_ledger
+         where order_id = $1 and entry_type = 'sale'`,
+        [fixture.orderId],
+      );
+      expect(Number(rows[0].balance_after_minor)).toBe(9635);
+    });
+  });
+
   it('accepts a voucher code issued by checkout at the counter', async () => {
     await inRolledBackTransaction(async (client) => {
       const fixture = await createMoneyPathFixture(client);

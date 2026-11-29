@@ -90,6 +90,8 @@ export type MoneyPathFixture = {
   orderItemId: string;
   invoiceId: string;
   amountMinor: number;
+  commissionMinor: number;
+  vendorShareMinor: number;
   claimTokenHash: string;
   cardCodeHash: string;
 };
@@ -127,9 +129,11 @@ async function createVendor(client: Client, ownerId: string): Promise<string> {
  */
 export async function createMoneyPathFixture(
   client: Client,
-  options: { amountMinor?: number } = {},
+  options: { amountMinor?: number; commissionMinor?: number } = {},
 ): Promise<MoneyPathFixture> {
   const amountMinor = options.amountMinor ?? 7500;
+  const commissionMinor = options.commissionMinor ?? 0;
+  const vendorShareMinor = amountMinor - commissionMinor;
 
   const staffId = await createUser(client);
   const otherStaffId = await createUser(client);
@@ -160,10 +164,11 @@ export async function createMoneyPathFixture(
 
   const { rows: itemRows } = await client.query(
     `insert into public.order_items (order_id, product_id, vendor_id, quantity,
-                                     unit_price_minor, total_minor, currency)
-     values ($1, $2, $3, 1, $4, $4, 'KWD')
+                                     unit_price_minor, total_minor, commission_minor,
+                                     vendor_share_minor, currency)
+     values ($1, $2, $3, 1, $4, $4, $5, $6, 'KWD')
      returning id`,
-    [orderId, productId, vendorId, amountMinor],
+    [orderId, productId, vendorId, amountMinor, commissionMinor, vendorShareMinor],
   );
 
   await client.query(
@@ -189,6 +194,8 @@ export async function createMoneyPathFixture(
     orderItemId: itemRows[0].id as string,
     invoiceId,
     amountMinor,
+    commissionMinor,
+    vendorShareMinor,
     claimTokenHash,
     cardCodeHash,
   };
