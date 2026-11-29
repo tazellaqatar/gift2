@@ -41,10 +41,66 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
   }
   const gift = (Array.isArray(data) ? data[0] : data) as any | null;
 
-  if (!gift) notFound();
+  // A basket claim token is not a gift-card token. Try the basket preview before
+  // declaring the link invalid, so a gift-box link works on the web too.
+  let basket: any | null = null;
+  if (!gift) {
+    try {
+      const result = await createAdminClient().rpc('basket_claim_preview', {
+        p_token: token,
+        p_source: visitorIp,
+      });
+      basket = (Array.isArray(result.data) ? result.data[0] : result.data) ?? null;
+    } catch {
+      basket = null;
+    }
+  }
 
-  const amount = Number(gift.amount_minor ?? 0);
+  if (!gift && !basket) notFound();
+
+  const amount = Number(gift?.amount_minor ?? 0);
   const appUrl = `tazella://claim/${token}`;
+
+  if (basket) {
+    const total = Number(basket.total_minor ?? 0);
+    const itemCount = Number(basket.item_count ?? 0);
+    return (
+      <main className="section">
+        <div className="container" style={{ maxWidth: 640 }}>
+          <div className="card" style={{ padding: 28, textAlign: 'center' }}>
+            <span className="icon-tile mint" style={{ marginInline: 'auto' }}><Gift size={26} /></span>
+            <p className="eyebrow mint" style={{ marginTop: 16 }}>
+              {basket.creator_name ? `${basket.creator_name} sent you a gift box` : 'You received a gift box'}
+            </p>
+            <h1 style={{ marginTop: 8 }}>{basket.name ?? 'Tazella gift box'}</h1>
+            <p style={{ marginTop: 10 }}>
+              {basket.recipient_name ? `For ${basket.recipient_name}` : 'A gift box for you'}
+              {itemCount > 0 ? <> · {itemCount} gift cards</> : null}
+              {total > 0 ? <> · {formatMoney(total, locale)}</> : null}
+            </p>
+
+            {basket.note ? (
+              <p style={{ marginTop: 16, padding: 14, borderLeft: '3px solid var(--ink)', background: 'var(--surface-soft)', textAlign: 'start' }}>
+                {basket.note}
+              </p>
+            ) : null}
+
+            <a className="btn primary" href={appUrl} style={{ marginTop: 20 }}>
+              <Smartphone size={16} /> Open in the Tazella app
+            </a>
+
+            <p className="small muted" style={{ marginTop: 14 }}>
+              Open the app to claim the box and add its gift cards to your wallet.
+            </p>
+
+            <div className="btn-row" style={{ justifyContent: 'center', marginTop: 12 }}>
+              <Link className="btn ghost sm" href="/download">Get the app</Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   // Uploaded covers are stored by id; built-in designs have no image row.
   let coverImage: string | null = null;

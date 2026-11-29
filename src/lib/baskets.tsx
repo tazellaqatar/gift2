@@ -88,6 +88,12 @@ interface BasketContextValue {
     basketId: string,
     details: { recipientName?: string; message?: string },
   ) => Promise<void>;
+  /**
+   * Mints a fresh claim link for a sent basket and returns its raw token. Only
+   * the hash is stored, so this is the only way back to a link the recipient can
+   * open. Minting again replaces the previous link.
+   */
+  basketClaimLink: (basketId: string) => Promise<string>;
   /** Claims a sent basket for the signed-in recipient. Returns the basket id. */
   claimBasket: (token: string) => Promise<string | null>;
   /** Re-reads the baskets from the database. */
@@ -809,17 +815,20 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
         })
         .eq('id', basketId);
       if (error) throw error;
-      // Mint a claim token so the recipient can claim the basket (and the
-      // gift cards inside it) via a claim link, mirroring the gift-card flow.
-      try {
-        await getSupabase().rpc('mint_basket_claim_token', { p_basket_id: basketId });
-      } catch {
-        // Token minting is best-effort; the basket is still sent.
-      }
       await load();
     },
     [load],
   );
+
+  const basketClaimLink = useCallback(async (basketId: string): Promise<string> => {
+    if (!hasSupabaseConfig) throw new Error('Claim links are unavailable in demo mode.');
+    const { data, error } = await getSupabase().rpc('mint_basket_claim_token', {
+      p_basket_id: basketId,
+    });
+    if (error) throw error;
+    if (!data) throw new Error('No claim link was created.');
+    return String(data);
+  }, []);
 
   const claimBasket = useCallback(async (token: string): Promise<string | null> => {
     if (!hasSupabaseConfig) return null;
@@ -863,6 +872,7 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
       markReady,
       markCompleted,
       sendBasket,
+      basketClaimLink,
       claimBasket,
       reload: load,
     }),
@@ -883,6 +893,7 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
       markReady,
       markCompleted,
       sendBasket,
+      basketClaimLink,
       claimBasket,
       load,
     ],

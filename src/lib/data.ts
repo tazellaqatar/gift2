@@ -823,6 +823,23 @@ export async function getNotification(id: string): Promise<AppNotification | nul
 }
 
 /**
+ * The voucher issued for an order, so a buyer can mint a link for a gift that
+ * was paid for through the normal provider flow. RLS allows the buyer to read
+ * their own vouchers.
+ */
+export async function buyerVoucherForOrder(orderId: string): Promise<{ id: string } | null> {
+  const { data, error } = await getSupabase()
+    .from('vouchers')
+    .select('id')
+    .eq('order_id', orderId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { id: String(data.id) } : null;
+}
+
+/**
  * Mints a fresh claim link for a gift the customer bought, so it can be sent
  * again. Only the hash of a claim token is stored, so this is the only way back
  * to a link that can be put in a WhatsApp message.

@@ -173,9 +173,11 @@ export default function PaymentScreen() {
         recipientEmail: draft.recipient?.email || user.email || '',
         message: draft.message || undefined,
       });
+      // The demo RPC returns the raw claim token once. Keep it so the link
+      // screen can show it without minting a second (and invalidating) token.
       router.push({
         pathname: '/(customer)/checkout/processing',
-        params: { orderId: result.order_id },
+        params: { orderId: result.order_id, claimToken: result.claim_token ?? '' },
       });
     } catch (demoError) {
       console.error('[checkout] demo payment failed', demoError);

@@ -18,7 +18,11 @@ import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/th
 export default function ProcessingScreen() {
   useThemeRefresh();
   const { t } = useTranslation();
-  const { orderId, basketId } = useLocalSearchParams<{ orderId?: string; basketId?: string }>();
+  const { orderId, basketId, claimToken } = useLocalSearchParams<{
+    orderId?: string;
+    basketId?: string;
+    claimToken?: string;
+  }>();
   const { draft } = useGiftDraft();
   const stopped = useRef(false);
 
@@ -51,6 +55,21 @@ export default function ProcessingScreen() {
             });
             return;
           }
+          // "Link" delivery must show the recipient's claim link before the
+          // receipt: it is the only copy the customer can share. Scheduled and
+          // self-purchased gifts have nobody to send a link to.
+          if (
+            !basketId &&
+            draft.deliveryMethod === 'link' &&
+            !draft.buyForSelf &&
+            !draft.deliveryDate
+          ) {
+            router.replace({
+              pathname: '/(customer)/checkout/link',
+              params: { orderId, claimToken: claimToken || undefined },
+            });
+            return;
+          }
           router.replace({
             pathname: '/(customer)/checkout/success',
             params: { orderId },
@@ -78,7 +97,7 @@ export default function ProcessingScreen() {
       stopped.current = true;
       if (timer) clearTimeout(timer);
     };
-  }, [basketId, orderId]);
+  }, [basketId, claimToken, draft.buyForSelf, draft.deliveryDate, draft.deliveryMethod, orderId]);
 
   return (
     <Screen scroll={false} contentStyle={styles.content}>

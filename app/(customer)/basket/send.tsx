@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Share, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import { PartyPopper } from 'lucide-react-native';
 
@@ -18,10 +17,11 @@ import { TextField } from '@/src/components/TextField';
 import { useAuth } from '@/src/lib/auth';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { basketTotal, useBaskets } from '@/src/lib/baskets';
+import { claimShareUrl } from '@/src/lib/claim-link';
 import { formatMoney } from '@/src/lib/money';
 import type { DeliveryMethod } from '@/src/lib/gift-draft';
 import { isUsablePhone, shareOnWhatsapp } from '@/src/lib/whatsapp';
-import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
+import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
 const METHODS: DeliveryMethod[] = ['email', 'sms', 'whatsapp', 'link'];
 
@@ -30,7 +30,7 @@ export default function SendBasketScreen() {
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { ready, getBasket, sendBasket } = useBaskets();
+  const { ready, getBasket, sendBasket, basketClaimLink } = useBaskets();
   const basket = id ? getBasket(id) : null;
 
   // The creator's name and note fall back to whatever the basket already has,
@@ -44,9 +44,55 @@ export default function SendBasketScreen() {
   const message = messageEdit ?? basket?.note ?? '';
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
+  // The recipient's claim link, shown after sending. Only the token hash is
+  // stored in the database, so the raw link is captured here at mint time.
+  const [sentLink, setSentLink] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState(false);
+  const [whatsappOpened, setWhatsappOpened] = useState(false);
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const isOwner = basket ? basket.creator_id === (user?.id ?? 'demo-user') : false;
+
+  function finishSent() {
+    if (!basket) return;
+    // Close the send screen and the basket screen beneath it, then open the
+    // finished basket fresh so Back returns to the tabs, not to this form.
+    if (router.canDismiss()) {
+      router.dismissAll();
+      router.push(`/(customer)/basket/${basket.id}?sent=1`);
+      return;
+    }
+    router.replace(`/(customer)/basket/${basket.id}?sent=1`);
+  }
+
+  async function shareLink() {
+    if (!sentLink) return;
+    try {
+      await Share.share({
+        message: t('basket.shareClaimMessage', {
+          name: name.trim() || basket?.recipient_name || '',
+          link: sentLink,
+        }),
+        url: sentLink,
+      });
+    } catch {
+      // The user dismissed the share sheet.
+    }
+  }
+
+  async function retryLink() {
+    if (!basket || sending) return;
+    setSending(true);
+    try {
+      const token = await basketClaimLink(basket.id);
+      setSentLink(claimShareUrl(token));
+      setLinkError(false);
+    } catch {
+      setLinkError(true);
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function send() {
     if (!basket || sending) return;
@@ -63,36 +109,47 @@ export default function SendBasketScreen() {
     if (Object.keys(nextErrors).length > 0) return;
 
     setSending(true);
+    setLinkError(false);
+    setWhatsappOpened(false);
     try {
-      // WhatsApp is handed off to the customer, who sends the message from
-      // their own conversation. Wait for the hand-off before leaving the screen
-      // so the link is not lost while the route changes.
-      if (method === 'whatsapp') {
-        const opened = await shareOnWhatsapp(
-          phone,
-          t('basket.whatsappMessage', {
-            name: name.trim(),
-            link: Linking.createURL(`/invite/${basket.code}`),
-          }),
-        );
-        if (!opened) {
-          setErrors({ whatsapp: t('basket.whatsappError') });
+      // Delivery is queued by the backend after the payment provider settles in
+      // production. Demo mode completes after a short simulated hand-off.
+      await sendBasket(basket.id, { recipientName: name.trim(), message: message.trim() });
+
+      // Link and WhatsApp delivery both need the recipient's claim link, not
+      // the contributor invite link. Mint it now and keep the raw token, because
+      // only its hash is stored from here on.
+      if (method === 'link' || method === 'whatsapp') {
+        let link: string;
+        try {
+          const token = await basketClaimLink(basket.id);
+          link = claimShareUrl(token);
+        } catch {
+          setLinkError(true);
           return;
         }
-        await sendBasket(basket.id, { recipientName: name.trim(), message: message.trim() });
-      } else {
-        // Delivery is queued by the backend after the payment provider settles in
-        // production. Demo mode completes after a short simulated hand-off.
-        await sendBasket(basket.id, { recipientName: name.trim(), message: message.trim() });
-      }
-      // Close the send screen and the basket screen beneath it, then open the
-      // finished basket fresh so Back returns to the tabs, not to this form.
-      if (router.canDismiss()) {
-        router.dismissAll();
-        router.push(`/(customer)/basket/${basket.id}?sent=1`);
+        setSentLink(link);
+
+        if (method === 'whatsapp') {
+          // The customer sends the message from their own conversation. The
+          // message now carries the recipient claim link, so it opens the gift
+          // rather than the contributor join screen.
+          const opened = await shareOnWhatsapp(
+            phone,
+            t('basket.whatsappMessage', { name: name.trim(), link }),
+          );
+          if (!opened) {
+            setErrors({ whatsapp: t('basket.whatsappError') });
+            return;
+          }
+          setWhatsappOpened(true);
+        }
+        // Keep the link on screen so it can still be copied or shared if the
+        // hand-off did not finish.
         return;
       }
-      router.replace(`/(customer)/basket/${basket.id}?sent=1`);
+
+      finishSent();
     } catch {
       setErrors({ form: t('common.errorGeneric') });
     } finally {
@@ -123,6 +180,56 @@ export default function SendBasketScreen() {
     );
   }
 
+  // The recipient's link, minted when the box is sent. This is deliberately
+  // shown before the "completed" state: the basket is marked completed by the
+  // same action, and the raw link exists only in this moment.
+  if (sentLink) {
+    return (
+      <Screen>
+        <FlowHeader title={t('basket.sendTitle')} onBack={finishSent} />
+
+        <Card tone="teal" style={styles.sentCard}>
+          <View style={styles.sentIcon}>
+            <PartyPopper size={22} color={colors.ink} />
+          </View>
+          <Text style={styles.sentTitle}>{t('basket.linkReadyTitle')}</Text>
+          <Text style={styles.sentBody}>
+            {t('basket.linkReadyBody', { name: name.trim() || basket.recipient_name })}
+          </Text>
+        </Card>
+
+        <Card style={styles.linkCard}>
+          <Text style={styles.linkLabel}>{t('basket.recipientLink')}</Text>
+          <Text selectable style={styles.linkValue}>
+            {sentLink}
+          </Text>
+        </Card>
+
+        {errors.whatsapp ? <Text style={styles.whatsappError}>{errors.whatsapp}</Text> : null}
+        {whatsappOpened ? <Text style={styles.sentNote}>{t('basket.whatsappOpened')}</Text> : null}
+
+        <Button label={t('basket.shareLinkCta')} onPress={shareLink} />
+        <Button label={t('basket.linkDone')} variant="secondary" onPress={finishSent} />
+      </Screen>
+    );
+  }
+
+  if (linkError) {
+    return (
+      <Screen>
+        <FlowHeader title={t('basket.sendTitle')} onBack={finishSent} />
+        <EmptyState
+          title={t('basket.claimLinkErrorTitle')}
+          body={t('basket.claimLinkError')}
+          icon="link"
+          tone="lavender"
+        />
+        <Button label={t('basket.linkRetry')} onPress={retryLink} loading={sending} />
+        <Button label={t('basket.linkDone')} variant="secondary" onPress={finishSent} />
+      </Screen>
+    );
+  }
+
   if (!isOwner) {
     return (
       <Screen>
@@ -138,7 +245,7 @@ export default function SendBasketScreen() {
     );
   }
 
-  if (basket.status === 'completed') {
+  if (basket.status === 'completed' && !sending) {
     return (
       <Screen>
         <FlowHeader title={t('basket.sendTitle')} onBack={() => router.back()} />
@@ -313,6 +420,42 @@ const styles = themedStyles(() => ({
   form: { gap: spacing.sm },
   sectionTitle: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  sentCard: { gap: spacing.xs },
+  sentIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sentTitle: { fontFamily: fonts.extrabold, fontSize: fontSizes.lg, color: colors.text },
+  sentBody: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.sm,
+    color: colors.text,
+    lineHeight: 20,
+  },
+  sentNote: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.xs,
+    color: colors.success,
+    textAlign: 'center',
+  },
+  linkCard: { gap: spacing.xs },
+  linkLabel: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.xs,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+  },
+  linkValue: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.sm,
+    color: colors.tealDark,
+  },
   whatsappError: {
     fontFamily: fonts.semibold,
     fontSize: fontSizes.xs,
