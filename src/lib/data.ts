@@ -653,6 +653,47 @@ export async function getOffer(id: string): Promise<Offer | null> {
   });
 }
 
+/** Result of the development-only demo checkout RPC. */
+export interface DemoOrderResult {
+  order_id: string;
+  order_ref: string;
+  voucher_ids: string[];
+  unit_price_minor: number;
+  service_fee_minor: number;
+  total_minor: number;
+  commission_minor: number;
+  vendor_share_minor: number;
+  claim_token: string | null;
+}
+
+/**
+ * Development helper for the checkout's "Pay (demo)" button: creates a paid
+ * order and issues its gift card without contacting MyFatoorah. Admin-only; it
+ * records the same fee/commission split as a real line but no payment or ledger
+ * entry, so vendor balances and payouts are not affected.
+ */
+export async function createDemoOrder(input: {
+  productId: string;
+  variantId?: string | null;
+  amountMinor?: number | null;
+  buyForSelf?: boolean;
+  recipientName?: string;
+  recipientEmail?: string;
+  message?: string;
+}): Promise<DemoOrderResult> {
+  const { data, error } = await getSupabase().rpc('create_demo_order', {
+    p_product_id: input.productId,
+    p_variant_id: input.variantId ?? null,
+    p_amount_minor: input.amountMinor ?? null,
+    p_buy_for_self: input.buyForSelf ?? true,
+    p_recipient_name: input.recipientName ?? null,
+    p_recipient_email: input.recipientEmail ?? null,
+    p_message: input.message ?? null,
+  });
+  if (error) throw error;
+  return data as DemoOrderResult;
+}
+
 export async function listMyOrders(options?: PageOptions): Promise<Order[]> {
   if (demoMode) {
     return MOCK_ORDERS;

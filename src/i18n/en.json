@@ -564,6 +564,7 @@
     "cardCvc": "CVC",
     "saveCard": "Save card",
     "pay": "Pay {{amount}}",
+    "payDemo": "Pay (demo — no charge)",
     "processingTitle": "Processing payment",
     "processingBody": "Hold tight — this only takes a moment.",
     "selfProcessingBody": "Hold tight — your card will be waiting in My Gifts as soon as the payment is confirmed.",

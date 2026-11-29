@@ -565,6 +565,7 @@
     "cardCvc": "CVC",
     "saveCard": "حفظ البطاقة",
     "pay": "ادفع {{amount}}",
+    "payDemo": "ادفع تجريبيًا — دون خصم",
     "processingTitle": "جارٍ معالجة الدفع",
     "processingBody": "لحظات قليلة فقط.",
     "selfProcessingBody": "لحظات قليلة فقط — ستكون بطاقتك في هداياي بمجرد تأكيد الدفع.",
