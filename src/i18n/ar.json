@@ -546,6 +546,7 @@
     "giftCard": "بطاقة هدايا",
     "amount": "المبلغ",
     "fee": "رسوم الخدمة",
+    "feePercent": "رسوم الخدمة ({{percent}}٪)",
     "total": "الإجمالي",
     "buyingForSelf": "أنا — ستُضاف إلى هداياي",
     "selfSuccessTitle": "تمت إضافة البطاقة إلى هداياي",

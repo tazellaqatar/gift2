@@ -19,6 +19,7 @@ import { env } from '@/src/lib/env';
 import { useGiftDraft } from '@/src/lib/gift-draft';
 import { uploadCardBackMedia, uploadGiftMedia } from '@/src/lib/gift-media';
 import { formatMoney } from '@/src/lib/money';
+import { SERVICE_FEE_PERCENT, serviceFeeMinor } from '@/src/lib/pricing';
 import { formatDate } from '@/src/lib/time';
 import type { Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
@@ -44,6 +45,8 @@ export default function PaymentScreen() {
   const idempotencyKey = useRef(newIdempotencyKey());
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
+  const feeMinor = serviceFeeMinor(draft.amountMinor);
+  const totalMinor = draft.amountMinor + feeMinor;
 
   useEffect(() => {
     let active = true;
@@ -211,6 +214,10 @@ export default function PaymentScreen() {
         ) : null}
         <Row label={t('checkout.amount')} value={formatMoney(draft.amountMinor, lang)} />
         <Row
+          label={t('checkout.feePercent', { percent: SERVICE_FEE_PERCENT })}
+          value={formatMoney(feeMinor, lang)}
+        />
+        <Row
           label={t('send.recipientTitle')}
           value={draft.buyForSelf ? t('checkout.buyingForSelf') : draft.recipient?.name ?? '—'}
         />
@@ -226,7 +233,7 @@ export default function PaymentScreen() {
         <View style={styles.divider} />
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t('checkout.total')}</Text>
-          <Text style={styles.totalValue}>{formatMoney(draft.amountMinor, lang)}</Text>
+          <Text style={styles.totalValue}>{formatMoney(totalMinor, lang)}</Text>
         </View>
       </Card>
 
@@ -237,7 +244,7 @@ export default function PaymentScreen() {
       ) : null}
       {paying ? <ActivityIndicator color={colors.teal} style={styles.loader} /> : null}
 
-      <PaymentMethods amountMinor={draft.amountMinor} onPay={pay} />
+      <PaymentMethods amountMinor={totalMinor} onPay={pay} paying={paying} />
     </Screen>
   );
 }

@@ -15,6 +15,7 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, sha256Hex } from '../_shared/clients.ts';
 import { mfConfig } from '../_shared/myfatoorah.ts';
 import { createInvoiceForOrder, InvoiceError } from '../_shared/invoices.ts';
+import { priceOrderItem } from '../_shared/pricing.ts';
 
 interface GiftMediaInput {
   type: 'photo' | 'gif' | 'video' | 'audio';
@@ -180,6 +181,10 @@ Deno.serve(async (req) => {
     if (!Number.isInteger(unitPriceMinor) || unitPriceMinor <= 0) {
       return json({ error: 'invalid_amount' }, 400);
     }
+    // The customer pays the face value plus the service fee, and the provider
+    // takes its commission out of the supplier share, so the fee and the real
+    // commission are both recorded on the line.
+    const price = priceOrderItem(unitPriceMinor);
 
     // Vendors and enterprise partners use the identical supplier model.
     let ownerName = '';
@@ -263,9 +268,9 @@ Deno.serve(async (req) => {
         buyer_id: buyerId,
         order_ref: orderRef,
         currency,
-        subtotal_minor: unitPriceMinor,
-        fee_minor: 0,
-        total_minor: unitPriceMinor,
+        subtotal_minor: price.unitPriceMinor,
+        fee_minor: price.serviceFeeMinor,
+        total_minor: price.totalMinor,
         status: 'pending',
         payment_status: 'unpaid',
         payment_provider: 'myfatoorah',
@@ -292,11 +297,11 @@ Deno.serve(async (req) => {
       enterprise_product_id: product.enterprise_product_id,
       vendor_id: product.vendor_id,
       quantity: 1,
-      unit_price_minor: unitPriceMinor,
-      total_minor: unitPriceMinor,
-      // Provider-managed commission: no separate platform deduction here.
-      commission_minor: 0,
-      vendor_share_minor: unitPriceMinor,
+      unit_price_minor: price.unitPriceMinor,
+      service_fee_minor: price.serviceFeeMinor,
+      total_minor: price.totalMinor,
+      commission_minor: price.commissionMinor,
+      vendor_share_minor: price.vendorShareMinor,
       currency,
       buy_for_self: selfPurchase,
       recipient_name: recipientName,

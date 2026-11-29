@@ -545,6 +545,7 @@
     "giftCard": "Gift card",
     "amount": "Amount",
     "fee": "Service fee",
+    "feePercent": "Service fee ({{percent}}%)",
     "total": "Total",
     "buyingForSelf": "Me — goes to My Gifts",
     "selfSuccessTitle": "Card added to My Gifts",
