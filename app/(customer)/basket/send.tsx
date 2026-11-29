@@ -54,15 +54,14 @@ export default function SendBasketScreen() {
   const isOwner = basket ? basket.creator_id === (user?.id ?? 'demo-user') : false;
 
   function finishSent() {
-    if (!basket) return;
-    // Close the send screen and the basket screen beneath it, then open the
-    // finished basket fresh so Back returns to the tabs, not to this form.
+    // Sending is finished: leave the whole flow (this form and the basket
+    // beneath it) and land on the tabs, so Back never drops the customer back
+    // into the box they just sent.
     if (router.canDismiss()) {
       router.dismissAll();
-      router.push(`/(customer)/basket/${basket.id}?sent=1`);
       return;
     }
-    router.replace(`/(customer)/basket/${basket.id}?sent=1`);
+    router.replace('/(customer)/(tabs)');
   }
 
   async function shareLink() {
