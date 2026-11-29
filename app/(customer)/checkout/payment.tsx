@@ -109,6 +109,7 @@ export default function PaymentScreen() {
           recipientEmail: draft.recipient?.email || user.email || '',
           recipientPhone: draft.recipient?.phone || undefined,
           message: draft.message || undefined,
+          buyForSelf: draft.buyForSelf || undefined,
           coverId: draft.cover,
           wrapping: draft.wrapping,
           media: uploadedItems.length ? uploadedItems : uploaded,
@@ -209,7 +210,10 @@ export default function PaymentScreen() {
           <Row label={t('gift.package')} value={selectedVariant.label} />
         ) : null}
         <Row label={t('checkout.amount')} value={formatMoney(draft.amountMinor, lang)} />
-        <Row label={t('send.recipientTitle')} value={draft.recipient?.name ?? '—'} />
+        <Row
+          label={t('send.recipientTitle')}
+          value={draft.buyForSelf ? t('checkout.buyingForSelf') : draft.recipient?.name ?? '—'}
+        />
         <Row label={t('send.deliveryTitle')} value={t(deliveryKey)} />
         <Row
           label={t('send.deliveryDate')}

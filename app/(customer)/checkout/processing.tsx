@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/src/components/Button';
 import { Screen } from '@/src/components/Screen';
+import { useGiftDraft } from '@/src/lib/gift-draft';
 import { getSupabase } from '@/src/lib/supabase';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
@@ -18,6 +19,7 @@ export default function ProcessingScreen() {
   useThemeRefresh();
   const { t } = useTranslation();
   const { orderId, basketId } = useLocalSearchParams<{ orderId?: string; basketId?: string }>();
+  const { draft } = useGiftDraft();
   const stopped = useRef(false);
 
   useEffect(() => {
@@ -86,7 +88,9 @@ export default function ProcessingScreen() {
           <ActivityIndicator color={colors.plum} size="large" />
         </View>
         <Text style={styles.title}>{t('checkout.processingTitle')}</Text>
-        <Text style={styles.body}>{t('checkout.processingBody')}</Text>
+        <Text style={styles.body}>
+          {draft.buyForSelf ? t('checkout.selfProcessingBody') : t('checkout.processingBody')}
+        </Text>
         <Button
           label={t('checkout.backHome')}
           variant="ghost"

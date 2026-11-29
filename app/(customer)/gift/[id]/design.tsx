@@ -234,11 +234,14 @@ export default function GiftComposeScreen() {
         email,
         phone,
       },
+      buyForSelf: false,
     });
     setErrors((prev) => ({ ...prev, recipientName: '', recipientEmail: '' }));
   }
 
-  function next() {
+  // `selfPurchase` skips the recipient fields: the buyer's own account is the
+  // recipient, and the card is issued already claimed in My Gifts.
+  function submit(selfPurchase = false) {
     const nextErrors: Record<string, string> = {};
     if (isExperience) {
       if (!selectedPackage) nextErrors.amount = t('gift.choosePackage');
@@ -253,15 +256,17 @@ export default function GiftComposeScreen() {
       }
       if (amount < min || amount > max) nextErrors.amount = t('offer.invalidAmount');
     }
-    if (!recipientName.trim()) nextErrors.recipientName = t('common.required');
-    if (draft.deliveryMethod === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())) {
-      nextErrors.recipientEmail = t('auth.invalidEmail');
-    }
-    if (draft.deliveryMethod === 'sms' && recipientPhone.trim().length < 6) {
-      nextErrors.recipientPhone = t('common.required');
-    }
-    if (draft.deliveryMethod === 'whatsapp' && !isUsablePhone(recipientPhone)) {
-      nextErrors.recipientPhone = t('basket.whatsappNumber');
+    if (!selfPurchase) {
+      if (!recipientName.trim()) nextErrors.recipientName = t('common.required');
+      if (draft.deliveryMethod === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())) {
+        nextErrors.recipientEmail = t('auth.invalidEmail');
+      }
+      if (draft.deliveryMethod === 'sms' && recipientPhone.trim().length < 6) {
+        nextErrors.recipientPhone = t('common.required');
+      }
+      if (draft.deliveryMethod === 'whatsapp' && !isUsablePhone(recipientPhone)) {
+        nextErrors.recipientPhone = t('basket.whatsappNumber');
+      }
     }
     let deliveryDate: string | null = null;
     if (mode === 'schedule') {
@@ -279,12 +284,19 @@ export default function GiftComposeScreen() {
       offerId: offer!.id,
       variantId: isExperience ? selectedPackage?.id ?? null : null,
       amountMinor: isExperience ? selectedPackage?.price_minor ?? 0 : amount,
-      recipient: {
-        id: draft.recipient?.id ?? newRecipientId(),
-        name: recipientName.trim(),
-        email: recipientEmail.trim(),
-        phone: recipientPhone.trim() || undefined,
-      },
+      buyForSelf: selfPurchase,
+      recipient: selfPurchase
+        ? {
+            id: user?.id ?? newRecipientId(),
+            name: String(user?.user_metadata?.full_name ?? '').trim() || user?.email || '',
+            email: user?.email ?? '',
+          }
+        : {
+            id: draft.recipient?.id ?? newRecipientId(),
+            name: recipientName.trim(),
+            email: recipientEmail.trim(),
+            phone: recipientPhone.trim() || undefined,
+          },
       // Every note paper's writing becomes part of the gift message a
       // recipient reads; media papers upload separately at checkout.
       message: [
@@ -569,7 +581,13 @@ export default function GiftComposeScreen() {
 
       <Button
         label={t('gift.continueToPayment')}
-        onPress={next}
+        onPress={() => submit(false)}
+        disabled={isExperience && packages.length === 0}
+      />
+      <Button
+        label={t('gift.buyForSelf')}
+        variant="secondary"
+        onPress={() => submit(true)}
         disabled={isExperience && packages.length === 0}
       />
     </Screen>

@@ -31,6 +31,11 @@ interface Body {
   recipientEmail: string;
   recipientPhone?: string;
   message?: string;
+  /**
+   * The buyer keeps the card: the recipient is resolved from their own account
+   * and the issued voucher is claimed for them at fulfilment.
+   */
+  buyForSelf?: boolean;
   /** Card cover id from the app's built-in designs or the gift_covers table. */
   coverId?: string;
   wrapping?: string;
@@ -95,7 +100,11 @@ Deno.serve(async (req) => {
     const buyerId = userData.user.id;
 
     const body = (await req.json()) as Body;
-    if (!body.productId || !body.recipientName?.trim() || !body.recipientEmail?.trim()) {
+    const selfPurchase = body.buyForSelf === true;
+    if (!body.productId) return json({ error: 'invalid_request' }, 400);
+    // A self-purchase takes the recipient from the account, so the client does
+    // not send a recipient at all.
+    if (!selfPurchase && (!body.recipientName?.trim() || !body.recipientEmail?.trim())) {
       return json({ error: 'invalid_request' }, 400);
     }
 
@@ -111,6 +120,27 @@ Deno.serve(async (req) => {
       : cleanGiftMedia(body.media);
 
     const admin = adminClient();
+
+    // Recipient details are server-derived for a self-purchase: the buyer's
+    // profile is the recipient, never a client-supplied address.
+    let recipientName = body.recipientName?.trim() ?? '';
+    let recipientEmail = body.recipientEmail?.trim() ?? '';
+    let recipientPhone = body.recipientPhone?.trim() || null;
+    if (selfPurchase) {
+      const { data: buyerProfile, error: profileError } = await admin
+        .from('profiles')
+        .select('full_name, email, phone')
+        .eq('id', buyerId)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      recipientName =
+        buyerProfile?.full_name?.trim() ||
+        String(userData.user.user_metadata?.full_name ?? '').trim() ||
+        'Tazella customer';
+      recipientEmail = buyerProfile?.email?.trim() || userData.user.email || '';
+      recipientPhone = buyerProfile?.phone?.trim() || null;
+      if (!recipientEmail) return json({ error: 'invalid_request' }, 400);
+    }
 
     // Price and vendor come from our database. A variant fixes the price; an
     // open-value product accepts an amount only inside the product's range.
@@ -240,9 +270,9 @@ Deno.serve(async (req) => {
         payment_status: 'unpaid',
         payment_provider: 'myfatoorah',
         payment_reference: reference,
-        recipient_name: body.recipientName.trim(),
-        recipient_email: body.recipientEmail.trim(),
-        recipient_phone: body.recipientPhone?.trim() || null,
+        recipient_name: recipientName,
+        recipient_email: recipientEmail,
+        recipient_phone: recipientPhone,
         gift_message: body.message?.trim() || null,
         offer_snapshot: {
           title: product.title,
@@ -268,9 +298,10 @@ Deno.serve(async (req) => {
       commission_minor: 0,
       vendor_share_minor: unitPriceMinor,
       currency,
-      recipient_name: body.recipientName.trim(),
-      recipient_email: body.recipientEmail.trim(),
-      recipient_phone: body.recipientPhone?.trim() || null,
+      buy_for_self: selfPurchase,
+      recipient_name: recipientName,
+      recipient_email: recipientEmail,
+      recipient_phone: recipientPhone,
       gift_message: body.message?.trim() || null,
       gift_cover_id: coverId,
       gift_wrapping: wrapping,
@@ -306,8 +337,8 @@ Deno.serve(async (req) => {
       const invoice = await createInvoiceForOrder(admin, {
         orderId: order.id,
         reference: order.id,
-        customerName: body.recipientName.trim(),
-        customerEmail: body.recipientEmail.trim(),
+        customerName: recipientName,
+        customerEmail: recipientEmail,
         language: body.language,
         callbackUrl: `${appUrl}/api/merchant-payment/callback?order=${order.id}${returnTo}`,
         errorUrl: `${appUrl}/api/merchant-payment/callback?order=${order.id}&failed=1${returnTo}`,
