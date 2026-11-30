@@ -1,0 +1,22 @@
+{
+  "name": "@tazella/giftcard-sdk",
+  "version": "0.1.0",
+  "description": "Tazella gift-card redeem modal for React Native",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "license": "SEE LICENSE IN LICENSE",
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-native": ">=0.73.0",
+    "react-native-webview": ">=13.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.0.0"
+  }
+}

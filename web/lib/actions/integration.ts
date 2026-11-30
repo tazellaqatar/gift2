@@ -10,6 +10,7 @@ export type CredentialIssueState = {
   message?: string;
   apiKey?: string;
   signingSecret?: string;
+  publishableKey?: string;
 };
 
 /**
@@ -33,11 +34,13 @@ export async function issueVendorCredential(
 
   // The prefix has to match the environment: a sandbox key labelled `tz_live_`
   // led vendors to believe they were taking real payments.
-  const apiKey = `${environment === 'production' ? 'tz_live_' : 'tz_sandbox_'}${randomBytes(24).toString('hex')}`;
+  const prefix = environment === 'production' ? 'live' : 'sandbox';
+  const apiKey = `sk_${prefix}_${randomBytes(24).toString('hex')}`;
+  const publishableKey = `pk_${prefix}_${randomBytes(24).toString('hex')}`;
   const signingSecret = randomBytes(32).toString('hex');
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc(
+  const { data, error } = await supabase.rpc(
     scope === 'admin'
       ? 'integration_admin_create_vendor_credential'
       : 'integration_vendor_issue_credential',
@@ -54,9 +57,28 @@ export async function issueVendorCredential(
     return { status: 'error', message: error.message };
   }
 
+  // The secret key is enough for the WordPress plugin; the publishable key is
+  // what the hosted modal and the mobile SDKs hold. Store its hash beside the
+  // credential so both keys belong to the same verified merchant mapping.
+  const issued = (Array.isArray(data) ? data[0] : data) as
+    | { credential_id?: string }
+    | null
+    | undefined;
+  if (!issued?.credential_id) {
+    return { status: 'error', message: 'The key was created but no credential id was returned.' };
+  }
+
+  const { error: publishableError } = await supabase.rpc('integration_set_publishable_key', {
+    p_credential_id: issued.credential_id,
+    p_key: publishableKey,
+  });
+  if (publishableError) {
+    return { status: 'error', message: publishableError.message };
+  }
+
   revalidatePath('/vendor/settings');
   revalidatePath('/admin/integrations');
-  return { status: 'success', apiKey, signingSecret };
+  return { status: 'success', apiKey, signingSecret, publishableKey };
 }
 
 export async function resolveReconciliationCase(formData: FormData): Promise<void> {

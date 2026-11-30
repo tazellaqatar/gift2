@@ -1,0 +1,23 @@
+name: tazella_giftcard_sdk
+description: >-
+  Drop-in Flutter wrapper for the hosted Tazella gift-card redeem modal.
+version: 0.1.0
+homepage: https://tazella.com.qa
+repository: https://github.com/Moe12w/giftcards
+issue_tracker: https://github.com/Moe12w/giftcards/issues
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.10.0
+
+topics:
+  - gift-card
+  - payments
+  - webview
+
+# Source-only inside the Tazella monorepo; not published to pub.dev.

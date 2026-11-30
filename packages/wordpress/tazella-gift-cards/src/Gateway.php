@@ -46,6 +46,7 @@ class Tazella_WooCommerce_Gateway extends WC_Payment_Gateway
         add_action('woocommerce_store_api_checkout_update_order_from_request', [$this, 'capture_block_card_code'], 10, 2);
         add_filter('woocommerce_cancel_unpaid_order', [$this, 'keep_captured_orders_from_cancellation'], 10, 2);
         add_action('woocommerce_order_status_cancelled', [$this, 'maybe_release_on_cancel'], 10, 1);
+        add_action('woocommerce_order_status_failed', [$this, 'maybe_release_on_cancel'], 10, 1);
         add_action('woocommerce_order_status_refunded', [$this, 'maybe_report_refunded'], 10, 1);
         add_action('woocommerce_thankyou_' . $this->id, [$this, 'thankyou_page'], 10, 1);
         add_filter('woocommerce_order_details_after_order_table', [$this, 'show_card_on_order'], 10, 1);

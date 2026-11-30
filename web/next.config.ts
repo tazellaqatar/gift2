@@ -36,6 +36,7 @@ const publicRewritePaths = [
   'terms',
   'ai-gift-cards',
   'plug-in-integrations',
+  'redeem',
   'account-deletion',
 ];
 
@@ -105,7 +106,14 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     // afterFiles keeps real dashboard/API routes ahead of these fallbacks.
-    return { afterFiles: publicLocaleRewrites() };
+    // `/v1/cards/*` is the public, versioned alias used by the SDKs; the
+    // implementation lives under /api/v1/cards/*.
+    return {
+      afterFiles: [
+        { source: '/v1/:path*', destination: '/api/v1/:path*' },
+        ...publicLocaleRewrites(),
+      ],
+    };
   },
 };
 

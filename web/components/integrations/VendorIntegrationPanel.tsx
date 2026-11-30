@@ -120,6 +120,10 @@ export function VendorIntegrationPanel({
                         <code className="credential-reveal-value">{state.apiKey}</code>
                       </div>
                       <div className="credential-reveal-row">
+                        <span className="credential-reveal-label">{labels.publishableKey}</span>
+                        <code className="credential-reveal-value">{state.publishableKey}</code>
+                      </div>
+                      <div className="credential-reveal-row">
                         <span className="credential-reveal-label">{labels.signingSecret}</span>
                         <code className="credential-reveal-value">{state.signingSecret}</code>
                       </div>
