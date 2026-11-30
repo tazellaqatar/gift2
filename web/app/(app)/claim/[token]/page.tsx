@@ -1,20 +1,20 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { Gift, Image as ImageIcon, Play, Smartphone, Video } from 'lucide-react';
+import { Image as ImageIcon, Play, Video } from 'lucide-react';
+
+import { ClaimReveal } from '@/components/claim/ClaimReveal';
+import { Logo } from '@/components/Logo';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { formatMoney } from '@/lib/money';
 import { getLocale } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: 'You received a gift card' };
+export const metadata: Metadata = { title: 'You received a gift' };
 
 /**
- * The web side of the claim link.
- *
- * The full claiming happens in the Tazella app (that is where the gift is
- * stored), so this page shows what the gift is and opens the app. The token is
- * only ever passed to the database, which hashes it.
+ * The public side of a claim link. The recipient taps the envelope or book to
+ * reveal the gift, then opens the app to claim it. The token only ever goes to
+ * the database, which hashes it; no raw token is rendered into the page.
  */
 export default async function ClaimPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -28,32 +28,24 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
     headerStore.get('x-real-ip') ||
     null;
 
-  let data: unknown = null;
-  try {
-    const result = await createAdminClient().rpc('claim_preview', {
-      p_token: token,
-      p_source: visitorIp,
-    });
-    data = result.data;
-  } catch {
-    // A missing service key or a rate limit both end as "no gift to show".
-    data = null;
-  }
+  const admin = createAdminClient();
+  const preview = await admin.rpc('claim_preview', { p_token: token, p_source: visitorIp });
+  if (preview.error) throw new Error(`claim_preview failed: ${preview.error.message}`);
+  let data: unknown = preview.data;
   const gift = (Array.isArray(data) ? data[0] : data) as any | null;
 
   // A basket claim token is not a gift-card token. Try the basket preview before
   // declaring the link invalid, so a gift-box link works on the web too.
   let basket: any | null = null;
   if (!gift) {
-    try {
-      const result = await createAdminClient().rpc('basket_claim_preview', {
-        p_token: token,
-        p_source: visitorIp,
-      });
-      basket = (Array.isArray(result.data) ? result.data[0] : result.data) ?? null;
-    } catch {
-      basket = null;
+    const basketPreview = await admin.rpc('basket_claim_preview', {
+      p_token: token,
+      p_source: visitorIp,
+    });
+    if (basketPreview.error) {
+      throw new Error(`basket_claim_preview failed: ${basketPreview.error.message}`);
     }
+    basket = (Array.isArray(basketPreview.data) ? basketPreview.data[0] : basketPreview.data) ?? null;
   }
 
   if (!gift && !basket) notFound();
@@ -67,36 +59,34 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
     return (
       <main className="section">
         <div className="container" style={{ maxWidth: 640 }}>
-          <div className="card" style={{ padding: 28, textAlign: 'center' }}>
-            <span className="icon-tile mint" style={{ marginInline: 'auto' }}><Gift size={26} /></span>
-            <p className="eyebrow mint" style={{ marginTop: 16 }}>
-              {basket.creator_name ? `${basket.creator_name} sent you a gift box` : 'You received a gift box'}
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+            <Logo />
+          </div>
+          <ClaimReveal
+            kind="basket"
+            label={basket.name ?? 'Tazella gift box'}
+            appUrl={appUrl}
+          >
+            <p className="eyebrow mint" style={{ marginTop: 8 }}>
+              {basket.creator_name
+                ? `${basket.creator_name} sent you a gift box`
+                : 'You received a gift box'}
             </p>
             <h1 style={{ marginTop: 8 }}>{basket.name ?? 'Tazella gift box'}</h1>
-            <p style={{ marginTop: 10 }}>
+            <p className="muted" style={{ marginTop: 8 }}>
               {basket.recipient_name ? `For ${basket.recipient_name}` : 'A gift box for you'}
               {itemCount > 0 ? <> · {itemCount} gift cards</> : null}
               {total > 0 ? <> · {formatMoney(total, locale)}</> : null}
             </p>
-
             {basket.note ? (
-              <p style={{ marginTop: 16, padding: 14, borderLeft: '3px solid var(--ink)', background: 'var(--surface-soft)', textAlign: 'start' }}>
+              <p className="small" style={{ marginTop: 16, padding: 14, borderLeft: '3px solid var(--ink)', background: 'var(--surface-soft)', textAlign: 'start' }}>
                 {basket.note}
               </p>
             ) : null}
-
-            <a className="btn primary" href={appUrl} style={{ marginTop: 20 }}>
-              <Smartphone size={16} /> Open in the Tazella app
-            </a>
-
             <p className="small muted" style={{ marginTop: 14 }}>
               Open the app to claim the box and add its gift cards to your wallet.
             </p>
-
-            <div className="btn-row" style={{ justifyContent: 'center', marginTop: 12 }}>
-              <Link className="btn ghost sm" href="/download">Get the app</Link>
-            </div>
-          </div>
+          </ClaimReveal>
         </div>
       </main>
     );
@@ -104,17 +94,13 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
 
   // Uploaded covers are stored by id; built-in designs have no image row.
   let coverImage: string | null = null;
-  if (!coverImage && gift.gift_cover_id) {
-    try {
-      const { data: cover } = await createAdminClient()
-        .from('gift_covers')
-        .select('image_url')
-        .eq('id', gift.gift_cover_id)
-        .maybeSingle();
-      coverImage = (cover?.image_url as string) ?? null;
-    } catch {
-      coverImage = null;
-    }
+  if (gift.gift_cover_id) {
+    const { data: cover } = await admin
+      .from('gift_covers')
+      .select('image_url')
+      .eq('id', gift.gift_cover_id)
+      .maybeSingle();
+    coverImage = (cover?.image_url as string) ?? null;
   }
   const rawMedia = gift.gift_media as
     | { type: string; url: string; mimeType?: string | null }
@@ -125,7 +111,10 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
   return (
     <main className="section">
       <div className="container" style={{ maxWidth: 640 }}>
-        <div className="card" style={{ padding: 28, textAlign: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+          <Logo />
+        </div>
+        <ClaimReveal kind="gift" label={gift.product_title ?? 'Tazella gift card'} appUrl={appUrl}>
           {coverImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -133,14 +122,12 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
               alt={gift.product_title ?? 'Gift card'}
               style={{ width: '100%', maxWidth: 220, borderRadius: 14, margin: '0 auto' }}
             />
-          ) : (
-            <span className="icon-tile mint" style={{ marginInline: 'auto' }}><Gift size={26} /></span>
-          )}
-          <p className="eyebrow mint" style={{ marginTop: 16 }}>
+          ) : null}
+          <p className="eyebrow mint" style={{ marginTop: 12 }}>
             {gift.sender_name ? `${gift.sender_name} sent you a gift` : 'You received a gift card'}
           </p>
           <h1 style={{ marginTop: 8 }}>{gift.product_title ?? 'Tazella gift card'}</h1>
-          <p style={{ marginTop: 10 }}>
+          <p className="muted" style={{ marginTop: 8 }}>
             {gift.vendor_name ?? 'Tazella'}
             {amount > 0 ? <> · {formatMoney(amount, locale)}</> : null}
           </p>
@@ -163,23 +150,14 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
           ))}
 
           {gift.gift_message ? (
-            <p style={{ marginTop: 16, padding: 14, borderLeft: '3px solid var(--ink)', background: 'var(--surface-soft)', textAlign: 'start' }}>
+            <p className="small" style={{ marginTop: 16, padding: 14, borderLeft: '3px solid var(--ink)', background: 'var(--surface-soft)', textAlign: 'start' }}>
               {gift.gift_message}
             </p>
           ) : null}
-
-          <a className="btn primary" href={appUrl} style={{ marginTop: 20 }}>
-            <Smartphone size={16} /> Open in the Tazella app
-          </a>
-
           <p className="small muted" style={{ marginTop: 14 }}>
             The gift is stored in the Tazella app, where it can be spent in parts and added to your wallet.
           </p>
-
-          <div className="btn-row" style={{ justifyContent: 'center', marginTop: 12 }}>
-            <Link className="btn ghost sm" href="/download">Get the app</Link>
-          </div>
-        </div>
+        </ClaimReveal>
       </div>
     </main>
   );

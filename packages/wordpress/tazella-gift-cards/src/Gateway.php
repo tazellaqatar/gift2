@@ -86,11 +86,8 @@ class Tazella_WooCommerce_Gateway extends WC_Payment_Gateway
             'base_url' => [
                 'title' => __('Site URL', 'tazella-gift-cards'),
                 'type' => 'url',
-                'default' => 'https://giftcards-jade.vercel.app',
-                'description' => __(
-                    'The Tazella deployment that issued the credential (currently https://giftcards-jade.vercel.app). This is Tazella\'s URL, not your store URL.',
-                    'tazella-gift-cards'
-                ),
+                'default' => 'https://tazella.com.qa',
+                'description' => __('The Tazella deployment that issued the credential.', 'tazella-gift-cards'),
             ],
             'platform_code' => [
                 'title' => __('Platform code', 'tazella-gift-cards'),
@@ -209,14 +206,24 @@ class Tazella_WooCommerce_Gateway extends WC_Payment_Gateway
                 . '</p></div>';
         } catch (TazellaException $error) {
             $this->log('health ' . $error->errorCode() . ' ' . ($error->requestId() ?? 'no-request-id'));
+            // The URL is shown because the runtime value is not always what the
+            // form shows: TAZELLA_WC_BASE_URL in wp-config.php or the environment
+            // takes precedence. Without it, a wrong host is indistinguishable
+            // from a wrong credential.
             echo '<div class="notice notice-error inline"><p>'
                 . esc_html(sprintf(
-                    /* translators: 1: error code, 2: HTTP status */
-                    __('Connection check failed: %1$s (HTTP %2$s). Check the key, signing secret, platform code and environment.', 'tazella-gift-cards'),
+                    /* translators: 1: error code, 2: HTTP status, 3: endpoint URL */
+                    __('Connection check failed: %1$s (HTTP %2$s) at %3$s. Check the key, signing secret, platform code and environment.', 'tazella-gift-cards'),
                     $error->errorCode(),
-                    $error->httpStatus() !== null ? (string) $error->httpStatus() : '—'
+                    $error->httpStatus() !== null ? (string) $error->httpStatus() : '—',
+                    $this->health_url()
                 ))
                 . '</p></div>';
+            if ($error->requestId() === null) {
+                echo '<div class="notice notice-warning inline"><p>'
+                    . esc_html__('The response carried no Tazella request id, so it did not come from the gateway. Verify the URL above is reachable from this server, and check the response in the debug log.', 'tazella-gift-cards')
+                    . '</p></div>';
+            }
         } catch (Throwable $error) {
             echo '<div class="notice notice-error inline"><p>'
                 . esc_html__('Connection check failed unexpectedly. See the WooCommerce logs.', 'tazella-gift-cards')
@@ -414,10 +421,25 @@ class Tazella_WooCommerce_Gateway extends WC_Payment_Gateway
         );
     }
 
+    /**
+     * The gateway base URL the client actually calls. A TAZELLA_WC_BASE_URL
+     * constant or environment variable takes precedence over the settings page,
+     * so this is not necessarily the value the form displays.
+     */
+    private function base_url()
+    {
+        return $this->setting('base_url', 'TAZELLA_WC_BASE_URL') ?: 'https://tazella.com.qa';
+    }
+
+    private function health_url()
+    {
+        return rtrim($this->base_url(), '/') . '/api/integrations/v1/health';
+    }
+
     private function client()
     {
         return new Client(
-            $this->setting('base_url', 'TAZELLA_WC_BASE_URL') ?: 'https://giftcards-jade.vercel.app',
+            $this->base_url(),
             $this->setting('platform_code', 'TAZELLA_WC_PLATFORM_CODE') ?: 'wordpress',
             $this->setting('environment', 'TAZELLA_WC_ENVIRONMENT') ?: 'sandbox',
             $this->setting('api_key', 'TAZELLA_WC_API_KEY'),

@@ -2,10 +2,10 @@
 /**
  * Plugin Name: Tazella Gift Cards
  * Description: Accept Tazella gift cards as a WooCommerce payment method through the Tazella integration gateway.
- * Version: 0.2.2
+ * Version: 0.2.3
  * Author: Tazella
- * Author URI: https://tazella.com.qa
- * Plugin URI: https://tazella.com.qa/en/plug-in-integrations
+ * Author URI: https://giftcards-jade.vercel.app
+ * Plugin URI: https://giftcards-jade.vercel.app/en/plug-in-integrations
  * Text Domain: tazella-gift-cards
  * Requires at least: 6.4
  * Requires PHP: 7.4
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 }
 
 define('TAZELLA_WC_PLUGIN_FILE', __FILE__);
-define('TAZELLA_WC_PLUGIN_VERSION', '0.2.2');
+define('TAZELLA_WC_PLUGIN_VERSION', '0.2.3');
 
 require_once __DIR__ . '/src/Tazella/Exception.php';
 require_once __DIR__ . '/src/Tazella/Client.php';
