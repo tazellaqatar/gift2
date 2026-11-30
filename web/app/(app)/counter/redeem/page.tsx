@@ -5,7 +5,6 @@ import { RedeemPanel } from '@/components/RedeemPanel';
 import { StatusTag } from '@/components/ui';
 import { requireVendor } from '@/lib/auth';
 import { hasCounterSession } from '@/lib/counter-session';
-import { clearCounterSessionCookie } from '@/lib/actions/counter';
 import { redeemVoucher } from '@/lib/actions/vendor';
 import { formatMoney } from '@/lib/money';
 import { createClient } from '@/lib/supabase/server';
@@ -37,7 +36,8 @@ export default async function CounterRedeemPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect('/counter');
-  const hasValid = await hasCounterSession(); if (!hasValid) { await clearCounterSessionCookie(); redirect('/counter'); }
+  const hasValid = await hasCounterSession();
+  if (!hasValid) redirect('/counter');
 
   const ctx = await requireVendor();
   const locale = await getLocale();
