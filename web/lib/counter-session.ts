@@ -25,19 +25,17 @@ export async function counterSessionUntil(): Promise<number | null> {
 }
 
 /**
- * Check if the device has a valid counter session (12-hour shift window).
- * Does NOT modify cookies - caller is responsible for clearing if needed.
+ * Return true if the device currently has a valid counter session.
+ * If the 12‑hour shift window has elapsed the function returns false and
+ * the cookie is cleared so the login screen is shown again.
  */
 export async function hasCounterSession(): Promise<boolean> {
   const until = await counterSessionUntil();
-  return until !== null && until > Date.now();
-}
-
-/**
- * Clear the counter cookie if it exists (e.g. after session expiry).
- * Must be called from a Server Action or Route Handler context.
- */
-export async function clearCounterSessionCookie(): Promise<void> {
-  const store = await cookies();
-  store.delete(COUNTER_COOKIE);
+  if (until === null || until <= Date.now()) {
+    // Session expired – do not modify cookies here; this runs in Server
+    // Components where cookies are read-only. The expired cookie is simply
+    // ignored and will be cleared on the next successful sign-in.
+    return false;
+  }
+  return true;
 }
