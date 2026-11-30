@@ -717,6 +717,47 @@ export async function adminSaveSetting(formData: FormData) {
   redirect('/admin/settings?saved=1');
 }
 
+export async function adminSavePricingSettings(formData: FormData) {
+  const ctx = await requireAdmin();
+  const commissionRaw = str(formData, 'platform_commission_percent');
+  const feeRaw = str(formData, 'service_fee_percent');
+  const commission = Number(commissionRaw);
+  const fee = Number(feeRaw);
+  if (!Number.isFinite(commission) || commission < 0 || commission > 100) {
+    back('/admin/settings', 'Platform commission must be between 0 and 100%.');
+  }
+  if (!Number.isFinite(fee) || fee < 0 || fee > 100) {
+    back('/admin/settings', 'Service fee must be between 0 and 100%.');
+  }
+  const now = new Date().toISOString();
+  const rows = [
+    {
+      key: 'pricing.platform_commission_percent',
+      value: commission,
+      is_public: false,
+      updated_by: ctx.user.id,
+      updated_at: now,
+    },
+    {
+      key: 'pricing.service_fee_percent',
+      value: fee,
+      is_public: false,
+      updated_by: ctx.user.id,
+      updated_at: now,
+    },
+  ];
+  const { error } = await ctx.supabase.from('system_settings').upsert(rows);
+  if (error) back('/admin/settings', error.message);
+  await record(ctx.supabase, 'setting.update', 'system_setting', 'pricing.platform_commission_percent', {
+    value: commission,
+  });
+  await record(ctx.supabase, 'setting.update', 'system_setting', 'pricing.service_fee_percent', {
+    value: fee,
+  });
+  revalidatePath('/admin/settings');
+  redirect('/admin/settings?saved=1');
+}
+
 export async function adminSetBusinessAccountStatus(formData: FormData) {
   const ctx = await requireAdmin();
   const accountId = str(formData, 'account_id');

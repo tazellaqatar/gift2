@@ -15,7 +15,7 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, sha256Hex } from '../_shared/clients.ts';
 import { mfConfig } from '../_shared/myfatoorah.ts';
 import { createInvoiceForOrder, InvoiceError } from '../_shared/invoices.ts';
-import { priceOrderItem } from '../_shared/pricing.ts';
+import { getPlatformPricingRates, priceOrderItem } from '../_shared/pricing.ts';
 
 interface GiftMediaInput {
   type: 'photo' | 'gif' | 'video' | 'audio';
@@ -184,7 +184,8 @@ Deno.serve(async (req) => {
     // The customer pays the face value plus the service fee, and the provider
     // takes its commission out of the supplier share, so the fee and the real
     // commission are both recorded on the line.
-    const price = priceOrderItem(unitPriceMinor);
+    const rates = await getPlatformPricingRates(admin);
+    const price = priceOrderItem(unitPriceMinor, rates);
 
     // Vendors and enterprise partners use the identical supplier model.
     let ownerName = '';

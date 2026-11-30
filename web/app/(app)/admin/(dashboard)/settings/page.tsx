@@ -2,6 +2,7 @@ import { Globe, Lock, Mail, Plus, Save, Send, Settings2 } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import {
   adminSaveEmailSettings,
+  adminSavePricingSettings,
   adminSaveSetting,
   adminSendQueuedEmails,
   adminSendTestEmail,
@@ -67,6 +68,12 @@ export default async function AdminSettingsPage({
     .order('key', { ascending: true });
 
   const settings = data ?? [];
+  const pricingCommission = Number(
+    settings.find((s) => s.key === 'pricing.platform_commission_percent')?.value ?? 8.6,
+  );
+  const pricingFee = Number(
+    settings.find((s) => s.key === 'pricing.service_fee_percent')?.value ?? 3.6,
+  );
 
   // Rows that hold a secret are never rendered back into the page. The email
   // provider key and the enterprise encryption key both live here; they are
@@ -223,6 +230,51 @@ export default async function AdminSettingsPage({
               disabled={!providerReady || queue.queued === 0}
             >
               <Send size={15} /> {fill(t.emailRetry, { count: queue.queued })}
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginBottom: 18 }}>
+        <div className="panel-head">
+          <h3>
+            <Settings2 size={16} /> Pricing &amp; commission
+          </h3>
+          <span className="tag neutral">Future orders</span>
+        </div>
+        <div className="panel-body">
+          <p className="small muted" style={{ marginBottom: 14 }}>
+            Platform-wide rates used by app checkout, basket payments, and MCP gift card orders. Changing these applies to new orders only.
+          </p>
+          <form action={adminSavePricingSettings} className="inline-form">
+            <div className="field">
+              <label htmlFor="platform_commission_percent">Platform commission (%)</label>
+              <input
+                id="platform_commission_percent"
+                name="platform_commission_percent"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                defaultValue={Number.isFinite(pricingCommission) ? pricingCommission : 8.6}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="service_fee_percent">Customer service fee (%)</label>
+              <input
+                id="service_fee_percent"
+                name="service_fee_percent"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                defaultValue={Number.isFinite(pricingFee) ? pricingFee : 3.6}
+                required
+              />
+            </div>
+            <button className="btn primary" type="submit">
+              <Save size={15} /> Save pricing
             </button>
           </form>
         </div>

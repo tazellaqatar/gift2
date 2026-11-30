@@ -70,3 +70,21 @@ export function priceOrderItem(
     vendorShareMinor: totalMinor - commissionMinor,
   };
 }
+
+/** Read platform pricing rates from system_settings, falling back to defaults. */
+export async function getPlatformPricingRates(admin: any): Promise<PricingRates> {
+  const { data } = await admin
+    .from('system_settings')
+    .select('key, value')
+    .in('key', ['pricing.platform_commission_percent', 'pricing.service_fee_percent']);
+  const map = new Map((data ?? []).map((r: any) => [r.key, r.value]));
+  const commission = Number(map.get('pricing.platform_commission_percent'));
+  const fee = Number(map.get('pricing.service_fee_percent'));
+  return {
+    serviceFeePercent: Number.isFinite(fee) && fee >= 0 && fee <= 100 ? fee : SERVICE_FEE_PERCENT,
+    commissionPercent:
+      Number.isFinite(commission) && commission >= 0 && commission <= 100
+        ? commission
+        : PLATFORM_COMMISSION_PERCENT,
+  };
+}

@@ -9,7 +9,7 @@
 import { adminClient, sha256Hex } from '../_shared/clients.ts';
 import { getPaymentStatus } from '../_shared/myfatoorah.ts';
 import { createInvoiceForOrder, InvoiceError } from '../_shared/invoices.ts';
-import { priceOrderItem } from '../_shared/pricing.ts';
+import { getPlatformPricingRates, priceOrderItem } from '../_shared/pricing.ts';
 import { ToolError } from './protocol.ts';
 import {
   asRecord,
@@ -1252,7 +1252,8 @@ async function createGiftCardOrder(ctx: ToolContext, args: Record<string, unknow
   }
 
   const faceTotal = unitPrice * quantity;
-  const unitPrice_ = priceOrderItem(unitPrice);
+  const rates = await getPlatformPricingRates(ctx.admin);
+  const unitPrice_ = priceOrderItem(unitPrice, rates);
   const serviceFeeMinor = unitPrice_.serviceFeeMinor * quantity;
   const lineTotal = unitPrice_.totalMinor * quantity;
   const commissionMinor = unitPrice_.commissionMinor * quantity;

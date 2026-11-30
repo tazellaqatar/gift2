@@ -11,7 +11,7 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, sha256Hex } from '../_shared/clients.ts';
 import { mfConfig } from '../_shared/myfatoorah.ts';
 import { createInvoiceForOrder, InvoiceError } from '../_shared/invoices.ts';
-import { priceOrderItem, type OrderItemPrice } from '../_shared/pricing.ts';
+import { getPlatformPricingRates, priceOrderItem, type OrderItemPrice } from '../_shared/pricing.ts';
 
 interface ContributionLine {
   productId: string;
@@ -84,6 +84,7 @@ Deno.serve(async (req) => {
     let feeMinor = 0;
     let totalMinor = 0;
     let currency = 'QAR';
+    const rates = await getPlatformPricingRates(admin);
 
     for (const line of lines) {
       const product = byId.get(String(line.productId));
@@ -99,7 +100,7 @@ Deno.serve(async (req) => {
       // A contribution is priced exactly like a single-card purchase: the
       // customer pays face value plus the 3.6% service fee, and the provider's
       // 8.6% commission comes out of the fee-inclusive supplier share.
-      const price = priceOrderItem(amount);
+      const price = priceOrderItem(amount, rates);
       prepared.push({ product, price });
       subtotalMinor += price.unitPriceMinor;
       feeMinor += price.serviceFeeMinor;
