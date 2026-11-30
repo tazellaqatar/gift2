@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation';
 import { KeyRound, ScanLine } from 'lucide-react';
 import { CounterShell } from '@/components/CounterShell';
+import { SubmitButton } from '@/components/SubmitButton';
 import { counterSignIn } from '@/lib/actions/counter';
 import { hasCounterSession } from '@/lib/counter-session';
 import { createClient } from '@/lib/supabase/server';
 import { pick } from '@/lib/i18n';
+import { common } from '@/lib/i18n/common';
 import { getLocale } from '@/lib/i18n/server';
 import { vendorCopy } from '@/lib/i18n/vendor';
 
@@ -16,6 +18,7 @@ export default async function CounterLoginPage({
   const params = await searchParams;
   const locale = await getLocale();
   const t = pick(vendorCopy, locale).counter;
+  const c = pick(common, locale);
 
   // A device that already signed in during this shift goes straight through.
   const supabase = await createClient();
@@ -65,9 +68,11 @@ export default async function CounterLoginPage({
             <p className="pos-hint" id="counter-code-help">
               {t.codeHelp}
             </p>
-            <button className="btn primary" type="submit">
-              <KeyRound size={16} /> {t.signIn}
-            </button>
+            <SubmitButton
+              className="btn primary"
+              label={<><KeyRound size={16} /> {t.signIn}</>}
+              pendingLabel={<><KeyRound size={16} /> {c.actions.signingIn}</>}
+            />
           </form>
         </div>
       </section>
