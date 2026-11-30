@@ -8,9 +8,13 @@ import { cookies } from 'next/headers';
  */
 export const COUNTER_COOKIE = 'tazella.counter';
 
-/** A shift. After this the tablet asks for the code again. */
+/** A shift lasts 12 hours. After this the tablet asks for the code again. */
 export const COUNTER_SESSION_SECONDS = 12 * 60 * 60;
 
+/**
+ * Read the counter cookie value (a unix‑epoch millisecond timestamp of
+ * "until when the session is valid").
+ */
 export async function counterSessionUntil(): Promise<number | null> {
   const store = await cookies();
   const raw = store.get(COUNTER_COOKIE)?.value;
@@ -20,7 +24,18 @@ export async function counterSessionUntil(): Promise<number | null> {
   return until;
 }
 
+/**
+ * Return true if the device currently has a valid counter session.
+ * If the 12‑hour shift window has elapsed the function returns false and
+ * the cookie is cleared so the login screen is shown again.
+ */
 export async function hasCounterSession(): Promise<boolean> {
   const until = await counterSessionUntil();
-  return until !== null && until > Date.now();
+  if (until === null || until <= Date.now()) {
+    // Session expired – clear the cookie so the login screen appears.
+    const store = await cookies();
+    store.delete(COUNTER_COOKIE);
+    return false;
+  }
+  return true;
 }
