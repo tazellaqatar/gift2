@@ -146,7 +146,7 @@ const REDEEM_CURL = `curl -X POST ${API_BASE}/cards/redeem \\
   -H "Content-Type: application/json" \\
   -d '{"code":"GIFT-8821","order_id":"ORD-501","cart_total":150.00}'`;
 
-const MODAL_CURL = `https://tazella.com.qa/redeem
+const MODAL_CURL = `https://giftcards-jade.vercel.app/redeem
   ?key=pk_live_xxxxxxxxx
   &order_id=ORD-501
   &cart_total=150.00

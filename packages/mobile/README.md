@@ -1,6 +1,6 @@
 # Tazella Mobile SDKs
 
-Ultra-lightweight wrappers around the hosted Tazella redeem modal. Each SDK opens a native bottom sheet, loads `https://tazella.com.qa/redeem`, and returns a reservation result.
+Ultra-lightweight wrappers around the hosted Tazella redeem modal. Each SDK opens a native bottom sheet, loads `https://giftcards-jade.vercel.app/redeem`, and returns a reservation result.
 
 ## Packages
 
@@ -66,7 +66,7 @@ Transport by platform:
 ## Merchant backend confirm
 
 ```bash
-curl -X POST https://tazella.com.qa/v1/cards/confirm \
+curl -X POST https://giftcards-jade.vercel.app/v1/cards/confirm \
   -H "Authorization: Bearer sk_live_xxxxxxxxx" \
   -H "Idempotency-Key: confirm-ORD-501" \
   -H "Content-Type: application/json" \

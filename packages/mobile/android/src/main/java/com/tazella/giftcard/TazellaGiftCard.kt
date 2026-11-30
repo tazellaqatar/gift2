@@ -39,7 +39,7 @@ object TazellaGiftCard {
         currency: String = "QAR",
         locale: String = "en",
         merchant: String? = null,
-        baseUrl: String = "https://tazella.com.qa",
+        baseUrl: String = "https://giftcards-jade.vercel.app",
         callback: (RedeemResult) -> Unit,
     ) {
         openRedeemModal(activity as FragmentActivity, apiKey, orderId, cartTotal, currency, locale, merchant, baseUrl, callback)
@@ -53,7 +53,7 @@ object TazellaGiftCard {
         currency: String = "QAR",
         locale: String = "en",
         merchant: String? = null,
-        baseUrl: String = "https://tazella.com.qa",
+        baseUrl: String = "https://giftcards-jade.vercel.app",
         callback: (RedeemResult) -> Unit,
     ) {
         val url = Uri.parse("$baseUrl/redeem").buildUpon()

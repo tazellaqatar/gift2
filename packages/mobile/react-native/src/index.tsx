@@ -76,7 +76,7 @@ export function TazellaRedeemHost({ style }: { style?: StyleProp<ViewStyle> }) {
   const uri = useMemo(() => {
     const options = state.options;
     if (!options) return 'about:blank';
-    const base = (options.baseUrl ?? 'https://tazella.com.qa').replace(/\/$/, '');
+    const base = (options.baseUrl ?? 'https://giftcards-jade.vercel.app').replace(/\/$/, '');
     const query = new URLSearchParams({
       key: options.apiKey,
       order_id: options.orderId,

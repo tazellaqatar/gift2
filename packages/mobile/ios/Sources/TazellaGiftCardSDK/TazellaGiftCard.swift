@@ -28,7 +28,7 @@ public enum TazellaGiftCard {
         currency: String = "QAR",
         locale: String = "en",
         merchant: String? = nil,
-        baseURL: String = "https://tazella.com.qa",
+        baseURL: String = "https://giftcards-jade.vercel.app",
         from presenter: UIViewController
     ) async throws -> RedeemResult {
         var components = URLComponents(string: "\(baseURL)/redeem")

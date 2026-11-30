@@ -2,7 +2,7 @@ Pod::Spec.new do |s|
   s.name             = 'TazellaGiftCardSDK'
   s.version          = '0.1.0'
   s.summary          = 'Tazella gift-card redeem modal for iOS'
-  s.homepage         = 'https://tazella.com.qa'
+  s.homepage         = 'https://giftcards-jade.vercel.app'
   s.license          = { :type => 'MIT', :file => 'LICENSE' }
   s.author           = { 'Tazella' => 'dev@tazella.com.qa' }
   s.source           = { :git => 'https://github.com/Moe12w/giftcards.git', :tag => s.version.to_s }

@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-const String _redeemUrl = 'https://tazella.com.qa/redeem';
+const String _redeemUrl = 'https://giftcards-jade.vercel.app/redeem';
 const String _bridgeName = 'TazellaBridge';
 
 /// Result of one hosted Tazella gift-card session.
