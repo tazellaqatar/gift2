@@ -129,3 +129,9 @@ export async function counterSignOut() {
   cookieStore.delete(COUNTER_COOKIE);
   redirect('/counter');
 }
+
+export async function clearCounterSessionCookie() {
+  'use server';
+  const cookieStore = await cookies();
+  cookieStore.delete(COUNTER_COOKIE);
+}
