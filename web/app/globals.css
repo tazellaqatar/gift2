@@ -3835,6 +3835,8 @@ table.data .sub {
   position: relative;
   aspect-ratio: 4 / 3;
   max-height: 420px;
+  width: min(100%, 560px);
+  margin-inline: auto;
   border: 2px solid var(--ink);
   border-radius: var(--radius);
   background: #1c1c1c;
