@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { KeyRound, ScanLine } from 'lucide-react';
 import { CounterShell } from '@/components/CounterShell';
 import { counterSignIn } from '@/lib/actions/counter';
-import { hasCounterSession } from '@/lib/counter-session';
+import { hasCounterSession, clearCounterSessionCookie } from '@/lib/counter-session';
 import { createClient } from '@/lib/supabase/server';
 import { pick } from '@/lib/i18n';
 import { getLocale } from '@/lib/i18n/server';
@@ -22,7 +22,10 @@ export default async function CounterLoginPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user && (await hasCounterSession())) redirect('/counter/redeem');
+  const hasValidSession = await hasCounterSession();
+  if (hasValidSession) redirect('/counter/redeem');
+  // Clear expired session cookie so login form appears freshly.
+  if (!hasValidSession) await clearCounterSessionCookie();
 
   return (
     <CounterShell copy={t}>
