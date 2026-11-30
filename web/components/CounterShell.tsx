@@ -62,6 +62,7 @@ export function CounterShell({
   const [fullscreen, setFullscreen] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
   const [awake, setAwake] = useState(false);
+  const [showFullscreen, setShowFullscreen] = useState(false);
   const promptRef = useRef<InstallPromptEvent | null>(null);
   const wakeLockRef = useRef<ScreenWakeLock | null>(null);
 
@@ -127,8 +128,10 @@ export function CounterShell({
 
     const userAgent = navigator.userAgent;
     const isIpadOs = /macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+    const isMobile = /android|iphone|ipad|ipod/i.test(userAgent) || isIpadOs;
     if (/iphone|ipad|ipod/i.test(userAgent) || isIpadOs) setPlatform('ios');
     else if (/android/i.test(userAgent)) setPlatform('android');
+    setShowFullscreen(!isMobile);
 
     function onBeforeInstall(event: Event) {
       event.preventDefault();
@@ -192,9 +195,6 @@ export function CounterShell({
       // Not every embedded browser allows full screen.
     }
   }
-
-  // Show fullscreen button only on desktop, hide on mobile
-  const showFullscreen = /android|iPhone/.test(navigator.userAgent) ? false : true;
 
   return (
     <div className="pos">
