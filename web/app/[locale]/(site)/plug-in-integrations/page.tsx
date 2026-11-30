@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
-  BadgeCheck,
   Check,
   Download,
   Gift,
@@ -204,47 +203,6 @@ export default async function PlugInIntegrationsPage() {
         </div>
         <div className="callout info" style={{ marginTop: 22 }}>
           <ShieldCheck size={16} /> {t.flow.note}
-        </div>
-      </section>
-
-      <section className="container section tight">
-        <div className="section-head">
-          <div className="copy">
-            <span className="eyebrow gold">{t.platforms.eyebrow}</span>
-            <h2>{t.platforms.title}</h2>
-            <p className="lede">{t.platforms.body}</p>
-          </div>
-        </div>
-        <div className="grid-4">
-          {t.platforms.items.map((platform) => (
-            <article className="card" key={platform.name}>
-              <span className="icon-tile lavender">
-                <Store size={22} />
-              </span>
-              <h3 style={{ marginTop: 14 }}>{platform.name}</h3>
-              <p className="small" style={{ marginTop: 8 }}>
-                {platform.body}
-              </p>
-              <span
-                className={`tag ${
-                  platform.status === 'wordpress'
-                    ? 'success'
-                    : platform.status === 'review'
-                      ? 'warning'
-                      : ''
-                }`}
-              >
-                {platform.status === 'review'
-                  ? t.platforms.statusReview
-                  : platform.status === 'wordpress'
-                    ? t.platforms.statusWordpress
-                    : t.platforms.statusInternal}
-              </span>
-            </article>
-          ))}
-        </div>
-        <div className="callout warn" style={{ marginTop: 22 }}>
-          <BadgeCheck size={16} /> {t.platforms.disclaimer}
         </div>
       </section>
 

@@ -1,9 +1,9 @@
 // web/lib/i18n/integrations.ts
 // Copy for the public /plug-in-integrations page.
 //
-// Keep the language honest: the gateway and redemption lifecycle are built,
-// but no third-party platform connector is live. Platform names are targets,
-// not claims of an existing integration.
+// Keep the language honest: the gateway and redemption lifecycle are built, and
+// the WordPress/WooCommerce plugin is available in sandbox. No other platform
+// connector is live. Future platform names are targets, not claims.
 
 import type { Copy } from './index';
 
@@ -11,44 +11,44 @@ const en = {
   meta: {
     title: 'Plug in integrations | Tazella',
     description:
-      'Use Tazella gift cards as a payment method inside delivery, marketplace and POS apps. One marketplace, one ledger, one verified business identity.',
-    ogTitle: 'Plug Tazella gift cards into the apps people use',
+      'Add Tazella gift cards as a payment method on your WordPress or WooCommerce store. One marketplace, one ledger, one verified business identity.',
+    ogTitle: 'Plug Tazella gift cards into your WooCommerce store',
     ogDescription:
-      'A universal gift-card payment integration network built on the Tazella marketplace: verify, preview, reserve, capture and refund — with money decided on the server.',
+      'The official Tazella Gift Cards plugin for WordPress: verify, preview, reserve, capture and refund — with money decided on the server.',
   },
   hero: {
     eyebrow: 'Tazella for platforms',
     title: 'Plug in integrations',
     lede:
-      'Make Tazella gift cards a payment method inside the apps your customers already use. One verified business identity, one balance ledger and one redemption history — wherever the card is spent.',
+      'Make Tazella gift cards a payment method at your checkout. One verified business identity, one balance ledger and one redemption history — wherever the card is spent.',
     primaryCta: 'Talk to our team',
     secondaryCta: 'See how it works',
     trustOne: 'One source of truth',
     trustTwo: 'Backend-authorised',
     trustThree: 'Sandbox first',
     statusNote:
-      'Early infrastructure. WordPress/WooCommerce can be tested in sandbox today; marketplace connections need official documentation, credentials and written approval.',
+      'WordPress/WooCommerce is available in sandbox today. Other platform integrations are in development and will be published here once they are ready.',
   },
   value: {
     eyebrow: 'Why plug in',
     title: 'One gift card, usable beyond our own app.',
     body:
-      'The marketplace stays the source of truth. External platforms ask Tazella to check a card and move value; they never hold a balance of their own.',
+      'The marketplace stays the source of truth. Your store asks Tazella to check a card and move value; it never holds a balance of its own.',
     cards: [
       {
         title: 'For customers',
         body:
-          'Pay with a gift card at an external checkout instead of opening another app or typing a code by hand.',
+          'Pay with a gift card at your WooCommerce checkout instead of typing a code somewhere else.',
       },
       {
-        title: 'For platforms',
+        title: 'For stores',
         body:
-          'Add a local gift-card payment method through one documented API: validate, preview, reserve, capture and refund.',
+          'Add a local gift-card payment method to WooCommerce through one documented API: validate, preview, reserve, capture and refund.',
       },
       {
         title: 'For businesses',
         body:
-          'Your external store identity is mapped to your Tazella business and verified before it can accept a card.',
+          'Your WooCommerce store identity is mapped to your Tazella business and verified before it can accept a card.',
       },
       {
         title: 'For finance',
@@ -61,12 +61,12 @@ const en = {
     eyebrow: 'Payment lifecycle',
     title: 'Five steps, one authoritative decision-maker.',
     body:
-      'The platform can request an operation. Tazella alone decides whether the card is valid, who owns it, how much is available and when value moves.',
+      'Your store can request an operation. Tazella alone decides whether the card is valid, who owns it, how much is available and when value moves.',
     steps: [
       {
         title: 'Map and verify',
         body:
-          'An external store or branch is linked to a Tazella business and verified. An ID typed by a user is never proof of ownership.',
+          'Your WooCommerce store is linked to a Tazella business and verified. An ID typed by a user is never proof of ownership.',
       },
       {
         title: 'Validate and preview',
@@ -91,44 +91,6 @@ const en = {
     ],
     note:
       'An external redemption is never a purchase: it creates no order, no invoice and no fulfilment in the marketplace.',
-  },
-  platforms: {
-    eyebrow: 'Platform status',
-    title: 'Honest status, not a checkbox.',
-    body:
-      'Capabilities are tracked separately for each platform. A name on this page is a target for integration, not a live connection.',
-    statusReview: 'Under review · not live',
-    statusInternal: 'Internal testing only',
-    statusWordpress: 'Sandbox available',
-    disclaimer:
-      'We do not claim access to a platform API until the platform has provided official documentation, credentials and written approval. No platform restriction is bypassed.',
-    items: [
-      {
-        name: 'Snoonu',
-        status: 'review',
-        body: 'Capability review open. No card acceptance is enabled.',
-      },
-      {
-        name: 'Talabat',
-        status: 'review',
-        body: 'Capability review open. No card acceptance is enabled.',
-      },
-      {
-        name: 'Keeta',
-        status: 'review',
-        body: 'Capability review open. No card acceptance is enabled.',
-      },
-      {
-        name: 'WordPress / WooCommerce',
-        status: 'wordpress',
-        body: 'Early plugin available in sandbox. Store identity comes from your key, not from a field you have to fill in.',
-      },
-      {
-        name: 'Internal test platform',
-        status: 'internal',
-        body: 'Sandbox-only lifecycle testing against the same gateway.',
-      },
-    ],
   },
   wordpress: {
     eyebrow: 'For WordPress',
@@ -227,16 +189,16 @@ const en = {
     title: 'Good to know.',
     items: [
       {
-        q: 'Can I use my Tazella card on Snoonu, Talabat or Keeta today?',
-        a: 'Not yet. Those platforms are targets for integration. A connection only becomes live after official platform approval, credentials and verified merchant mapping. This page will not claim otherwise.',
+        q: 'Which platforms are supported today?',
+        a: 'WordPress/WooCommerce, through the official Tazella Gift Cards plugin, in sandbox. Other integrations are in development and will be published here once they are approved and available.',
       },
       {
         q: 'Does this create another gift-card system?',
         a: 'No. External payments write to the same vouchers, ledger entries and redemption history as in-app redemptions. The marketplace remains the single source of truth.',
       },
       {
-        q: 'Does a platform get the full card number?',
-        a: 'No. Platforms receive a masked card and only the information needed to complete a payment. The backend resolves the business and balance itself.',
+        q: 'Does my store get the full card number?',
+        a: 'No. Your store receives a masked card and only the information needed to complete a payment. The backend resolves the business and balance itself.',
       },
       {
         q: 'What happens if a payment is uncertain?',
@@ -258,9 +220,9 @@ const en = {
   },
   cta: {
     eyebrow: 'Let’s connect',
-    title: 'Build the next place your gift card works.',
+    title: 'Make gift cards work at your checkout.',
     body:
-      'Tell us where your customers pay. We will review the platform capabilities and, where approved, issue sandbox credentials for the full lifecycle.',
+      'Download the WordPress plugin to start in sandbox, or contact our team about bringing Tazella gift cards to another platform.',
     primary: 'Contact the team',
     secondary: 'Become a vendor',
   },
@@ -299,41 +261,41 @@ const ar: typeof en = {
   meta: {
     title: 'ربط التكاملات | تازيلا',
     description:
-      'استخدم بطاقات هدايا تازيلا كوسيلة دفع داخل تطبيقات التوصيل والأسواق ونقاط البيع. سوق واحد، دفتر أستاذ واحد، وهوية عمل مؤكدة واحدة.',
-    ogTitle: 'اربط بطاقات هدايا تازيلا بالتطبيقات التي يستخدمها الناس',
+      'أضف بطاقات هدايا تازيلا كوسيلة دفع على متجرك في ووردبريس أو WooCommerce. سوق واحد، دفتر أستاذ واحد، وهوية عمل مؤكدة واحدة.',
+    ogTitle: 'اربط بطاقات هدايا تازيلا بمتجرك على WooCommerce',
     ogDescription:
-      'شبكة تكامل دفع ببطاقات الهدايا مبنية على سوق تازيلا: تحقق، معاينة، حجز، تحصيل واسترداد — مع قرار مالي تتخذه الخوادم وحدها.',
+      'إضافة تازيلا الرسمية لبطاقات الهدايا في ووردبريس: تحقق، معاينة، حجز، تحصيل واسترداد — مع قرار مالي تتخذه الخوادم وحدها.',
   },
   hero: {
     eyebrow: 'تازيلا للمنصات',
     title: 'ربط التكاملات',
     lede:
-      'اجعل بطاقات هدايا تازيلا وسيلة دفع داخل التطبيقات التي يستخدمها عملاؤك بالفعل. هوية عمل مؤكدة واحدة، دفتر أستاذ واحد، وسجل استرداد واحد — أينما أُنفقت البطاقة.',
+      'اجعل بطاقات هدايا تازيلا وسيلة دفع عند إتمام الطلب في متجرك. هوية عمل مؤكدة واحدة، دفتر أستاذ واحد، وسجل استرداد واحد — أينما أُنفقت البطاقة.',
     primaryCta: 'تحدث مع فريقنا',
     secondaryCta: 'شاهد كيف تعمل',
     trustOne: 'مصدر واحد للحقيقة',
     trustTwo: 'قرار من الخادم',
     trustThree: 'بيئة تجريبية أولاً',
     statusNote:
-      'بنية تحتية في مرحلة مبكرة. يمكن اختبار ووردبريس/WooCommerce في البيئة التجريبية اليوم؛ أما ربط المنصات الأخرى فيتطلب توثيقاً رسمياً وبيانات دخول وموافقة كتابية.',
+      'ووردبريس/WooCommerce متاح في البيئة التجريبية اليوم. تكاملات المنصات الأخرى قيد التطوير وستُنشر هنا عندما تصبح جاهزة.',
   },
   value: {
     eyebrow: 'لماذا نربط',
     title: 'بطاقة هدية واحدة، خارج تطبيقنا أيضاً.',
     body:
-      'يظل السوق هو مصدر الحقيقة. تطلب المنصات الخارجية من تازيلا التحقق من البطاقة وتحويل القيمة، ولا تحتفظ برصيد خاص بها.',
+      'يظل السوق هو مصدر الحقيقة. يطلب متجرك من تازيلا التحقق من البطاقة وتحويل القيمة، ولا يحتفظ برصيد خاص به.',
     cards: [
       {
         title: 'للعملاء',
-        body: 'ادفع ببطاقة هدية عند إتمام الطلب خارج التطبيق، دون فتح تطبيق آخر أو إدخال الرمز يدوياً.',
+        body: 'ادفع ببطاقة هدية عند إتمام الطلب في متجرك على WooCommerce بدلاً من إدخال الرمز في مكان آخر.',
       },
       {
-        title: 'للمنصات',
-        body: 'أضف وسيلة دفع محلية ببطاقات الهدايا عبر واجهة موثقة: تحقق، معاينة، حجز، تحصيل واسترداد.',
+        title: 'للمتاجر',
+        body: 'أضف وسيلة دفع محلية ببطاقات الهدايا إلى WooCommerce عبر واجهة موثقة: تحقق، معاينة، حجز، تحصيل واسترداد.',
       },
       {
         title: 'للأنشطة التجارية',
-        body: 'يُربط معرف متجرك الخارجي بنشاطك في تازيلا ويُتحقق منه قبل قبول أي بطاقة.',
+        body: 'يُربط معرف متجرك على WooCommerce بنشاطك في تازيلا ويُتحقق منه قبل قبول أي بطاقة.',
       },
       {
         title: 'للشؤون المالية',
@@ -345,11 +307,11 @@ const ar: typeof en = {
     eyebrow: 'دورة الدفع',
     title: 'خمس خطوات، وصانع قرار واحد.',
     body:
-      'يمكن للمنصة طلب العملية، لكن تازيلا وحدها تقرر صحة البطاقة ومالكها والمتوفر منها ومتى تُحوّل القيمة.',
+      'يمكن لمتجرك طلب العملية، لكن تازيلا وحدها تقرر صحة البطاقة ومالكها والمتوفر منها ومتى تُحوّل القيمة.',
     steps: [
       {
         title: 'الربط والتحقق',
-        body: 'يُربط المتجر أو الفرع الخارجي بنشاط تازيلا ويُتحقق منه. المعرف الذي يُدخله المستخدم ليس دليلاً على الملكية.',
+        body: 'يُربط متجرك على WooCommerce بنشاط تازيلا ويُتحقق منه. المعرف الذي يُدخله المستخدم ليس دليلاً على الملكية.',
       },
       {
         title: 'التحقق والمعاينة',
@@ -369,23 +331,6 @@ const ar: typeof en = {
       },
     ],
     note: 'الاسترداد الخارجي ليس عملية شراء: لا ينشئ طلباً ولا فاتورة ولا أي تنفيذ داخل السوق.',
-  },
-  platforms: {
-    eyebrow: 'حالة المنصات',
-    title: 'حالة صادقة، وليس مربع اختيار.',
-    body: 'تُتابع القدرات لكل منصة على حدة. ذكر المنصة هنا هدف للتكامل، وليس رابطاً نشطاً.',
-    statusReview: 'قيد المراجعة · غير مفعّل',
-    statusInternal: 'اختبار داخلي فقط',
-    statusWordpress: 'متاح تجريبياً',
-    disclaimer:
-      'لا ندّعي الوصول إلى واجهة أي منصة قبل أن توفر توثيقاً رسمياً وبيانات دخول وموافقة كتابية. لا يتم تجاوز أي قيد من قيود المنصات.',
-    items: [
-      { name: 'Snoonu', status: 'review', body: 'مراجعة القدرات مفتوحة. لا يوجد قبول للبطاقات بعد.' },
-      { name: 'Talabat', status: 'review', body: 'مراجعة القدرات مفتوحة. لا يوجد قبول للبطاقات بعد.' },
-      { name: 'Keeta', status: 'review', body: 'مراجعة القدرات مفتوحة. لا يوجد قبول للبطاقات بعد.' },
-      { name: 'WordPress / WooCommerce', status: 'wordpress', body: 'إضافة مبكرة متاحة في البيئة التجريبية. هوية المتجر تأتي من المفتاح، لا من حقل تملؤه بنفسك.' },
-      { name: 'منصة الاختبار الداخلية', status: 'internal', body: 'اختبار دورة كاملة في بيئة تجريبية عبر البوابة نفسها.' },
-    ],
   },
   wordpress: {
     eyebrow: 'لووردبريس',
@@ -465,16 +410,16 @@ const ar: typeof en = {
     title: 'ما تحتاج معرفته.',
     items: [
       {
-        q: 'هل أستطيع استخدام بطاقة تازيلا على Snoonu أو Talabat أو Keeta اليوم؟',
-        a: 'ليس بعد. هذه المنصات أهداف للتكامل. لا يُفعّل الربط إلا بعد موافقة رسمية من المنصة وبيانات دخول وربط تاجر مؤكد. لن تدّعي هذه الصفحة غير ذلك.',
+        q: 'ما المنصات المدعومة اليوم؟',
+        a: 'ووردبريس/WooCommerce عبر إضافة تازيلا الرسمية لبطاقات الهدايا، في البيئة التجريبية. التكاملات الأخرى قيد التطوير وستُنشر هنا بعد اعتمادها وتوفرها.',
       },
       {
         q: 'هل ينشئ هذا نظام بطاقات هدايا آخر؟',
         a: 'لا. عمليات الدفع الخارجية تكتب في البطاقات وقيود دفتر الأستاذ وسجل الاسترداد نفسها المستخدمة داخل التطبيق. السوق هو مصدر الحقيقة الوحيد.',
       },
       {
-        q: 'هل تحصل المنصة على رقم البطاقة كاملاً؟',
-        a: 'لا. تحصل على بطاقة مقنّعة فقط وعلى المعلومات اللازمة لإتمام الدفع. يتحقق الخادم من التاجر والرصيد بنفسه.',
+        q: 'هل يحصل متجري على رقم البطاقة كاملاً؟',
+        a: 'لا. يحصل متجرك على بطاقة مقنّعة فقط وعلى المعلومات اللازمة لإتمام الدفع. يتحقق الخادم من التاجر والرصيد بنفسه.',
       },
       {
         q: 'ماذا يحدث إذا كان الدفع غير مؤكد؟',
@@ -496,8 +441,8 @@ const ar: typeof en = {
   },
   cta: {
     eyebrow: 'لنربط',
-    title: 'ابنِ المكان التالي الذي تعمل فيه بطاقتك.',
-    body: 'أخبرنا أين يدفع عملاؤك. سنراجع قدرات المنصة ونصدر، حيث يُوافق على التكامل، بيانات دخول تجريبية لدورة كاملة.',
+    title: 'اجعل بطاقات الهدايا تعمل عند إتمام الطلب.',
+    body: 'حمّل إضافة ووردبريس للبدء في البيئة التجريبية، أو تواصل مع فريقنا لجلب بطاقات هدايا تازيلا إلى منصة أخرى.',
     primary: 'تواصل مع الفريق',
     secondary: 'سجّل متجرك',
   },
