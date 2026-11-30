@@ -9,6 +9,7 @@
 import { adminClient, sha256Hex } from '../_shared/clients.ts';
 import { getPaymentStatus } from '../_shared/myfatoorah.ts';
 import { createInvoiceForOrder, InvoiceError } from '../_shared/invoices.ts';
+import { priceOrderItem } from '../_shared/pricing.ts';
 import { ToolError } from './protocol.ts';
 import {
   asRecord,
@@ -1250,8 +1251,13 @@ async function createGiftCardOrder(ctx: ToolContext, args: Record<string, unknow
     );
   }
 
-  const total = unitPrice * quantity;
-  if (total > 10_000_000) {
+  const faceTotal = unitPrice * quantity;
+  const unitPrice_ = priceOrderItem(unitPrice);
+  const serviceFeeMinor = unitPrice_.serviceFeeMinor * quantity;
+  const lineTotal = unitPrice_.totalMinor * quantity;
+  const commissionMinor = unitPrice_.commissionMinor * quantity;
+  const vendorShareMinor = unitPrice_.vendorShareMinor * quantity;
+  if (lineTotal > 10_000_000) {
     throw new ToolError(
       'order_too_large',
       'The order total is above the MCP limit. Reduce the amount or quantity.',
@@ -1301,10 +1307,10 @@ async function createGiftCardOrder(ctx: ToolContext, args: Record<string, unknow
       status: 'pending',
       payment_status: 'unpaid',
       currency,
-      subtotal_minor: total,
+      subtotal_minor: faceTotal,
       discount_minor: 0,
-      fee_minor: 0,
-      total_minor: total,
+      fee_minor: serviceFeeMinor,
+      total_minor: lineTotal,
       order_ref: orderRef,
       payment_reference: paymentReference,
       sender_name: senderName ?? null,
@@ -1337,13 +1343,6 @@ async function createGiftCardOrder(ctx: ToolContext, args: Record<string, unknow
   }
   const orderId = (orderData as { id: string }).id;
 
-  const commissionBps = Math.max(
-    0,
-    Math.min(10_000, Number(product.vendor.commission_bps ?? 0)),
-  );
-  const commissionMinor = Math.round((total * commissionBps) / 10_000);
-  const vendorShareMinor = total - commissionMinor;
-
   const { error: itemError } = await ctx.admin.from('order_items').insert({
     order_id: orderId,
     product_id: product.id,
@@ -1351,7 +1350,8 @@ async function createGiftCardOrder(ctx: ToolContext, args: Record<string, unknow
     vendor_id: product.vendor_id,
     quantity,
     unit_price_minor: unitPrice,
-    total_minor: total,
+    service_fee_minor: serviceFeeMinor,
+    total_minor: lineTotal,
     commission_minor: commissionMinor,
     vendor_share_minor: vendorShareMinor,
     currency,
