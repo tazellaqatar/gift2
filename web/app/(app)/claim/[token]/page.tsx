@@ -31,7 +31,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
   const admin = createAdminClient();
   const preview = await admin.rpc('claim_preview', { p_token: token, p_source: visitorIp });
   if (preview.error) throw new Error(`claim_preview failed: ${preview.error.message}`);
-  let data: unknown = preview.data;
+  const data: unknown = preview.data;
   const gift = (Array.isArray(data) ? data[0] : data) as any | null;
 
   // A basket claim token is not a gift-card token. Try the basket preview before
