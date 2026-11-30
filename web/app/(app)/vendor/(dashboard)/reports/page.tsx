@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Banknote, Download, FileBarChart, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowRight, Banknote, Download, FileBarChart, Wallet } from 'lucide-react';
 import { requireVendor } from '@/lib/auth';
 import { vendorSalesTotals } from '@/lib/aggregates';
 import { formatDate } from '@/lib/format';
@@ -52,9 +52,8 @@ export default async function VendorReportsPage({
     return order?.status === 'paid';
   });
 
-  // Gross is gift-card value sold (excludes customer service fee). Commission and share come from the stored split.
-  const { grossMinor: gross, commissionMinor: commission, shareMinor: share } = totals;
-  const effectiveBps = gross > 0 ? Math.round((commission / gross) * 10000) : 0;
+  // Gross is gift-card value sold (excludes customer service fee).
+  const { grossMinor: gross, shareMinor: share } = totals;
 
   const monthly = new Map<string, number>();
   for (let index = 5; index >= 0; index -= 1) {
@@ -106,13 +105,6 @@ export default async function VendorReportsPage({
           tone="mint"
         />
         <Kpi
-          label={t.commission}
-          value={formatMoney(commission)}
-          hint={fill(t.percentOfEveryCode, { percent: (effectiveBps / 100).toFixed(2) })}
-          icon={<TrendingUp size={17} />}
-          tone="gold"
-        />
-        <Kpi
           label={t.yourShare}
           value={formatMoney(share)}
           hint={t.afterOurCut}
@@ -133,22 +125,13 @@ export default async function VendorReportsPage({
           <span className="small muted">{t.priceAndCut}</span>
         </div>
         <div className="panel-body">
-          <div className="grid-3">
+          <div className="grid-2">
             <div className="card mint">
               <span className="small muted">{t.soldValue}</span>
               <div className="strong" style={{ fontSize: '1.6rem', marginTop: 6 }}>
                 {formatMoney(gross)}
               </div>
               <span className="small muted">{fill(t.priceTimesSold, { count: totals.paidItems })}</span>
-            </div>
-            <div className="card gold">
-              <span className="small muted">{t.tazellaCut}</span>
-              <div className="strong" style={{ fontSize: '1.6rem', marginTop: 6 }}>
-                {formatMoney(commission)}
-              </div>
-              <span className="small muted">
-                {fill(t.percentOfEveryCode, { percent: (effectiveBps / 100).toFixed(2) })}
-              </span>
             </div>
             <div className="card lavender">
               <span className="small muted">{t.yourShare}</span>

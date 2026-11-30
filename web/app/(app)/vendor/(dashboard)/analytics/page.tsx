@@ -131,7 +131,6 @@ export default async function VendorAnalyticsPage({
         <Kpi
           label={t.yourShare}
           value={formatMoney(share)}
-          hint={fill(t.commission, { amount: formatMoney(commission) })}
           icon={<TrendingUp size={17} />}
           tone="lavender"
         />

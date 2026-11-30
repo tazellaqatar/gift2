@@ -127,7 +127,6 @@ export default async function EnterpriseProductsPage({
                     <th>{t.productTitle}</th>
                     <th className="num">{t.faceValue}</th>
                     <th className="num">{t.sellingPrice}</th>
-                    <th className="num">{t.commission}</th>
                     <th className="num">{t.available}</th>
                     <th className="num">{t.allocated}</th>
                     <th className="num">{t.redeemed}</th>
@@ -148,7 +147,6 @@ export default async function EnterpriseProductsPage({
                         </td>
                         <td className="num">{formatMoney(Number(product.denomination_minor))}</td>
                         <td className="num">{formatMoney(Number(product.selling_price_minor))}</td>
-                        <td className="num">{(Number(product.commission_bps) / 100).toFixed(2)}%</td>
                         <td className="num">{count.available}</td>
                         <td className="num">{count.allocated}</td>
                         <td className="num">{count.redeemed}</td>

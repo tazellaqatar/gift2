@@ -190,22 +190,13 @@ export default async function EnterpriseReportsPage({
           <span className="small muted">{t.priceAndCut}</span>
         </div>
         <div className="panel-body">
-          <div className="grid-3">
+          <div className="grid-2">
             <div className="card mint">
               <span className="small muted">{t.soldToCustomers}</span>
               <div className="strong" style={{ fontSize: '1.6rem', marginTop: 6 }}>
                 {formatMoney(soldValue)}
               </div>
               <span className="small muted">{fill(t.priceTimesSold, { count: items.length })}</span>
-            </div>
-            <div className="card gold">
-              <span className="small muted">{t.tazellaCut}</span>
-              <div className="strong" style={{ fontSize: '1.6rem', marginTop: 6 }}>
-                {formatMoney(tazellaCut)}
-              </div>
-              <span className="small muted">
-                {fill(t.percentOfEveryCode, { percent: (commissionBps / 100).toFixed(2) })}
-              </span>
             </div>
             <div className="card lavender">
               <span className="small muted">{t.yourShare}</span>

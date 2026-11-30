@@ -16,7 +16,7 @@
 
 /** Gift-card checkout rates (mobile app, single-card invoice). */
 export const SERVICE_FEE_PERCENT = 3.6;
-export const PLATFORM_COMMISSION_PERCENT = 7;
+export const PLATFORM_COMMISSION_PERCENT = 8.6;
 
 /** Bulk-order rates (business/enterprise portal). Lower fee, lower commission. */
 export const BULK_SERVICE_FEE_PERCENT = 2.5;

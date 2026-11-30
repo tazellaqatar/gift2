@@ -91,13 +91,6 @@ export default async function VendorOrdersPage({
           <strong>{formatMoney(totals.shareMinor)}</strong>
           <span>{t.yourShare}</span>
         </div>
-        <div className="kpi">
-          <span className="kpi-icon" style={{ background: 'var(--gold-soft)' }}>
-            <ShoppingBag size={17} />
-          </span>
-          <strong>{formatMoney(totals.commissionMinor)}</strong>
-          <span>{t.platformCommission}</span>
-        </div>
       </div>
 
       <form className="toolbar" action="/vendor/orders" method="get">
@@ -148,7 +141,6 @@ export default async function VendorOrdersPage({
                     <th>{t.gift}</th>
                     <th>{t.recipient}</th>
                     <th className="num">{c.labels.total}</th>
-                    <th className="num">{t.commission}</th>
                     <th className="num">{t.yourShare}</th>
                     <th>{c.labels.status}</th>
                   </tr>
@@ -168,7 +160,6 @@ export default async function VendorOrdersPage({
                         <td>{product?.title ?? t.gift}</td>
                         <td>{item.recipient_name ?? order?.recipient_name ?? '—'}</td>
                         <td className="num">{formatMoney(Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0))}</td>
-                        <td className="num muted">{formatMoney(Number(item.commission_minor ?? 0))}</td>
                         <td className="num strong">{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
                         <td>
                           <StatusTag status={order?.status ?? 'pending'} />

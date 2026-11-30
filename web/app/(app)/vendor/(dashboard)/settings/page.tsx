@@ -191,14 +191,7 @@ export default async function VendorSettingsPage({
             </div>
             <div className="panel-body">
               <div className="split-list">
-                <div>
-                  <span className="k">{t.platformCommission}</span>
-                  <span className="v">{commissionPercent}%</span>
-                </div>
-                <div>
-                  <span className="k">{t.sharePerSale}</span>
-                  <span className="v">{(100 - Number(commissionPercent)).toFixed(2)}%</span>
-                </div>
+
                 <div>
                   <span className="k">{t.outstandingLimit}</span>
                   <span className="v">{formatMoney(Number(vendor.max_unredeemed_minor ?? 0))}</span>

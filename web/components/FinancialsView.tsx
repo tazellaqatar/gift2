@@ -103,11 +103,6 @@ export async function FinancialsView({
 
       <div className="kpi-grid">
         <div className="kpi"><span className="kpi-label">Gross sales</span><strong>{formatMoney(gross)}</strong></div>
-        <div className="kpi">
-          <span className="kpi-label">Platform commission</span>
-          <strong>{formatMoney(commission)}</strong>
-          <span className="small muted">Provider-managed</span>
-        </div>
         <div className="kpi"><span className="kpi-label">Net earnings</span><strong>{formatMoney(share)}</strong></div>
         <div className="kpi"><span className="kpi-label">Available balance</span><strong>{formatMoney(Number(balance?.balance_minor ?? 0))}</strong></div>
         <div className="kpi"><span className="kpi-label">Pending settlements</span><strong>{formatMoney(pending)}</strong></div>
@@ -136,7 +131,7 @@ export async function FinancialsView({
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Order</th><th>Date</th><th>Gross</th><th>Commission</th><th>Your share</th><th>Status</th>
+                    <th>Order</th><th>Date</th><th>Gross</th><th>Your share</th><th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -147,7 +142,6 @@ export async function FinancialsView({
                         <td>{order?.order_ref ?? item.id}</td>
                         <td>{formatDate(item.created_at, locale)}</td>
                         <td>{formatMoney(Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0))}</td>
-                        <td>{formatMoney(Number(item.commission_minor ?? 0))}</td>
                         <td>{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
                         <td>{String(order?.payment_status ?? order?.status ?? 'pending')}</td>
                       </tr>

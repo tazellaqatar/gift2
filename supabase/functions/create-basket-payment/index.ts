@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       if (max > 0 && amount > max) return json({ error: 'invalid_amount' }, 400);
       // A contribution is priced exactly like a single-card purchase: the
       // customer pays face value plus the 3.6% service fee, and the provider's
-      // 7% commission comes out of the fee-inclusive supplier share.
+      // 8.6% commission comes out of the fee-inclusive supplier share.
       const price = priceOrderItem(amount);
       prepared.push({ product, price });
       subtotalMinor += price.unitPriceMinor;
