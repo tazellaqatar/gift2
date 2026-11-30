@@ -51,7 +51,7 @@ export default async function VendorOverviewPage() {
     supabase
       .from('order_items')
       .select(
-        'id, total_minor, vendor_share_minor, commission_minor, created_at, orders!inner(order_ref, status, created_at, sender_name, recipient_name), products(title)',
+        'id, total_minor, service_fee_minor, vendor_share_minor, commission_minor, created_at, orders!inner(order_ref, status, created_at, sender_name, recipient_name), products(title)',
       )
       .eq('vendor_id', vendor.id)
       .eq('orders.status', 'paid')
@@ -266,7 +266,7 @@ export default async function VendorOverviewPage() {
                           </td>
                           <td>{product?.title ?? t.gift}</td>
                           <td>{order?.recipient_name ?? '—'}</td>
-                          <td className="num">{formatMoney(Number(item.total_minor ?? 0))}</td>
+                          <td className="num">{formatMoney(Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0))}</td>
                           <td className="num strong">{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
                           <td className="small muted">{formatDate(item.created_at, locale)}</td>
                         </tr>

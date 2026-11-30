@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
   const { data: orderItems } = await ctx.supabase
     .from('order_items')
-    .select('id, total_minor, commission_minor, vendor_share_minor, currency, created_at, products(title), orders(order_ref, status)')
+    .select('id, total_minor, service_fee_minor, commission_minor, vendor_share_minor, currency, created_at, products(title), orders(order_ref, status)')
     .eq('vendor_id', ctx.vendor.id)
     .gte('created_at', since)
     .order('created_at', { ascending: false })
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       [
         order?.order_ref ?? '',
         product?.title ?? '',
-        row.total_minor,
+        Number(row.total_minor ?? 0) - Number(row.service_fee_minor ?? 0),
         row.commission_minor,
         row.vendor_share_minor,
         row.currency,

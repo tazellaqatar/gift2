@@ -39,7 +39,7 @@ export default async function VendorReportsPage({
   const [{ data: orderItems }, totals] = await Promise.all([
     ctx.supabase
       .from('order_items')
-      .select('id, total_minor, commission_minor, vendor_share_minor, created_at, products(title), orders(order_ref, status, created_at)')
+      .select('id, total_minor, service_fee_minor, commission_minor, vendor_share_minor, created_at, products(title), orders(order_ref, status, created_at)')
       .eq('vendor_id', ctx.vendor.id)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
@@ -52,7 +52,7 @@ export default async function VendorReportsPage({
     return order?.status === 'paid';
   });
 
-  // The customer pays the gross, Tazella keeps the commission, the rest is the vendor's.
+  // Gross is gift-card value sold (excludes customer service fee). Commission and share come from the stored split.
   const { grossMinor: gross, commissionMinor: commission, shareMinor: share } = totals;
   const effectiveBps = gross > 0 ? Math.round((commission / gross) * 10000) : 0;
 
@@ -65,7 +65,8 @@ export default async function VendorReportsPage({
   }
   for (const item of paidItems) {
     const key = monthKey(item.created_at);
-    if (monthly.has(key)) monthly.set(key, (monthly.get(key) ?? 0) + Number(item.total_minor ?? 0));
+    const faceMinor = Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0);
+    if (monthly.has(key)) monthly.set(key, (monthly.get(key) ?? 0) + faceMinor);
   }
   const monthMax = Math.max(...monthly.values(), 1);
 
@@ -228,7 +229,7 @@ export default async function VendorReportsPage({
                           <td className="strong">{order?.order_ref ?? '—'}</td>
                           <td>{product?.title ?? '—'}</td>
                           <td className="small muted">{formatDate(item.created_at, locale)}</td>
-                          <td className="num">{formatMoney(Number(item.total_minor ?? 0))}</td>
+                          <td className="num">{formatMoney(Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0))}</td>
                           <td className="num strong">{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
                         </tr>
                       );

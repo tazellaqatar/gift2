@@ -28,7 +28,7 @@ export default async function VendorOrdersPage({
     ctx.supabase
       .from('order_items')
       .select(
-        'id, total_minor, commission_minor, vendor_share_minor, created_at, recipient_name, products(title), orders(order_ref, status, created_at, sender_name, recipient_name, recipient_email)',
+        'id, total_minor, service_fee_minor, commission_minor, vendor_share_minor, created_at, recipient_name, products(title), orders(order_ref, status, created_at, sender_name, recipient_name, recipient_email)',
       )
       .eq('vendor_id', ctx.vendor.id)
       .order('created_at', { ascending: false })
@@ -167,7 +167,7 @@ export default async function VendorOrdersPage({
                         <td className="small muted">{formatDate(item.created_at, locale)}</td>
                         <td>{product?.title ?? t.gift}</td>
                         <td>{item.recipient_name ?? order?.recipient_name ?? '—'}</td>
-                        <td className="num">{formatMoney(Number(item.total_minor ?? 0))}</td>
+                        <td className="num">{formatMoney(Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0))}</td>
                         <td className="num muted">{formatMoney(Number(item.commission_minor ?? 0))}</td>
                         <td className="num strong">{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
                         <td>

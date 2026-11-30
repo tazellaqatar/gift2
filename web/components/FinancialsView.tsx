@@ -36,7 +36,7 @@ export async function FinancialsView({
   let itemsQuery = supabase
     .from('order_items')
     .select(
-      'id, total_minor, commission_minor, vendor_share_minor, created_at, product_id, orders(id, order_ref, status, payment_status, created_at)',
+      'id, total_minor, service_fee_minor, commission_minor, vendor_share_minor, created_at, product_id, orders(id, order_ref, status, payment_status, created_at)',
     );
   if (ownerType === 'vendor') itemsQuery = itemsQuery.eq('vendor_id', ownerId);
   else if (productIds.length) itemsQuery = itemsQuery.in('product_id', productIds);
@@ -72,7 +72,7 @@ export async function FinancialsView({
     const order = Array.isArray(item.orders) ? item.orders[0] : item.orders;
     return order?.status === 'paid' || order?.payment_status === 'paid';
   });
-  const gross = paidItems.reduce((sum: number, item: any) => sum + Number(item.total_minor ?? 0), 0);
+  const gross = paidItems.reduce((sum: number, item: any) => sum + (Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0)), 0);
   const commission = paidItems.reduce((sum: number, item: any) => sum + Number(item.commission_minor ?? 0), 0);
   const share = paidItems.reduce((sum: number, item: any) => sum + Number(item.vendor_share_minor ?? 0), 0);
   const settled = settlements
@@ -146,7 +146,7 @@ export async function FinancialsView({
                       <tr key={item.id}>
                         <td>{order?.order_ref ?? item.id}</td>
                         <td>{formatDate(item.created_at, locale)}</td>
-                        <td>{formatMoney(Number(item.total_minor ?? 0))}</td>
+                        <td>{formatMoney(Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0))}</td>
                         <td>{formatMoney(Number(item.commission_minor ?? 0))}</td>
                         <td>{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
                         <td>{String(order?.payment_status ?? order?.status ?? 'pending')}</td>
