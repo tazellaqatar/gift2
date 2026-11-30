@@ -15,7 +15,6 @@ export type CounterCopy = {
   installDesktop: string;
   installHint: string;
   installUnavailable: string;
-  installDismiss: string;
   fullscreen: string;
   exitFullscreen: string;
   signOut: string;
@@ -58,10 +57,10 @@ export function CounterShell({
 }) {
   const [ready, setReady] = useState(false);
   const [standalone, setStandalone] = useState(false);
-  const [installOpen, setInstallOpen] = useState(false);
   const [canPrompt, setCanPrompt] = useState(false);
   const [platform, setPlatform] = useState<'ios' | 'android' | 'desktop'>('desktop');
   const [fullscreen, setFullscreen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
   const [awake, setAwake] = useState(false);
   const promptRef = useRef<InstallPromptEvent | null>(null);
   const wakeLockRef = useRef<ScreenWakeLock | null>(null);
@@ -123,8 +122,7 @@ export function CounterShell({
 
   useEffect(() => {
     const media = window.matchMedia('(display-mode: standalone)');
-    const update = () =>
-      setStandalone(media.matches || (navigator as WakeLockCapableNavigator).standalone === true);
+    const update = () => setStandalone(media.matches || (navigator as WakeLockCapableNavigator).standalone === true);
     update();
 
     const userAgent = navigator.userAgent;
@@ -195,6 +193,9 @@ export function CounterShell({
     }
   }
 
+  // Show fullscreen button only on desktop, hide on mobile
+  const showFullscreen = /android|iPhone/.test(navigator.userAgent) ? false : true;
+
   return (
     <div className="pos">
       <header className="pos-bar">
@@ -206,20 +207,21 @@ export function CounterShell({
           </div>
         </div>
         <div className="pos-bar-actions">
-          {standalone ? null : (
-            <button className="btn sm" type="button" onClick={install}>
-              <Download size={15} /> {copy.install}
+          {/* Install button removed - PWA is always available at /counter */}
+
+          {/* Fullscreen button: shown only on desktop, hidden on mobile */}
+          {showFullscreen && (
+            <button
+              className="btn sm ghost"
+              type="button"
+              onClick={toggleFullscreen}
+              aria-pressed={fullscreen}
+            >
+              {fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+              {fullscreen ? copy.exitFullscreen : copy.fullscreen}
             </button>
           )}
-          <button
-            className="btn sm ghost"
-            type="button"
-            onClick={toggleFullscreen}
-            aria-pressed={fullscreen}
-          >
-            {fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-            {fullscreen ? copy.exitFullscreen : copy.fullscreen}
-          </button>
+
           {signedIn ? (
             <form action={counterSignOut}>
               <button className="btn sm ghost" type="submit">
@@ -229,38 +231,6 @@ export function CounterShell({
           ) : null}
         </div>
       </header>
-
-      {installOpen ? (
-        <section className="pos-install" aria-label={copy.installTitle}>
-          <div className="pos-install-head">
-            <h2>{copy.installTitle}</h2>
-            <button
-              className="btn sm ghost"
-              type="button"
-              onClick={() => setInstallOpen(false)}
-              aria-label={copy.installDismiss}
-            >
-              <X size={15} />
-            </button>
-          </div>
-          <p className="small">{copy.installBody}</p>
-          <ol>
-            <li>{platform === 'ios' ? copy.installIos : platform === 'android' ? copy.installAndroid : copy.installDesktop}</li>
-            <li>{copy.installHint}</li>
-          </ol>
-          {canPrompt ? (
-            <div>
-              <button className="btn sm" type="button" onClick={install}>
-                <Download size={15} /> {copy.install}
-              </button>
-            </div>
-          ) : (
-            <p className="pos-hint">
-              <ShieldCheck size={14} aria-hidden="true" /> {copy.installUnavailable}
-            </p>
-          )}
-        </section>
-      ) : null}
 
       <main className="pos-content">{children}</main>
 
