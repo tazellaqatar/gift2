@@ -10,6 +10,7 @@ and POS systems).
 | Document | Purpose | Status |
 |---|---|---|
 | `04-wordpress-install.md` | Vendor-facing install steps and the go-live verification checklist | Current |
+| `05-pos-counter-install.md` | Vendor-facing install steps for the installable cashier screen at `/vendor/redeem` | Current |
 | `01-codebase-audit.md` | Phase 1 audit of the existing marketplace, gift-card engine, business model, payments, APIs and tests | Complete |
 | `02-integration-architecture.md` | Phase 2 architecture, data model, API contract, reservation lifecycle, SDK, sandbox and phased plan | Approved; implemented through Phase 5 (Level 1) |
 | `03-platform-capability-assessments.md` | What is actually known about Snoonu, Talabat and Keeta, and what must be obtained before a connector is written | Investigation open |

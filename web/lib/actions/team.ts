@@ -128,3 +128,61 @@ export async function adminCreateTeamMember(formData: FormData) {
   revalidatePath(path);
   redirect(`${path}?saved=1`);
 }
+
+/**
+ * Owner/manager sets a 5-digit counter code for a teammate. Only the keyed hash
+ * leaves this action: the database never returns the code, and the employee
+ * cannot read or change it from their own account.
+ */
+export async function setCounterCode(formData: FormData) {
+  const ctx = await requireVendor();
+  const path = '/vendor/staff';
+  if (ctx.role !== 'owner' && ctx.role !== 'manager') {
+    back(path, 'Only the owner or a manager can set counter codes.');
+  }
+
+  const userId = str(formData, 'user_id');
+  const code = str(formData, 'code').trim();
+  if (!userId) back(path, 'Choose a team member.');
+  if (!/^[0-9]{5}$/.test(code)) back(path, 'Use exactly 5 digits.');
+
+  const { error } = await ctx.supabase.rpc('counter_set_code', {
+    p_vendor_id: ctx.vendor.id,
+    p_user_id: userId,
+    p_code: code,
+  });
+  if (error) back(path, counterCodeError(error.message));
+
+  revalidatePath(path);
+  redirect(`${path}?code=saved`);
+}
+
+/** Owner/manager removes a teammate's counter code. */
+export async function clearCounterCode(formData: FormData) {
+  const ctx = await requireVendor();
+  const path = '/vendor/staff';
+  if (ctx.role !== 'owner' && ctx.role !== 'manager') {
+    back(path, 'Only the owner or a manager can remove counter codes.');
+  }
+
+  const userId = str(formData, 'user_id');
+  if (!userId) back(path, 'Choose a team member.');
+
+  const { error } = await ctx.supabase.rpc('counter_clear_code', {
+    p_vendor_id: ctx.vendor.id,
+    p_user_id: userId,
+  });
+  if (error) back(path, counterCodeError(error.message));
+
+  revalidatePath(path);
+  redirect(`${path}?code=saved`);
+}
+
+function counterCodeError(message: string): string {
+  const text = message.toLowerCase();
+  if (text.includes('counter_code_taken')) return 'Another employee already uses that code. Choose a different one.';
+  if (text.includes('counter_code_forbidden')) return 'Only the owner or a manager can change counter codes.';
+  if (text.includes('counter_code_invalid')) return 'Use exactly 5 digits.';
+  if (text.includes('counter_code_member_missing')) return 'That person is not an active member of this team.';
+  return 'The counter code could not be saved. Try again.';
+}

@@ -2,7 +2,7 @@ import { ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { requireVendor } from '@/lib/auth';
 import { formatDate, initials, titleCase } from '@/lib/format';
 import { removeStaff, updateStaffRole } from '@/lib/actions/vendor';
-import { vendorCreateStaff } from '@/lib/actions/team';
+import { clearCounterCode, setCounterCode, vendorCreateStaff } from '@/lib/actions/team';
 import { Notice, PageHead, StatusTag } from '@/components/ui';
 import { Pager } from '@/components/Pager';
 import { pageBounds, parsePage } from '@/lib/pagination';
@@ -14,7 +14,7 @@ import { vendorCopy } from '@/lib/i18n/vendor';
 export default async function VendorStaffPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; saved?: string; error?: string }>;
+  searchParams: Promise<{ page?: string; saved?: string; code?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const ctx = await requireVendor();
@@ -26,10 +26,10 @@ export default async function VendorStaffPage({
 
   // The table is paged, but the two KPI counts cover everyone, so they stay
   // accurate no matter which page is open.
-  const [membersResult, managersResult] = await Promise.all([
+  const [membersResult, managersResult, codesResult] = await Promise.all([
     ctx.supabase
       .from('vendor_members')
-      .select('user_id, role, active, created_at, profiles(full_name, email)', { count: 'exact' })
+      .select('user_id, role, active, created_at', { count: 'exact' })
       .eq('vendor_id', ctx.vendor.id)
       .eq('active', true)
       .order('created_at', { ascending: true })
@@ -41,12 +41,27 @@ export default async function VendorStaffPage({
       .eq('vendor_id', ctx.vendor.id)
       .eq('active', true)
       .eq('role', 'manager'),
+    ctx.supabase.rpc('counter_code_status', { p_vendor_id: ctx.vendor.id }),
   ]);
+
+  const codeStatus = new Map<string, boolean>();
+  for (const row of (codesResult.data ?? []) as { user_id: string; has_code: boolean }[]) {
+    codeStatus.set(row.user_id, row.has_code);
+  }
 
   const members = membersResult.data ?? [];
   const memberTotal = membersResult.count ?? 0;
   const managerTotal = managersResult.count ?? 0;
   const canManage = ctx.role === 'owner' || ctx.role === 'manager';
+
+  // PostgREST cannot embed profiles: its key points at auth.users, not
+  // vendor_members. Resolve names with one extra query instead of an embed
+  // that fails the whole list.
+  const memberIds = members.map((member) => member.user_id);
+  const profilesResult = memberIds.length
+    ? await ctx.supabase.from('profiles').select('id, full_name, email').in('id', memberIds)
+    : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
+  const profileById = new Map((profilesResult.data ?? []).map((row) => [row.id, row]));
 
   return (
     <div className="dash-content">
@@ -58,7 +73,13 @@ export default async function VendorStaffPage({
 
       <Notice
         error={params.error}
-        success={params.saved === '1' ? 'Team member created. Share the email and password with them.' : null}
+        success={
+          params.saved === '1'
+            ? 'Team member created. Share the email and password with them.'
+            : params.code === 'saved'
+              ? t.counterCodeSaved
+              : null
+        }
       />
 
       <div className="kpi-grid">
@@ -148,12 +169,13 @@ export default async function VendorStaffPage({
                     <th>{t.person}</th>
                     <th>{t.role}</th>
                     <th>{t.joined}</th>
+                    <th>{t.counterCode}</th>
                     <th style={{ textAlign: 'right' }}>{t.actions}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {members.map((member) => {
-                    const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
+                    const profile = profileById.get(member.user_id);
                     const isSelf = member.user_id === ctx.user.id;
                     return (
                       <tr key={member.user_id}>
@@ -180,6 +202,33 @@ export default async function VendorStaffPage({
                         </td>
                         <td className="small muted">{formatDate(member.created_at, locale)}</td>
                         <td>
+                          <div className="counter-code-cell">
+                            {codeStatus.get(member.user_id) ? (
+                              <span className="tag mint">{t.counterCodeSet}</span>
+                            ) : (
+                              <span className="small muted">{t.counterCodeNone}</span>
+                            )}
+                            {canManage ? (
+                              <form action={setCounterCode} className="counter-code-form">
+                                <input type="hidden" name="user_id" value={member.user_id} />
+                                <input
+                                  name="code"
+                                  inputMode="numeric"
+                                  pattern="[0-9]{5}"
+                                  maxLength={5}
+                                  minLength={5}
+                                  required
+                                  placeholder="•••••"
+                                  aria-label={`${t.counterCode} — ${profile?.full_name ?? profile?.email ?? ''}`}
+                                />
+                                <button className="btn sm" type="submit">
+                                  {t.setCounterCode}
+                                </button>
+                              </form>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td>
                           <div className="row-actions">
                             {ctx.role === 'owner' && member.role !== 'owner' ? (
                               <form action={updateStaffRole} className="inline-role">
@@ -196,6 +245,14 @@ export default async function VendorStaffPage({
                                 </select>
                                 <button className="btn sm" type="submit">
                                   {c.actions.save}
+                                </button>
+                              </form>
+                            ) : null}
+                            {canManage && codeStatus.get(member.user_id) ? (
+                              <form action={clearCounterCode}>
+                                <input type="hidden" name="user_id" value={member.user_id} />
+                                <button className="btn sm ghost" type="submit">
+                                  {t.clearCounterCode}
                                 </button>
                               </form>
                             ) : null}

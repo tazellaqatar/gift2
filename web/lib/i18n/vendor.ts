@@ -329,6 +329,33 @@ const en = {
     lookingForCodeBody:
       'Vouchers are listed with their live balance and status. Use the search to find a recipient.',
     openVouchers: 'Open vouchers',
+    counterApp: 'Download counter app',
+  },
+  counter: {
+    install: 'Install app',
+    installTitle: 'Install the counter app',
+    installBody:
+      'Add this page to the device at your counter. It then opens full screen, straight into the card field, with no browser bars.',
+    installIos: 'On iPhone or iPad: open this page in Safari, tap Share, then Add to Home Screen.',
+    installAndroid:
+      'On Android: open this page in Chrome, open the menu, then Install app (or Add to Home screen).',
+    installDesktop:
+      'On a computer: use the install icon in the address bar (Chrome or Edge), or the Install app button here.',
+    installHint:
+      'Sign in once on that device and leave it at the counter. The screen stays on while this page is open, and a redemption needs a connection.',
+    installUnavailable:
+      'This browser cannot install the page; use its menu to add it to the home screen.',
+    installDismiss: 'Close install instructions',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    dashboard: 'Dashboard',
+    signOut: 'Sign out',
+    loginTitle: 'Enter your counter code',
+    loginBody:
+      'Type the 5-digit code your manager set for you. It signs this device in for one shift only.',
+    codeLabel: 'Counter code',
+    codeHelp: 'Lost the code? Ask your manager to set a new one in the dashboard.',
+    signIn: 'Open the counter',
   },
   staff: {
     eyebrow: 'Team',
@@ -367,6 +394,14 @@ const en = {
     noInvites: 'No pending invites.',
     expires: 'Expires',
     inviteLink: 'Invite link',
+    counterCode: 'Counter code',
+    counterCodeHint:
+      'A 5-digit code for the counter app. The employee never types their email and password on the tablet.',
+    counterCodeSet: 'Code set',
+    counterCodeNone: 'No code',
+    setCounterCode: 'Save',
+    clearCounterCode: 'Remove',
+    counterCodeSaved: 'Counter code updated.',
   },
   analytics: {
     eyebrow: 'Analytics',
@@ -903,6 +938,33 @@ const ar: VendorCopy = {
     lookingForCode: 'تبحث عن رمز؟',
     lookingForCodeBody: 'تُعرض البطاقات مع رصيدها الحالي وحالتها. استخدم البحث للوصول إلى المستلم.',
     openVouchers: 'فتح البطاقات',
+    counterApp: 'تحميل تطبيق الكاونتر',
+  },
+  counter: {
+    install: 'تثبيت التطبيق',
+    installTitle: 'ثبّت تطبيق الكاونتر',
+    installBody:
+      'أضف هذه الصفحة إلى الجهاز على الكاونتر. ستُفتح بعدها بملء الشاشة مباشرة على حقل الرمز، بدون أشرطة المتصفح.',
+    installIos:
+      'على iPhone أو iPad: افتح هذه الصفحة في Safari، اضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية.',
+    installAndroid:
+      'على أندرويد: افتح الصفحة في Chrome، افتح القائمة، ثم تثبيت التطبيق (أو إضافة إلى الشاشة الرئيسية).',
+    installDesktop:
+      'على الكمبيوتر: استخدم أيقونة التثبيت في شريط العنوان (Chrome أو Edge)، أو زر تثبيت التطبيق هنا.',
+    installHint:
+      'سجّل الدخول مرة واحدة على ذلك الجهاز واتركه على الكاونتر. تبقى الشاشة مضاءة ما دامت الصفحة مفتوحة، ويحتاج الاستبدال إلى اتصال.',
+    installUnavailable:
+      'هذا المتصفح لا يدعم التثبيت؛ استخدم قائمته لإضافة الصفحة إلى الشاشة الرئيسية.',
+    installDismiss: 'إغلاق تعليمات التثبيت',
+    fullscreen: 'ملء الشاشة',
+    exitFullscreen: 'إنهاء ملء الشاشة',
+    dashboard: 'لوحة التحكم',
+    signOut: 'تسجيل الخروج',
+    loginTitle: 'أدخل رمز الكاونتر',
+    loginBody: 'اكتب الرمز المكوّن من 5 أرقام الذي حدده لك المدير. يسجّل هذا الجهاز لمناوبة واحدة فقط.',
+    codeLabel: 'رمز الكاونتر',
+    codeHelp: 'نسيت الرمز؟ اطلب من المدير تعيين رمز جديد من لوحة التحكم.',
+    signIn: 'افتح الكاونتر',
   },
   staff: {
     eyebrow: 'الفريق',
@@ -938,6 +1000,13 @@ const ar: VendorCopy = {
     noInvites: 'لا توجد دعوات معلقة.',
     expires: 'تنتهي في',
     inviteLink: 'رابط الدعوة',
+    counterCode: 'رمز الكاونتر',
+    counterCodeHint: 'رمز من 5 أرقام لتطبيق الكاونتر. لا يكتب الموظف بريده وكلمة المروره على الجهاز.',
+    counterCodeSet: 'الرمز معيّن',
+    counterCodeNone: 'بدون رمز',
+    setCounterCode: 'حفظ',
+    clearCounterCode: 'إزالة',
+    counterCodeSaved: 'تم تحديث رمز الكاونتر.',
   },
   analytics: {
     eyebrow: 'التحليلات',

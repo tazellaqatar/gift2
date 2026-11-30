@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CheckCircle2, Info, ScanLine, Ticket } from 'lucide-react';
+import { CheckCircle2, Download, Info, ScanLine, Ticket } from 'lucide-react';
 import { requireVendor } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
@@ -43,6 +43,11 @@ export default async function VendorRedeemPage({
         eyebrow={t.eyebrow}
         title={t.title}
         description={t.description}
+        actions={
+          <Link className="btn sm" href="/counter" target="_blank" rel="noopener">
+            <Download size={15} /> {t.counterApp}
+          </Link>
+        }
       />
 
       {params.error ? (

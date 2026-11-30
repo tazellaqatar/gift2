@@ -531,12 +531,15 @@ export async function redeemVoucher(formData: FormData) {
   const ctx = await requireVendor();
   const code = str(formData, 'code').toUpperCase();
   const notes = optional(formData, 'notes');
-  if (!code) back('/vendor/redeem', 'Enter the card code.');
+  // The same action serves the dashboard and the counter app; only these two
+  // destinations are accepted.
+  const returnTo = str(formData, 'returnTo') === '/counter/redeem' ? '/counter/redeem' : '/vendor/redeem';
+  if (!code) back(returnTo, 'Enter the card code.');
 
   const amountRaw = str(formData, 'amount');
   const sessionsRaw = str(formData, 'sessions');
   if (!amountRaw && !sessionsRaw) {
-    back('/vendor/redeem', 'Enter an amount or a number of sessions.');
+    back(returnTo, 'Enter an amount or a number of sessions.');
   }
 
   let amount: number | null = null;
@@ -544,14 +547,14 @@ export async function redeemVoucher(formData: FormData) {
     try {
       amount = parseMoneyToMinor(amountRaw);
     } catch {
-      back('/vendor/redeem', 'That amount is not valid.');
+      back(returnTo, 'That amount is not valid.');
     }
-    if (amount <= 0) back('/vendor/redeem', 'The amount must be greater than zero.');
+    if (amount <= 0) back(returnTo, 'The amount must be greater than zero.');
   }
 
   const sessions = sessionsRaw ? Number.parseInt(sessionsRaw, 10) : null;
   if (sessionsRaw && (!Number.isFinite(sessions) || (sessions ?? 0) <= 0)) {
-    back('/vendor/redeem', 'Enter a valid number of sessions.');
+    back(returnTo, 'Enter a valid number of sessions.');
   }
 
   const { data, error } = await ctx.supabase.rpc('redeem_voucher_by_code', {
@@ -561,7 +564,7 @@ export async function redeemVoucher(formData: FormData) {
     p_notes: notes,
   });
 
-  if (error) back('/vendor/redeem', error.message);
+  if (error) back(returnTo, error.message);
   const result = (Array.isArray(data) ? data[0] : data) as
     | {
         redemption_id?: string;
@@ -573,7 +576,7 @@ export async function redeemVoucher(formData: FormData) {
       }
     | null;
 
-  if (!result) back('/vendor/redeem', 'The redemption did not return a result.');
+  if (!result) back(returnTo, 'The redemption did not return a result.');
 
   const query = new URLSearchParams({ ok: '1' });
   if (result.redemption_reference) query.set('reference', result.redemption_reference);
@@ -586,7 +589,7 @@ export async function redeemVoucher(formData: FormData) {
     query.set('sessions', String(result.sessions_remaining));
   }
   revalidatePath('/vendor/vouchers');
-  redirect(`/vendor/redeem?${query.toString()}`);
+  redirect(`${returnTo}?${query.toString()}`);
 }
 
 export async function removeStaff(formData: FormData) {

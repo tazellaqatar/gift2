@@ -63,6 +63,13 @@ function publicLocaleRewrites() {
   return rules;
 }
 
+function devOriginsFromEnv(): string[] {
+  return (process.env.NEXT_DEV_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean);
+}
+
 const nextConfig: NextConfig = {
   turbopack: {
     // `web/` has its own package-lock.json, but the repository root has one
@@ -85,6 +92,11 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
+      // A proxied dev preview sends its public host as the Origin while the
+      // forwarded host is the loopback address, and Next rejects the action
+      // unless that origin is listed. Read from the environment so no preview
+      // hostname is committed; empty means Next's own default (same-origin).
+      allowedOrigins: devOriginsFromEnv(),
       // Images are resized in the browser first, but the admin agreement form
       // accepts PDFs up to 5 MB, so the request limit must leave room for that
       // plus multipart overhead or the upload is rejected before it lands here.
@@ -144,8 +156,15 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ];
 
+// A proxied dev preview (a tunnel, or a hosted preview panel) serves the app
+// from a host that is not localhost. Next blocks Server Actions from such a
+// host until it is listed, which makes every form fail with a 500. The list is
+// read from the environment so no preview hostname is committed.
+const devOrigins = devOriginsFromEnv();
+
 export default {
   ...nextConfig,
+  ...(devOrigins.length > 0 ? { allowedDevOrigins: devOrigins } : {}),
   async headers() {
     return [
       {
