@@ -6,7 +6,7 @@ import * as Linking from 'expo-linking';
 import type { Session, User } from '@supabase/supabase-js';
 import { handleAuthUrl, passwordResetLink } from './auth-link';
 import { invalidateCache } from './cache';
-import { demoMode, env, hasSupabaseConfig } from './env';
+import { env, hasSupabaseConfig } from './env';
 import { getSupabase } from './supabase';
 import { registerPushToken } from './push';
 import { signInWithApple as appleSignIn, signInWithGoogle as googleSignIn } from './social-auth';
@@ -42,14 +42,8 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
-const DEMO_USER = {
-  id: 'demo-user',
-  email: 'demo@tazella.com.qa',
-  user_metadata: { full_name: 'Demo User' },
-} as unknown as User;
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(demoMode ? DEMO_USER : null);
+  const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(hasSupabaseConfig);
   const [recovery, setRecovery] = useState(false);
@@ -102,12 +96,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       session,
       loading,
-      isDemo: demoMode,
+      isDemo: false,
       recovery,
       async signIn(email, password) {
         // Demo mode simulates a session; a release build without a backend
         // must fail loudly rather than silently do nothing.
-        if (demoMode) return;
         const identifier = email.trim().toLowerCase();
 
         // Ask the auth gate whether this identifier is still inside the attempt
@@ -170,7 +163,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         invalidateCache('profile:');
       },
       async signUp(email, password, fullName) {
-        if (demoMode) return { session: null };
         const { data, error } = await getSupabase().auth.signUp({
           email,
           password,
@@ -183,7 +175,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { session: data.session ?? null };
       },
       async signOut() {
-        if (demoMode) return;
         const { error } = await getSupabase().auth.signOut();
         if (error) {
           if (__DEV__) console.warn('[auth] sign out failed', error.message);
@@ -193,7 +184,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         invalidateCache('profile:');
       },
       async resetPassword(email) {
-        if (demoMode) return;
         const { error } = await getSupabase().auth.resetPasswordForEmail(email, {
           redirectTo: passwordResetLink(),
         });
@@ -203,7 +193,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       },
       async updatePassword(password) {
-        if (demoMode) return;
         const { error } = await getSupabase().auth.updateUser({ password });
         if (error) {
           if (__DEV__) console.warn('[auth] update password failed', error.message);
@@ -211,17 +200,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       },
       async updateProfile(patch) {
-        if (demoMode) {
-          setUser((prev) =>
-            prev
-              ? ({
-                  ...prev,
-                  user_metadata: { ...prev.user_metadata, ...patch },
-                } as User)
-              : prev,
-          );
-          return;
-        }
         const { error } = await getSupabase().auth.updateUser({ data: patch });
         if (error) throw error;
       },

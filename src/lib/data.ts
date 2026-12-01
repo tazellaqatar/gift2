@@ -7,16 +7,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { cached, invalidateCache, peekCache, primeCache } from './cache';
 import { CATEGORIES, type CatalogEntry } from './catalog';
-import { demoMode, hasSupabaseConfig } from './env';
-import {
-  MOCK_CARDS,
-  MOCK_LOCATIONS,
-  MOCK_NOTIFICATIONS,
-  MOCK_OFFERS,
-  MOCK_ORDERS,
-  MOCK_REDEMPTIONS,
-  MOCK_RECIPIENTS,
-} from './mock-data';
+import { hasSupabaseConfig } from './env';
+
 import { getSupabase } from './supabase';
 import { resolveTone } from './tone';
 import type {
@@ -207,9 +199,7 @@ function pageWindow(options: PageOptions | undefined, fallback: number) {
 
 /** Every voucher the signed in customer can see, newest first. */
 export async function listMyVouchers(options?: PageOptions): Promise<GiftCard[]> {
-  if (demoMode) {
-    return MOCK_CARDS;
-  }
+  if (!hasSupabaseConfig) return [];
   const page = pageWindow(options, PAGE_SIZE.vouchers);
   const { data, error } = await getSupabase()
     .from('vouchers')
@@ -227,7 +217,7 @@ export async function listRedemptionsFor(
   voucherIds: string[],
   options?: PageOptions,
 ): Promise<RedemptionEntry[]> {
-  if (demoMode) return MOCK_REDEMPTIONS;
+  if (!hasSupabaseConfig) return [];
   if (voucherIds.length === 0) return [];
   const page = pageWindow(options, PAGE_SIZE.redemptions);
   const { data, error } = await getSupabase()
@@ -252,7 +242,7 @@ export async function listRedemptionsFor(
 
 /** Saves the signed in customer's saved recipients. */
 export async function listRecipients(): Promise<Recipient[]> {
-  if (demoMode) return MOCK_RECIPIENTS;
+  if (!hasSupabaseConfig) return [];
   const { data, error } = await getSupabase()
     .from('recipients')
     .select('id, name, email, phone, relation')
@@ -277,9 +267,7 @@ export async function removeRecipient(id: string): Promise<void> {
 
 /** The branches of a business. */
 export async function listVendorLocations(vendorId: string): Promise<BusinessLocation[]> {
-  if (demoMode) {
-    return MOCK_LOCATIONS.filter((location) => location.vendorId === vendorId);
-  }
+  if (!hasSupabaseConfig) return [];
   return cached(`locations:${vendorId}`, 5 * 60_000, async () => {
     const { data, error } = await getSupabase()
       .from('vendor_locations')
@@ -576,9 +564,7 @@ function mapOffer(row: OfferRow): Offer {
 }
 
 export async function listActiveOffers(options?: PageOptions): Promise<Offer[]> {
-  if (demoMode) {
-    return MOCK_OFFERS.filter((o) => o.is_active);
-  }
+  if (!hasSupabaseConfig) return [];
   const page = pageWindow(options, PAGE_SIZE.catalog);
   // Keeps 'offers:active' as the key the bootstrap and peekOffers() read.
   const key =
@@ -608,9 +594,7 @@ export async function listActiveOffers(options?: PageOptions): Promise<Offer[]> 
  * business instead of downloading every product on the marketplace.
  */
 export async function listOffersForBusiness(businessId: string): Promise<Offer[]> {
-  if (demoMode) {
-    return MOCK_OFFERS.filter((offer) => offer.is_active && offerBusinessId(offer) === businessId);
-  }
+  if (!hasSupabaseConfig) return [];
   const fromCatalog = peekOffersForBusiness(businessId);
   if (fromCatalog.length > 0) return fromCatalog;
 
@@ -633,9 +617,7 @@ export async function listOffersForBusiness(businessId: string): Promise<Offer[]
 }
 
 export async function getOffer(id: string): Promise<Offer | null> {
-  if (demoMode) {
-    return MOCK_OFFERS.find((o) => o.id === id) ?? null;
-  }
+  if (!hasSupabaseConfig) return null;
   return cached(`offer:${id}`, 5 * 60_000, async () => {
     const { data, error } = await getSupabase()
       .from('products')
@@ -652,81 +634,8 @@ export async function getOffer(id: string): Promise<Offer | null> {
   });
 }
 
-/** Result of the development-only demo checkout RPC. */
-export interface DemoOrderResult {
-  order_id: string;
-  order_ref: string;
-  voucher_ids: string[];
-  unit_price_minor: number;
-  service_fee_minor: number;
-  total_minor: number;
-  commission_minor: number;
-  vendor_share_minor: number;
-  claim_token: string | null;
-}
-
-/**
- * Development helper for the checkout's "Pay (demo)" button: creates a paid
- * order and issues its gift card without contacting MyFatoorah. Any signed-in
- * test account may use it; it records the same fee/commission split as a real
- * line but no payment or ledger entry, so vendor balances and payouts are not
- * affected.
- */
-export async function createDemoOrder(input: {
-  productId: string;
-  variantId?: string | null;
-  amountMinor?: number | null;
-  buyForSelf?: boolean;
-  recipientName?: string;
-  recipientEmail?: string;
-  message?: string;
-}): Promise<DemoOrderResult> {
-  const { data, error } = await getSupabase().rpc('create_demo_order', {
-    p_product_id: input.productId,
-    p_variant_id: input.variantId ?? null,
-    p_amount_minor: input.amountMinor ?? null,
-    p_buy_for_self: input.buyForSelf ?? true,
-    p_recipient_name: input.recipientName ?? null,
-    p_recipient_email: input.recipientEmail ?? null,
-    p_message: input.message ?? null,
-  });
-  if (error) throw error;
-  return data as DemoOrderResult;
-}
-
-/** Result of the development-only demo basket contribution RPC. */
-export interface DemoBasketPaymentResult {
-  order_id: string;
-  order_ref: string;
-  basket_id: string;
-  added: number;
-  subtotal_minor: number;
-  service_fee_minor: number;
-  total_minor: number;
-}
-
-/**
- * Development helper for the basket's "Pay (demo)" button: prices and adds the
- * contribution to the shared box without contacting MyFatoorah. Any signed-in
- * basket participant may use it; it writes no payment or ledger entry, so vendor
- * balances and payouts are not affected.
- */
-export async function createDemoBasketPayment(input: {
-  basketId: string;
-  items: { productId: string; amountMinor: number }[];
-}): Promise<DemoBasketPaymentResult> {
-  const { data, error } = await getSupabase().rpc('create_demo_basket_payment', {
-    p_basket_id: input.basketId,
-    p_items: input.items,
-  });
-  if (error) throw error;
-  return data as DemoBasketPaymentResult;
-}
-
 export async function listMyOrders(options?: PageOptions): Promise<Order[]> {
-  if (demoMode) {
-    return MOCK_ORDERS;
-  }
+  if (!hasSupabaseConfig) return [];
   const page = pageWindow(options, PAGE_SIZE.orders);
   const { data, error } = await getSupabase()
     .from('orders')
@@ -763,9 +672,7 @@ export async function listMyOrders(options?: PageOptions): Promise<Order[]> {
 
 /** How many orders the customer has, without downloading their rows. */
 export async function countMyOrders(): Promise<number> {
-  if (demoMode) {
-    return MOCK_ORDERS.length;
-  }
+  if (!hasSupabaseConfig) return 0;
   const { count, error } = await getSupabase()
     .from('orders')
     .select('id', { count: 'exact', head: true });
@@ -801,9 +708,7 @@ function mapNotification(row: NotificationRow): AppNotification {
  */
 export async function listNotifications(options?: PageOptions): Promise<AppNotification[]> {
   const page = pageWindow(options, PAGE_SIZE.notifications);
-  if (demoMode) {
-    return MOCK_NOTIFICATIONS.slice(page.from, page.to + 1);
-  }
+  if (!hasSupabaseConfig) return [];
   const { data, error } = await getSupabase()
     .from('notifications')
     .select('id, kind, title_key, body_key, payload, read_at, created_at')
@@ -816,9 +721,7 @@ export async function listNotifications(options?: PageOptions): Promise<AppNotif
 
 /** One notification by id, for a detail screen that only needs that row. */
 export async function getNotification(id: string): Promise<AppNotification | null> {
-  if (demoMode) {
-    return MOCK_NOTIFICATIONS.find((item) => item.id === id) ?? null;
-  }
+  if (!hasSupabaseConfig) return null;
   const { data, error } = await getSupabase()
     .from('notifications')
     .select('id, kind, title_key, body_key, payload, read_at, created_at')
@@ -885,9 +788,7 @@ export async function markAllNotificationsRead(): Promise<void> {
 /** How many notifications are still unread. */
 export async function countUnreadNotifications(): Promise<number> {
   return cached('notifications:unread', 5 * 60_000, async () => {
-    if (demoMode) {
-      return MOCK_NOTIFICATIONS.filter((item) => !item.read).length;
-    }
+    if (!hasSupabaseConfig) return 0;
     const { count, error } = await getSupabase()
       .from('notifications')
       .select('id', { count: 'exact', head: true })

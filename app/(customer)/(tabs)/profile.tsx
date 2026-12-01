@@ -21,7 +21,7 @@ export default function ProfileScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
   const legal = getLegalBundle(i18n.language === 'ar' ? 'ar' : 'en').ui;
-  const { user, signOut, isDemo } = useAuth();
+  const { user, signOut } = useAuth();
 
   const name = (user?.user_metadata?.full_name as string | undefined) ?? t('common.appName');
   const email = user?.email ?? t('auth.demoHint');
@@ -70,7 +70,6 @@ export default function ProfileScreen() {
             <Text style={styles.email} numberOfLines={1}>
               {email}
             </Text>
-            {isDemo ? <Text style={styles.demo}>{t('auth.demoHint')}</Text> : null}
           </View>
         </View>
         <Button

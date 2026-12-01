@@ -13,7 +13,7 @@ import { PaymentMethods } from '@/src/components/PaymentMethods';
 import { Screen } from '@/src/components/Screen';
 import { offerBusinessLogo, offerIcon, offerTitle, offerTone } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
-import { createDemoOrder, getOffer } from '@/src/lib/data';
+import { getOffer } from '@/src/lib/data';
 import { getSupabase, hasSupabaseConfig } from '@/src/lib/supabase';
 import { env } from '@/src/lib/env';
 import { useGiftDraft } from '@/src/lib/gift-draft';
@@ -147,45 +147,6 @@ export default function PaymentScreen() {
     }
   }
 
-  /**
-   * Development-only checkout: creates a paid demo order so the screens after
-   * payment can be walked without a MyFatoorah invoice. Nothing is charged and
-   * vendor balances are untouched.
-   */
-  async function payDemo() {
-    if (paying || !draft.offerId) return;
-    setPaying(true);
-    setPayError(null);
-    try {
-      const {
-        data: { user },
-      } = await getSupabase().auth.getUser();
-      if (!user) {
-        router.push('/(auth)/login');
-        return;
-      }
-      const result = await createDemoOrder({
-        productId: draft.offerId,
-        variantId: draft.variantId,
-        amountMinor: draft.variantId ? null : draft.amountMinor,
-        buyForSelf: draft.buyForSelf,
-        recipientName: draft.recipient?.name || user.email || 'Gift recipient',
-        recipientEmail: draft.recipient?.email || user.email || '',
-        message: draft.message || undefined,
-      });
-      // The demo RPC returns the raw claim token once. Keep it so the link
-      // screen can show it without minting a second (and invalidating) token.
-      router.push({
-        pathname: '/(customer)/checkout/processing',
-        params: { orderId: result.order_id, claimToken: result.claim_token ?? '' },
-      });
-    } catch (demoError) {
-      console.error('[checkout] demo payment failed', demoError);
-      setPayError('We could not create the demo order. Please try again.');
-    } finally {
-      setPaying(false);
-    }
-  }
 
   if (loading) {
     return (
@@ -285,14 +246,6 @@ export default function PaymentScreen() {
       {paying ? <ActivityIndicator color={colors.teal} style={styles.loader} /> : null}
 
       <PaymentMethods amountMinor={totalMinor} onPay={pay} paying={paying} />
-      {__DEV__ && hasSupabaseConfig ? (
-        <Button
-          label={t('checkout.payDemo')}
-          variant="secondary"
-          disabled={paying}
-          onPress={payDemo}
-        />
-      ) : null}
     </Screen>
   );
 }

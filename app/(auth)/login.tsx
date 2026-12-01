@@ -17,7 +17,7 @@ import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/th
 export default function LoginScreen() {
   useThemeRefresh();
   const { t } = useTranslation();
-  const { signIn, isDemo } = useAuth();
+  const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -79,12 +79,6 @@ export default function LoginScreen() {
         tone="lavender"
         titleSize={fontSizes.hero}
       />
-
-      {isDemo ? (
-        <Card tone="teal">
-          <Text style={styles.demoText}>{t('auth.demoHint')}</Text>
-        </Card>
-      ) : null}
 
       <Card style={styles.form}>
         <TextField

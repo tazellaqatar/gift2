@@ -3,7 +3,7 @@
 //
 // The pass itself is built and signed on the server: the certificate must never
 // reach the app. This module only asks for a link and opens it.
-import { demoMode, hasSupabaseConfig } from './env';
+import { hasSupabaseConfig } from './env';
 import { getSupabase } from './supabase';
 
 export interface WalletPassLinks {
@@ -12,7 +12,7 @@ export interface WalletPassLinks {
 }
 
 function usable(): boolean {
-  return hasSupabaseConfig && !demoMode;
+  return hasSupabaseConfig;
 }
 
 /**

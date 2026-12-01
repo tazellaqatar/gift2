@@ -16,7 +16,7 @@ import React, {
 import { useAuth } from './auth';
 import { offerBusinessBanner, offerBusinessLogo, offerBusinessName } from './catalog';
 import { uploadGiftMedia } from './gift-media';
-import { MOCK_BASKETS } from './mock-data';
+
 import { getSupabase } from './supabase';
 import { hasSupabaseConfig } from './env';
 import { resolveTone } from './tone';
@@ -270,9 +270,7 @@ function makeCode(): string {
 
 export function BasketProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const [baskets, setBaskets] = useState<GiftBasket[]>(() =>
-    hasSupabaseConfig ? [] : MOCK_BASKETS.map((basket) => ({ ...basket, messages: [...(basket.messages ?? [])] })),
-  );
+  const [baskets, setBaskets] = useState<GiftBasket[]>([]);
   const [ready, setReady] = useState(!hasSupabaseConfig);
 
   const displayName = useCallback(

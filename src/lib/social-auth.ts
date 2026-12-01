@@ -13,7 +13,6 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
-import { demoMode } from './env';
 import { getSupabase } from './supabase';
 
 /** Why a social sign-in did not produce a session. */
@@ -83,7 +82,6 @@ async function saveAppleName(userId: string, fullName: string): Promise<void> {
 
 /** Signs in with the native Apple sheet. iOS only. */
 export async function signInWithApple(): Promise<void> {
-  if (demoMode) return;
   if (!(await isAppleSignInAvailable())) {
     throw new SocialAuthError('unavailable');
   }
@@ -179,7 +177,6 @@ async function completeOAuthRedirect(url: string): Promise<void> {
 
 /** Signs in with Google through Supabase's OAuth flow. */
 export async function signInWithGoogle(): Promise<void> {
-  if (demoMode) return;
 
   const supabase = getSupabase();
   const redirectTo = oauthRedirectUrl();
