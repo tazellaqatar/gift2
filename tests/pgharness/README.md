@@ -12,6 +12,13 @@ Embedded-Postgres harness that applies **every** migration in
 
 Both scripts exit non-zero on the first failed assertion.
 
+## CI
+
+`.github/workflows/db.yml` runs this harness in the `reconciliation` job on every
+pull request and on pushes to `main`: it installs the harness, boots the
+embedded server, waits for it with `wait-ready.mjs`, applies all migrations and
+runs `scenario.mjs` then `bulk.mjs`. A single failing assertion fails the job.
+
 ## Prerequisites
 
 - Node 18+.

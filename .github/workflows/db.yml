@@ -49,3 +49,41 @@ jobs:
 
       - name: Money-path tests
         run: npm run test:db
+
+  # The standard and bulk payment/refund reconciliation checks run against an
+  # embedded Postgres (no service container) so they prove the migrations apply
+  # from scratch and that a sale and its full refund net the seller ledger to
+  # zero on both fee tiers.
+  reconciliation:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/pgharness/package-lock.json
+
+      - name: Install the harness
+        working-directory: tests/pgharness
+        run: npm ci
+
+      - name: Apply migrations and run the standard + bulk reconciliation checks
+        working-directory: tests/pgharness
+        run: |
+          set -euo pipefail
+          # boot.mjs keeps the embedded server alive until it is stopped.
+          node boot.mjs > boot.log 2>&1 &
+          boot_pid=$!
+          trap 'kill "$boot_pid" 2>/dev/null || true' EXIT
+
+          if ! node wait-ready.mjs; then
+            cat boot.log
+            exit 1
+          fi
+
+          SHIM="$PWD/shim.sql" node run.mjs "$PWD/../../supabase/migrations"
+          node scenario.mjs
+          node bulk.mjs

@@ -4,7 +4,7 @@ import { default as EmbeddedPostgres } from 'embedded-postgres';
 // Environment overrides (must be set *before* importing pg in child scripts).
 const PGHOST = process.env.PGHOST || '127.0.0.1';
 const PGPORT = process.env.PGPORT || 55432;
-const PGDATA = process.env.PGDATA || `${process.cwd()}/tests/pgharness/.pgdata`;
+const PGDATA = process.env.PGDATA || `${import.meta.dirname}/.pgdata`;
 const PGUSER = process.env.PGUSER || 'postgres';
 const PGPASSWORD = process.env.PGPASSWORD || 'password';
 
