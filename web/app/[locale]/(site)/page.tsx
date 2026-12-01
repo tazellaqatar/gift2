@@ -238,9 +238,11 @@ export default async function HomePage() {
                       {[business.area, business.city].filter(Boolean).join(' · ') || t.qatar}
                     </span>
                   </div>
-                  <span className="tag gold" style={{ marginLeft: 'auto' }}>
-                    <Star size={12} fill="currentColor" /> {Number(business.rating ?? 0).toFixed(1)}
-                  </span>
+                  {typeof business.rating === 'number' ? (
+                    <span className="tag gold" style={{ marginLeft: 'auto' }}>
+                      <Star size={12} fill="currentColor" /> {Number(business.rating).toFixed(1)}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="small">{business.description ?? t.localFavourite}</p>
                 <span className="small" style={{ fontWeight: 800 }}>

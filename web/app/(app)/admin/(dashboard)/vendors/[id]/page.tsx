@@ -342,7 +342,7 @@ export default async function AdminVendorDetailPage({
                 <span className="k">
                   <Star size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {t.rating}
                 </span>
-                <span className="v">{Number(vendor.rating ?? 0).toFixed(1)}</span>
+                <span className="v">{typeof vendor.rating === 'number' ? Number(vendor.rating).toFixed(1) : '—'}</span>
               </div>
               <div>
                 <span className="k">{t.joined}</span>
