@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: db-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   money-path:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     # Production is Postgres 17. A plain server plus tests/db/supabase-bootstrap.sql
     # stands in for the roles, auth/storage schemas and grants Supabase supplies.
@@ -56,6 +61,7 @@ jobs:
   # zero on both fee tiers.
   reconciliation:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
