@@ -40,9 +40,13 @@ android {
 }
 
 dependencies {
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.webkit:webkit:1.12.1")
+    // `api`, not `implementation`: the SDK's public surface exposes these
+    // libraries' types (openRedeemModal takes an AppCompatActivity and
+    // RedeemSheet extends Material's BottomSheetDialogFragment), so a consumer
+    // compiling against this artifact needs them on its own compile classpath.
+    api("androidx.appcompat:appcompat:1.7.0")
+    api("com.google.android.material:material:1.12.0")
+    api("androidx.webkit:webkit:1.12.1")
 }
 
 // Maven Central requires a -javadoc.jar alongside every artifact.
