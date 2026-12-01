@@ -37,12 +37,23 @@ if (headerVersion !== version) {
 }
 
 const SKIP_DIRS = new Set(['tests', 'node_modules', '.git', '.github', 'vendor']);
+// Mirrors .distignore so `wp dist-archive` and this script ship the same files.
+const SKIP_FILES = new Set([
+  'composer.json',
+  'composer.lock',
+  'package.json',
+  'package-lock.json',
+  'phpcs.xml',
+  'phpcs.xml.dist',
+  'phpunit.xml',
+  '.distignore',
+]);
 const INCLUDED = /\.(php|json|md|txt|xml|js|css|pot|po|mo|png|jpg|jpeg|svg)$/i;
 
 function collect(dir, relative = '') {
   const entries = {};
   for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIRS.has(item.name) || item.name === '.DS_Store') continue;
+    if (SKIP_DIRS.has(item.name) || SKIP_FILES.has(item.name) || item.name === '.DS_Store') continue;
     const full = path.join(dir, item.name);
     const rel = relative ? `${relative}/${item.name}` : item.name;
     if (item.isDirectory()) {

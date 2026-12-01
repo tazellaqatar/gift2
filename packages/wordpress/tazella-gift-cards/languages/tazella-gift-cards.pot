@@ -1,0 +1,261 @@
+# Copyright (C) 2026 Tazella
+# This file is distributed under the GPL-2.0-or-later license.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tazella Gift Cards 0.2.4\n"
+"Report-Msgid-Bugs-To: https://giftcards-jade.vercel.app/en/plug-in-integrations\n"
+"POT-Creation-Date: 2026-12-01T00:00:00+00:00\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2026-12-01T00:00:00+00:00\n"
+"Last-Translator: Tazella <dev@tazella.com.qa>\n"
+"Language-Team: Tazella\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: scripts/make-pot.mjs\n"
+"X-Domain: tazella-gift-cards\n"
+
+#: src/Gateway.php:139
+msgid "Accept the card's available balance and leave the remainder due on the order"
+msgstr ""
+
+#: src/Gateway.php:188
+msgid "Add an API key and signing secret, or define TAZELLA_WC_API_KEY and TAZELLA_WC_SIGNING_SECRET in wp-config.php."
+msgstr ""
+
+#: src/Gateway.php:100
+msgid "API key"
+msgstr ""
+
+#: src/Gateway.php:156
+msgid "Attempt cooldown (minutes)"
+msgstr ""
+
+#: src/Gateway.php:147
+msgid "Card attempts per client"
+msgstr ""
+
+#: src/Gateway.php:230
+msgid "Connection check failed unexpectedly. See the WooCommerce logs."
+msgstr ""
+
+#: src/Gateway.php:217
+msgid "Connection check failed: %1$s (HTTP %2$s) at %3$s. Check the key, signing secret, platform code and environment."
+msgstr ""
+
+#: src/Gateway.php:202
+msgid "Connection verified: %1$s (%2$s, platform %3$s)."
+msgstr ""
+
+#: src/Gateway.php:123
+msgid "Currency"
+msgstr ""
+
+#: src/Gateway.php:161
+msgid "Debug log"
+msgstr ""
+
+#: src/Gateway.php:70
+msgid "Description"
+msgstr ""
+
+#: src/Gateway.php:61
+msgid "Enable Tazella gift cards"
+msgstr ""
+
+#: src/Gateway.php:59
+msgid "Enable/Disable"
+msgstr ""
+
+#: src/Gateway.php:564
+msgid "Enter a gift card code."
+msgstr ""
+
+#: src/Gateway.php:965
+msgid "Enter a refund amount greater than zero."
+msgstr ""
+
+#: src/Gateway.php:75
+msgid "Environment"
+msgstr ""
+
+#: src/Gateway.php:118
+msgid "External branch ID (optional)"
+msgstr ""
+
+#: src/Gateway.php:110
+msgid "External vendor ID (optional)"
+msgstr ""
+
+#: src/Gateway.php:803
+msgid "Gift card applied: %1$s. %2$s is still due; the store will contact you to collect it."
+msgstr ""
+
+#: src/Gateway.php:540
+msgid "Gift card code"
+msgstr ""
+
+#: src/Gateway.php:132
+msgid "Hold lifetime (seconds)"
+msgstr ""
+
+#: src/Gateway.php:97
+msgid "Leave as wordpress unless Tazella gave you a different code."
+msgstr ""
+
+#: src/Gateway.php:163
+msgid "Log error codes and request IDs (never secrets or card codes)."
+msgstr ""
+
+#: src/Gateway.php:1212
+msgid "Order cancelled after the Tazella gift card captured %1$s. That amount was returned to the card. Reversal: %2$s"
+msgstr ""
+
+#: src/Gateway.php:1294
+msgid "Paid with Tazella gift card: %s"
+msgstr ""
+
+#: src/Gateway.php:810
+msgid "Partially paid with a Tazella gift card; the remaining balance is still due."
+msgstr ""
+
+#: src/Gateway.php:72
+msgid "Pay with a Tazella gift card."
+msgstr ""
+
+#: src/Gateway.php:94
+msgid "Platform code"
+msgstr ""
+
+#: tazella-gift-cards.php:185
+msgid "Plugin activation failed"
+msgstr ""
+
+#: src/Gateway.php:79
+msgid "Production"
+msgstr ""
+
+#: src/Gateway.php:78
+msgid "Sandbox"
+msgstr ""
+
+#: src/Gateway.php:530
+msgid "Secured by Tazella"
+msgstr ""
+
+#: src/Gateway.php:102
+msgid "Server-side only. Never shown to customers."
+msgstr ""
+
+#: src/Gateway.php:107
+msgid "Server-side only. Used for HMAC request signatures."
+msgstr ""
+
+#: tazella-gift-cards.php:145
+msgid "Settings"
+msgstr ""
+
+#: src/Gateway.php:105
+msgid "Signing secret"
+msgstr ""
+
+#: src/Gateway.php:88
+msgid "Site URL"
+msgstr ""
+
+#: src/Gateway.php:137
+msgid "Split tender"
+msgstr ""
+
+#: src/Gateway.php:1302
+msgid "Still due, to be collected by the store: %s"
+msgstr ""
+
+#: src/Gateway.php:524
+msgid "Tazella"
+msgstr ""
+
+#: src/Gateway.php:35 src/Gateway.php:67
+msgid "Tazella gift card"
+msgstr ""
+
+#: src/Gateway.php:821
+msgid "Tazella gift card applied: %1$d minor units. Redemption: %2$s"
+msgstr ""
+
+#: src/Gateway.php:794
+msgid "Tazella gift card covered %1$s of %2$s. %3$s is still due; the order was left on hold. Redemption: %4$s"
+msgstr ""
+
+#: src/Gateway.php:851
+msgid "Tazella gift card payment failed unexpectedly."
+msgstr ""
+
+#: src/Gateway.php:843
+msgid "Tazella gift card payment failed: %1$s (request %2$s)"
+msgstr ""
+
+#: src/Gateway.php:1318
+msgid "Tazella gift card: %s"
+msgstr ""
+
+#: src/Gateway.php:25
+msgid "Tazella gift cards"
+msgstr ""
+
+#: tazella-gift-cards.php:184
+msgid "Tazella Gift Cards requires PHP 7.4 or newer."
+msgstr ""
+
+#: tazella-gift-cards.php:137
+msgid "Tazella Gift Cards requires WooCommerce to be active."
+msgstr ""
+
+#: src/Gateway.php:990
+msgid "Tazella gift-card reversal completed: %d minor units."
+msgstr ""
+
+#: src/Gateway.php:552
+msgid "The amount is confirmed by Tazella before payment."
+msgstr ""
+
+#: src/Gateway.php:959
+msgid "The refund is larger than the amount still refundable to this gift card."
+msgstr ""
+
+#: src/Gateway.php:225
+msgid "The response carried no Tazella request id, so it did not come from the gateway. Verify the URL above is reachable from this server, and check the response in the debug log."
+msgstr ""
+
+#: src/Gateway.php:179
+msgid "The store currency is %1$s but Tazella gift cards are configured for %2$s. The payment method stays hidden until these match, or until the currency field is cleared."
+msgstr ""
+
+#: src/Gateway.php:91
+msgid "The Tazella deployment that issued the credential."
+msgstr ""
+
+#: src/Gateway.php:1235
+msgid "The Tazella gift-card reversal for this cancelled order failed unexpectedly. Refund %s manually in Tazella."
+msgstr ""
+
+#: src/Gateway.php:1224
+msgid "The Tazella gift-card reversal for this cancelled order failed: %1$s. Refund %2$s manually (request %3$s)."
+msgstr ""
+
+#: src/Gateway.php:615
+msgid "This order cannot be paid with a gift card."
+msgstr ""
+
+#: src/Gateway.php:934
+msgid "This order has no recorded Tazella redemption to reverse."
+msgstr ""
+
+#: src/Gateway.php:953
+msgid "This Tazella gift-card payment has already been fully refunded."
+msgstr ""
+
+#: src/Gateway.php:65
+msgid "Title"
+msgstr ""

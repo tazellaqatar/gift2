@@ -29,7 +29,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tazella.com.qa').
 );
 
 /** Kept in step with packages/wordpress/tazella-gift-cards/tazella-gift-cards.php. */
-const PLUGIN_VERSION = '0.2.3';
+const PLUGIN_VERSION = '0.2.4';
 const PLUGIN_DOWNLOAD = '/downloads/tazella-gift-cards.zip';
 const API_BASE = 'https://tazella.com.qa/v1';
 

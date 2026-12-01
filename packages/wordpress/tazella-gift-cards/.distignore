@@ -1,0 +1,21 @@
+# Files excluded from the distributed plugin archive.
+# Used by `wp dist-archive` and mirrored by scripts/package-wordpress-plugin.mjs.
+.distignore
+.editorconfig
+.gitattributes
+.gitignore
+.github/
+.git/
+composer.json
+composer.lock
+package.json
+package-lock.json
+phpcs.xml
+phpcs.xml.dist
+phpunit.xml
+tests/
+vendor/
+node_modules/
+*.zip
+*.log
+.DS_Store

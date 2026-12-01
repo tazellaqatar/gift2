@@ -1,12 +1,18 @@
 # Tazella Gift Cards for WordPress / WooCommerce
 
-Early infrastructure (`0.2.2`). This package contains:
+Early infrastructure (`0.2.4`). This package contains:
 
 - `src/Tazella/Client.php` — a PHP SDK for the Tazella integration gateway. It
   owns the platform credential, signs every request and enforces idempotency.
 - `src/Gateway.php` — a `WC_Payment_Gateway` implementation (classic checkout).
 - `src/Blocks.php` + `assets/js/blocks.js` — WooCommerce Blocks checkout support.
 - `tazella-gift-cards.php` — the WordPress plugin bootstrap.
+
+Distribution metadata lives in `readme.txt` (WordPress.org listing format),
+`CHANGELOG.md`, `LICENSE.txt` (GPL-2.0-or-later), `.distignore` and
+`languages/tazella-gift-cards.pot`. Regenerate the template with
+`npm run pot:wordpress`; `uninstall.php` removes settings only when the store
+opts in with `TAZELLA_WC_REMOVE_DATA_ON_UNINSTALL`.
 
 Status: **runs end to end on a real WordPress 7.1.5 + WooCommerce 11.3.1 install,
 against a stand-in gateway** (see [Tests](#tests)). It has not been run against
