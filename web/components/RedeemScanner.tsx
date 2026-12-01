@@ -440,53 +440,60 @@ export function RedeemScanner({ locale = 'en' }: { locale?: 'en' | 'ar' }) {
             </div>
           </div>
 
-          <div className="form-grid" style={{ marginTop: 14 }}>
-            {voucher.fulfilmentType === 'monetary' ? (
-              <div className="field">
-                <label htmlFor="scan-amount">{copy.amount}</label>
-                <input
-                  id="scan-amount"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  placeholder="25.00"
-                />
-              </div>
-            ) : (
-              <div className="field">
-                <label htmlFor="scan-sessions">{copy.sessionCount}</label>
-                <input
-                  id="scan-sessions"
-                  inputMode="numeric"
-                  value={sessions}
-                  onChange={(event) => setSessions(event.target.value)}
-                />
-              </div>
-            )}
-            <div className="field">
-              <label htmlFor="scan-notes">{copy.notes}</label>
-              <input
-                id="scan-notes"
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Table 4"
-              />
-            </div>
-          </div>
-
-          <div className="btn-row" style={{ marginTop: 14 }}>
-            <button className="btn primary" type="button" onClick={record} disabled={busy}>
-              {busy ? (
-                <Loader2 size={15} />
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void record();
+            }}
+          >
+            <div className="form-grid" style={{ marginTop: 14 }}>
+              {voucher.fulfilmentType === 'monetary' ? (
+                <div className="field">
+                  <label htmlFor="scan-amount">{copy.amount}</label>
+                  <input
+                    id="scan-amount"
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                    placeholder="25.00"
+                  />
+                </div>
               ) : (
-                <CheckCircle2 size={15} />
-              )}{' '}
-              {copy.record}
-            </button>
-            <button className="btn sm ghost" type="button" onClick={reset}>
-              {copy.scanAnother}
-            </button>
-          </div>
+                <div className="field">
+                  <label htmlFor="scan-sessions">{copy.sessionCount}</label>
+                  <input
+                    id="scan-sessions"
+                    inputMode="numeric"
+                    value={sessions}
+                    onChange={(event) => setSessions(event.target.value)}
+                  />
+                </div>
+              )}
+              <div className="field">
+                <label htmlFor="scan-notes">{copy.notes}</label>
+                <input
+                  id="scan-notes"
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  placeholder="Table 4"
+                />
+              </div>
+            </div>
+
+            <div className="btn-row" style={{ marginTop: 14 }}>
+              <button className="btn primary" type="submit" disabled={busy}>
+                {busy ? (
+                  <Loader2 size={15} />
+                ) : (
+                  <CheckCircle2 size={15} />
+                )}{' '}
+                {copy.record}
+              </button>
+              <button className="btn sm ghost" type="button" onClick={reset}>
+                {copy.scanAnother}
+              </button>
+            </div>
+          </form>
         </div>
       ) : null}
     </div>
