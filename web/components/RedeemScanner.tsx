@@ -269,114 +269,118 @@ export function RedeemScanner({ locale = 'en' }: { locale?: 'en' | 'ar' }) {
 
   return (
     <div className="scan-wrap">
-      <div className="scan-stage">
-        <video ref={videoRef} className="scan-video" muted playsInline />
-        {camera !== 'scanning' ? (
-          <div className="scan-placeholder">
-            <span className="icon-tile lavender">
-              <Camera size={22} />
-            </span>
-            <p className="small muted" style={{ maxWidth: 320, textAlign: 'center' }}>
-              {copy.scanBody}
-            </p>
-            {camera === 'starting' ? (
-              <span className="small muted">
-                <Loader2 size={14} style={{ display: 'inline', verticalAlign: '-2px' }} />{' '}
-                {copy.scanning}
-              </span>
-            ) : null}
-            {camera === 'blocked' || camera === 'unsupported' ? (
-              <div className="callout error" style={{ textAlign: 'left' }}>
-                <strong>
-                  <TriangleAlert size={14} style={{ display: 'inline', verticalAlign: '-2px' }} />{' '}
-                  {copy.cameraDenied}
-                </strong>
-                <span className="small" style={{ display: 'block', marginTop: 4 }}>
-                  {copy.cameraHint}
+      {!payload ? (
+        <>
+          <div className="scan-stage">
+            <video ref={videoRef} className="scan-video" muted playsInline />
+            {camera !== 'scanning' ? (
+              <div className="scan-placeholder">
+                <span className="icon-tile lavender">
+                  <Camera size={22} />
                 </span>
+                <p className="small muted" style={{ maxWidth: 320, textAlign: 'center' }}>
+                  {copy.scanBody}
+                </p>
+                {camera === 'starting' ? (
+                  <span className="small muted">
+                    <Loader2 size={14} style={{ display: 'inline', verticalAlign: '-2px' }} />{' '}
+                    {copy.scanning}
+                  </span>
+                ) : null}
+                {camera === 'blocked' || camera === 'unsupported' ? (
+                  <div className="callout error" style={{ textAlign: 'left' }}>
+                    <strong>
+                      <TriangleAlert size={14} style={{ display: 'inline', verticalAlign: '-2px' }} />{' '}
+                      {copy.cameraDenied}
+                    </strong>
+                    <span className="small" style={{ display: 'block', marginTop: 4 }}>
+                      {copy.cameraHint}
+                    </span>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+            ) : (
+              <div className="scan-reticle" aria-hidden="true">
+                <span />
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="scan-reticle" aria-hidden="true">
-            <span />
+
+          <div className="scan-controls">
+            {camera === 'scanning' ? (
+              <>
+                <button
+                  className="btn sm"
+                  type="button"
+                  onClick={() => {
+                    try {
+                      controlsRef.current?.switchTorch?.(!torchOn);
+                      setTorchOn((value) => !value);
+                    } catch {
+                      /* no torch on this camera */
+                    }
+                  }}
+                >
+                  <Flashlight size={15} /> {copy.torch}
+                </button>
+                <button
+                  className="btn sm"
+                  type="button"
+                  onClick={() => {
+                    try {
+                      controlsRef.current?.switchCamera?.();
+                    } catch {
+                      /* only one camera */
+                    }
+                  }}
+                >
+                  <FlipHorizontal size={15} /> {copy.flip}
+                </button>
+                <button className="btn sm ghost" type="button" onClick={stopCamera}>
+                  <CameraOff size={15} /> {copy.stop}
+                </button>
+              </>
+            ) : (
+              <button className="btn primary" type="button" onClick={startCamera} disabled={camera === 'starting'}>
+                <Camera size={16} /> {copy.start}
+              </button>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className="scan-controls">
-        {camera === 'scanning' ? (
-          <>
-            <button
-              className="btn sm"
-              type="button"
-              onClick={() => {
-                try {
-                  controlsRef.current?.switchTorch?.(!torchOn);
-                  setTorchOn((value) => !value);
-                } catch {
-                  /* no torch on this camera */
-                }
-              }}
-            >
-              <Flashlight size={15} /> {copy.torch}
-            </button>
-            <button
-              className="btn sm"
-              type="button"
-              onClick={() => {
-                try {
-                  controlsRef.current?.switchCamera?.();
-                } catch {
-                  /* only one camera */
-                }
-              }}
-            >
-              <FlipHorizontal size={15} /> {copy.flip}
-            </button>
-            <button className="btn sm ghost" type="button" onClick={stopCamera}>
-              <CameraOff size={15} /> {copy.stop}
-            </button>
-          </>
-        ) : (
-          <button className="btn primary" type="button" onClick={startCamera} disabled={camera === 'starting'}>
-            <Camera size={16} /> {copy.start}
-          </button>
-        )}
-      </div>
+          {camera === 'scanning' ? (
+            <p className="small muted" style={{ textAlign: 'center' }}>
+              <ScanLine size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {copy.looking}{' '}
+              {copy.scanPrompt}
+            </p>
+          ) : null}
 
-      {camera === 'scanning' && !payload ? (
-        <p className="small muted" style={{ textAlign: 'center' }}>
-          <ScanLine size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {copy.looking}{' '}
-          {copy.scanPrompt}
-        </p>
+          <form
+            className="scan-paste"
+            data-pending="off"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (pasted.trim()) void handleScan(pasted.trim());
+            }}
+          >
+            <label htmlFor="scan-paste">{copy.pasteTitle}</label>
+            <div className="scan-paste-row">
+              <input
+                id="scan-paste"
+                ref={pasteRef}
+                value={pasted}
+                onChange={(event) => setPasted(event.target.value)}
+                placeholder={copy.pastePlaceholder}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <button className="btn sm" type="submit">
+                {copy.lookUp}
+              </button>
+            </div>
+            <span className="hint">{copy.pasteHint}</span>
+          </form>
+        </>
       ) : null}
-
-      <form
-        className="scan-paste"
-        data-pending="off"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (pasted.trim()) void handleScan(pasted.trim());
-        }}
-      >
-        <label htmlFor="scan-paste">{copy.pasteTitle}</label>
-        <div className="scan-paste-row">
-          <input
-            id="scan-paste"
-            ref={pasteRef}
-            value={pasted}
-            onChange={(event) => setPasted(event.target.value)}
-            placeholder={copy.pastePlaceholder}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <button className="btn sm" type="submit">
-            {copy.lookUp}
-          </button>
-        </div>
-        <span className="hint">{copy.pasteHint}</span>
-      </form>
 
       {looking ? (
         <p className="small muted" style={{ textAlign: 'center' }}>
