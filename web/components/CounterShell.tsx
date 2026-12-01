@@ -116,7 +116,7 @@ export function CounterShell({
   // balance can never be served stale.
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('/counter/sw.js').catch(() => {
+    navigator.serviceWorker.register('/counter/sw.js', { scope: '/counter/' }).catch(() => {
       // A failed registration only costs installability, never redemption.
     });
   }, []);
