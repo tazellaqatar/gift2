@@ -158,8 +158,7 @@ export default function ExploreHomeScreen() {
   );
   const recommended = useMemo(
     () =>
-      [...offers]
-        .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+      offers
         .filter((offer) => !trending.slice(0, 4).some((item) => item.id === offer.id))
         .slice(0, config.home.recommendedLimit),
     [offers, trending, config.home.recommendedLimit],
@@ -217,7 +216,7 @@ export default function ExploreHomeScreen() {
     if (offer.category === 'coffee' || offer.category === 'desserts') {
       return t('discovery.reasonTreat');
     }
-    if ((offer.rating ?? 0) >= 4.8) return t('discovery.reasonLoved');
+   
     if (offer.location) return t('discovery.reasonNearby', { area: offer.location });
     return t('discovery.reasonNew', { index: index + 1 });
   }

@@ -1,7 +1,7 @@
 // src/components/OfferCard.tsx
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ArrowLeft, ArrowRight, Star } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import {
   offerBusinessId,
@@ -77,20 +77,11 @@ export function OfferCard({ offer, index = 0, onPress, vendorLink = true }: Offe
                 {t('home.fromVendor', { vendor: businessName })}
               </Text>
             )}
-            <View style={styles.meta}>
-              {typeof offer.rating === 'number' ? (
-                <>
-                  <Star size={12} color={colors.gold} />
-                  <Text style={styles.metaText}>{offer.rating.toFixed(1)}</Text>
-                </>
-              ) : null}
-              {offer.location ? (
-                <>
-                  <Text style={styles.dot}>·</Text>
-                  <Text style={styles.metaText}>{offer.location}</Text>
-                </>
-              ) : null}
-            </View>
+            {offer.location ? (
+              <View style={styles.meta}>
+                <Text style={styles.metaText}>{offer.location}</Text>
+              </View>
+            ) : null}
           </View>
           <View style={styles.right}>
             <Text style={styles.from}>{t('common.from')}</Text>

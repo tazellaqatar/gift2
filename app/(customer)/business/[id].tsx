@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Linking, Platform, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { giftHref } from '@/src/lib/navigation';
-import { MapPin, Star } from 'lucide-react-native';
+import { MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/src/components/Badge';
@@ -163,25 +163,14 @@ export default function BusinessScreen() {
                   </Text>
                   {isPartner ? <Badge label={t('business.partner')} tone="primary" /> : null}
                 </View>
-                <View style={styles.metaRow}>
-                  {typeof business.rating === 'number' ? (
-                    <>
-                      <Star size={13} color={colors.gold} />
-                      <Text style={styles.meta}>
-                        {t('business.rating', { rating: business.rating.toFixed(1) })}
-                      </Text>
-                    </>
-                  ) : null}
-                  {location ? (
-                    <>
-                      <Text style={styles.dot}>·</Text>
-                      <MapPin size={12} color={colors.ink} />
-                      <Text style={styles.meta} numberOfLines={1}>
-                        {location}
-                      </Text>
-                    </>
-                  ) : null}
-                </View>
+                {location ? (
+                  <View style={styles.metaRow}>
+                    <MapPin size={12} color={colors.ink} />
+                    <Text style={styles.meta} numberOfLines={1}>
+                      {location}
+                    </Text>
+                  </View>
+                ) : null}
                 <Text style={styles.giftCount}>
                   {business.gift_count === 1
                     ? t('business.oneGift')

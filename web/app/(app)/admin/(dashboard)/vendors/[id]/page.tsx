@@ -13,8 +13,7 @@ import {
   Percent,
   Phone,
   ShoppingBag,
-  Star,
-  Ticket,
+   Ticket,
   Users,
 } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
@@ -338,12 +337,7 @@ export default async function AdminVendorDetailPage({
                   {[vendor.address, vendor.area, vendor.city].filter(Boolean).join(', ') || '—'}
                 </span>
               </div>
-              <div>
-                <span className="k">
-                  <Star size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {t.rating}
-                </span>
-                <span className="v">{typeof vendor.rating === 'number' ? Number(vendor.rating).toFixed(1) : '—'}</span>
-              </div>
+             
               <div>
                 <span className="k">{t.joined}</span>
                 <span className="v small">{formatDate(vendor.created_at, locale)}</span>

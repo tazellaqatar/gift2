@@ -83,11 +83,7 @@ export default async function BusinessDetailPage({ params }: PageProps) {
                 ) : (
                   <span className="tag mint">{t.verifiedBusiness}</span>
                 )}
-                {typeof business.rating === 'number' ? (
-                  <span className="tag gold">
-                    <Star size={12} fill="currentColor" /> {Number(business.rating).toFixed(1)}
-                  </span>
-                ) : null}
+               
               </div>
               <h1>{business.name}</h1>
               <p className="lede">{business.description ?? t.localFavourite}</p>

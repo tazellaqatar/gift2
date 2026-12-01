@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Check, Plus, Star, Trash2 } from 'lucide-react-native';
+import { Check, Plus, Trash2 } from 'lucide-react-native';
 
 import { Badge } from '@/src/components/Badge';
 import { Button } from '@/src/components/Button';
@@ -297,20 +297,11 @@ export default function PickGiftsScreen() {
                     <Text style={styles.offerVendor} numberOfLines={1}>
                       {offerBusinessName(offer, offer.title)}
                     </Text>
-                    <View style={styles.offerMeta}>
-                      {typeof offer.rating === 'number' ? (
-                        <>
-                          <Star size={11} color={colors.gold} />
-                          <Text style={styles.offerMetaText}>{offer.rating.toFixed(1)}</Text>
-                        </>
-                      ) : null}
-                      {offer.location ? (
-                        <>
-                          <Text style={styles.dot}>·</Text>
-                          <Text style={styles.offerMetaText}>{offer.location}</Text>
-                        </>
-                      ) : null}
-                    </View>
+                    {offer.location ? (
+                      <View style={styles.offerMeta}>
+                        <Text style={styles.offerMetaText}>{offer.location}</Text>
+                      </View>
+                    ) : null}
                   </View>
                   <Pressable
                     onPress={() => toggle(offer)}

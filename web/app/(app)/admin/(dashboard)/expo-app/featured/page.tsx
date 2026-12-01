@@ -64,7 +64,6 @@ export default async function AdminExpoFeaturedPage({
               <label htmlFor="sort">Automatic sort</label>
               <select id="sort" name="sort" defaultValue={config.featured.sort}>
                 <option value="gift_count">Number of gift cards</option>
-                <option value="rating">Rating</option>
               </select>
             </div>
             <div className="field">

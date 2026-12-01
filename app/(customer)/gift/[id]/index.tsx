@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { MapPin, Star, Ticket } from 'lucide-react-native';
+import { MapPin, Ticket } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/src/components/Badge';
@@ -148,20 +148,14 @@ export default function GiftDetailScreen() {
             </Pressable>
           </View>
         </View>
-        <View style={styles.metaRow}>
-          {typeof offer.rating === 'number' ? (
-            <View style={styles.metaPill}>
-              <Star size={13} color={colors.gold} />
-              <Text style={styles.metaText}>{offer.rating.toFixed(1)}</Text>
-            </View>
-          ) : null}
-          {offer.location ? (
+        {offer.location ? (
+          <View style={styles.metaRow}>
             <View style={styles.metaPill}>
               <MapPin size={13} color={colors.ink} />
               <Text style={styles.metaText}>{offer.location}</Text>
             </View>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
       </Card>
 
 

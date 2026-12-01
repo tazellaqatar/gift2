@@ -3,7 +3,7 @@
 import { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, MapPin, Search, Star } from 'lucide-react';
+import { ArrowRight, MapPin, Search } from 'lucide-react';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { initials } from '@/lib/format';
 import { searchBusinesses } from '@/lib/search';
@@ -100,11 +100,7 @@ function Directory({
                         {[business.area, business.city].filter(Boolean).join(' · ') || t.qatar}
                       </span>
                     </div>
-                    {typeof business.rating === 'number' ? (
-                      <span className="tag gold" style={{ marginLeft: 'auto' }}>
-                        <Star size={12} fill="currentColor" /> {Number(business.rating).toFixed(1)}
-                      </span>
-                    ) : null}
+                   
                   </div>
                   <p className="small">{business.description ?? t.localFavourite}</p>
                   <div className="vendor-foot">

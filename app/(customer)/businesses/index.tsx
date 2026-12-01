@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, ArrowRight, Star } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/src/components/Badge';
@@ -95,22 +95,13 @@ export default function BusinessesScreen() {
                         </Text>
                         {isPartner ? <Badge label={t('business.partner')} tone="primary" /> : null}
                       </View>
-                      <View style={styles.metaRow}>
-                        {typeof business.rating === 'number' ? (
-                          <>
-                            <Star size={12} color={colors.gold} />
-                            <Text style={styles.meta}>{business.rating.toFixed(1)}</Text>
-                          </>
-                        ) : null}
-                        {location ? (
-                          <>
-                            <Text style={styles.dot}>·</Text>
-                            <Text style={styles.meta} numberOfLines={1}>
-                              {location}
-                            </Text>
-                          </>
-                        ) : null}
-                      </View>
+                      {location ? (
+                        <View style={styles.metaRow}>
+                          <Text style={styles.meta} numberOfLines={1}>
+                            {location}
+                          </Text>
+                        </View>
+                      ) : null}
                       <Text style={styles.gifts}>
                         {business.gift_count === 1
                           ? t('business.oneGift')

@@ -6,7 +6,7 @@ import React from 'react';
 import { Image } from 'expo-image';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, Check, Plus, Star } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react-native';
 
 import {
   offerBusinessName,
@@ -146,22 +146,13 @@ export function FeaturedBusinessCard({
           <Text style={styles.businessName} numberOfLines={1}>
             {business.name}
           </Text>
-          <View style={styles.businessMeta}>
-            {typeof business.rating === 'number' ? (
-              <>
-                <Star size={12} color={colors.gold} />
-                <Text style={styles.businessMetaText}>{business.rating.toFixed(1)}</Text>
-              </>
-            ) : null}
-            {location ? (
-              <>
-                <Text style={styles.dot}>·</Text>
-                <Text style={styles.businessMetaText} numberOfLines={1}>
-                  {location}
-                </Text>
-              </>
-            ) : null}
-          </View>
+          {location ? (
+            <View style={styles.businessMeta}>
+              <Text style={styles.businessMetaText} numberOfLines={1}>
+                {location}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.businessFooter}>
             <Text style={styles.businessFrom}>
               {business.gift_count === 1
@@ -208,14 +199,7 @@ export function TrendingGiftCard({
       subtitle={offerBusinessName(offer, title)}
       width={206}
       artHeight={106}
-      artRight={
-        typeof offer.rating === 'number' ? (
-          <View style={styles.ratingPill}>
-            <Star size={11} color={colors.gold} />
-            <Text style={styles.ratingText}>{offer.rating.toFixed(1)}</Text>
-          </View>
-        ) : undefined
-      }
+      artRight={undefined}
       metaLeft={
         <View style={styles.trendingPrice}>
           <Text style={styles.trendingFrom}>{t('common.from')}</Text>
@@ -277,20 +261,11 @@ export function RecommendationRow({ offer, reason, onPress }: RecommendationRowP
             <Text style={styles.recommendTitle} numberOfLines={1}>
               {title}
             </Text>
-            <View style={styles.recommendMeta}>
-              {typeof offer.rating === 'number' ? (
-                <>
-                  <Star size={11} color={colors.gold} />
-                  <Text style={styles.recommendMetaText}>{offer.rating.toFixed(1)}</Text>
-                </>
-              ) : null}
-              {offer.location ? (
-                <>
-                  <Text style={styles.dot}>·</Text>
-                  <Text style={styles.recommendMetaText}>{offer.location}</Text>
-                </>
-              ) : null}
-            </View>
+            {offer.location ? (
+              <View style={styles.recommendMeta}>
+                <Text style={styles.recommendMetaText}>{offer.location}</Text>
+              </View>
+            ) : null}
           </View>
           <View style={styles.recommendRight}>
             <Text style={styles.recommendFrom}>{t('common.from')}</Text>
