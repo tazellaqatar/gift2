@@ -1122,7 +1122,9 @@
       "forRecipient": "To {{name}}",
     "fromCreator": "From {{name}}",
       "photoPermission": "Allow photo access to add a picture.",
+      "photoPermissionSettings": "Photo access is off. Enable it in Settings, then try again.",
       "voicePermission": "Allow microphone access to record a voice note.",
+      "voicePermissionSettings": "Microphone access is off. Enable it in Settings, then try again.",
       "photoFailed": "We could not add that file. Please try again.",
       "voiceFailed": "We could not record a voice note. Please try again."
     },

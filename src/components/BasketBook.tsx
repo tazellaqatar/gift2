@@ -13,6 +13,7 @@ import {
   BackHandler,
   Easing,
   Keyboard,
+  Linking,
   PanResponder,
   Platform,
   Pressable,
@@ -370,7 +371,12 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setError(t('basket.book.photoPermission'));
+        if (!permission.canAskAgain) {
+          setError(t('basket.book.photoPermissionSettings'));
+          void Linking.openSettings();
+        } else {
+          setError(t('basket.book.photoPermission'));
+        }
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -409,7 +415,12 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
       }
       const permission = await AudioModule.requestRecordingPermissionsAsync();
       if (!permission.granted) {
-        setError(t('basket.book.voicePermission'));
+        if (!permission.canAskAgain) {
+          setError(t('basket.book.voicePermissionSettings'));
+          void Linking.openSettings();
+        } else {
+          setError(t('basket.book.voicePermission'));
+        }
         return;
       }
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
