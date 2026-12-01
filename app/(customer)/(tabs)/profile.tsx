@@ -90,20 +90,8 @@ export default function ProfileScreen() {
           icon="store"
           tone="gold"
           title={t('profile.favourites')}
-          onPress={() => router.push('/(customer)/profile/favourites')}
-        />
-        <ListRow
-          icon="users"
-          tone="lavender"
-          title={t('profile.recipients')}
-          onPress={() => router.push('/(customer)/profile/recipients')}
-        />
-        <ListRow
-          icon="location"
-          tone="teal"
-          title={t('profile.addresses')}
           last
-          onPress={() => router.push('/(customer)/profile/addresses')}
+          onPress={() => router.push('/(customer)/profile/favourites')}
         />
       </Card>
 
