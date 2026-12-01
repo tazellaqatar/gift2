@@ -2,21 +2,72 @@
   "name": "@tazella/giftcard-sdk",
   "version": "0.1.0",
   "description": "Tazella gift-card redeem modal for React Native",
-  "main": "src/index.tsx",
-  "types": "src/index.tsx",
-  "license": "SEE LICENSE IN LICENSE",
+  "main": "lib/commonjs/index.js",
+  "module": "lib/module/index.js",
+  "types": "lib/typescript/src/index.d.ts",
+  "react-native": "src/index.tsx",
+  "source": "src/index.tsx",
+  "exports": {
+    ".": {
+      "types": "./lib/typescript/src/index.d.ts",
+      "import": "./lib/module/index.js",
+      "require": "./lib/commonjs/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "src",
+    "lib",
     "README.md",
     "LICENSE"
   ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "npm run clean && npm run build:cjs && npm run build:esm && npm run build:types",
+    "build:cjs": "tsc -p tsconfig.cjs.json",
+    "build:esm": "tsc -p tsconfig.esm.json",
+    "build:types": "tsc -p tsconfig.types.json",
+    "clean": "node -e \"require('fs').rmSync('lib', { recursive: true, force: true })\"",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Moe12w/giftcards.git",
+    "directory": "packages/mobile/react-native"
+  },
+  "homepage": "https://giftcards-jade.vercel.app/plug-in-integrations",
+  "bugs": {
+    "url": "https://github.com/Moe12w/giftcards/issues"
+  },
+  "keywords": [
+    "tazella",
+    "gift-card",
+    "giftcards",
+    "payments",
+    "react-native",
+    "webview",
+    "qatar"
+  ],
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=18"
+  },
   "peerDependencies": {
     "react": ">=18.0.0",
     "react-native": ">=0.73.0",
     "react-native-webview": ">=13.0.0"
   },
+  "peerDependenciesMeta": {
+    "react-native-webview": {
+      "optional": false
+    }
+  },
   "devDependencies": {
     "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "react-native": "^0.79.2",
+    "react-native-webview": "^13.12.5",
     "typescript": "^5.0.0"
   }
 }

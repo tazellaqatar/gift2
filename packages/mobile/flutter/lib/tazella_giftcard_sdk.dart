@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-const String _redeemUrl = 'https://giftcards-jade.vercel.app/redeem';
+const String defaultBaseUrl = 'https://giftcards-jade.vercel.app';
 const String _bridgeName = 'TazellaBridge';
 
 /// Result of one hosted Tazella gift-card session.
@@ -79,12 +79,26 @@ class RedeemResult {
   }
 }
 
+String _normalizeBaseUrl(String raw) {
+  final value = raw.trim();
+  final parsed = Uri.tryParse(value);
+  if (parsed == null || parsed.scheme != 'https' || parsed.host.isEmpty) {
+    throw ArgumentError(
+      'baseUrl must be an https origin, e.g. $defaultBaseUrl.',
+    );
+  }
+  return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
+}
+
 /// Entry point for the hosted Tazella gift-card redeem sheet.
 class TazellaGiftCard {
   TazellaGiftCard._();
 
   /// Opens the hosted redeem page in a bottom sheet and resolves on APPLIED,
   /// FAILED, CANCELLED, back-button dismissal or a main-frame load error.
+  ///
+  /// [baseUrl] is the Tazella deployment that serves `/redeem`. Override it for
+  /// a white-labelled or on-premise host; it must be an `https` origin.
   static Future<RedeemResult> openRedeemModal({
     required BuildContext context,
     required String apiKey,
@@ -93,7 +107,9 @@ class TazellaGiftCard {
     String currency = 'QAR',
     String locale = 'en',
     String? merchant,
+    String baseUrl = defaultBaseUrl,
   }) async {
+    final base = _normalizeBaseUrl(baseUrl);
     final key = apiKey.trim();
     if (!key.startsWith('pk_')) {
       throw ArgumentError(
@@ -113,7 +129,7 @@ class TazellaGiftCard {
     final normalizedLocale =
         locale.trim().toLowerCase() == 'ar' ? 'ar' : 'en';
     final cleanMerchant = merchant?.trim();
-    final uri = Uri.parse(_redeemUrl).replace(
+    final uri = Uri.parse('$base/redeem').replace(
       queryParameters: <String, String>{
         'key': key,
         'order_id': order,
