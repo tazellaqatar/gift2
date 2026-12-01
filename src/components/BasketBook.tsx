@@ -16,6 +16,7 @@ import {
   PanResponder,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -679,11 +680,15 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
 
               {basket.status !== 'completed' ? (
                 composerOpen ? (
-                  <View
+                  <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    scrollEnabled={false}
+                    showsVerticalScrollIndicator={false}
                     style={[
                       styles.composerCard,
                       { left: pagePadding, right: pagePadding, bottom: pagePadding },
                     ]}
+                    contentContainerStyle={styles.composerCardContent}
                   >
                     <View style={[styles.composerHead, rtl && styles.rowRtl]}>
                       <Text style={styles.composerTitle}>{t('basket.book.newNote')}</Text>
@@ -818,7 +823,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                         <Send size={17} color={PAPER.page} />
                       </Pressable>
                     </View>
-                  </View>
+                  </ScrollView>
                 ) : (
                   <Pressable
                     onPress={() => setComposerOpen(true)}
@@ -1427,13 +1432,15 @@ const styles = themedStyles(() => ({
     borderWidth: 1,
     borderColor: PAPER.rule,
     backgroundColor: '#FFFDF8',
-    padding: 10,
-    gap: 8,
     shadowColor: PAPER.shadow,
     shadowOpacity: 0.9,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
+  },
+  composerCardContent: {
+    padding: 10,
+    gap: 8,
   },
   composerHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   composerTitle: {
