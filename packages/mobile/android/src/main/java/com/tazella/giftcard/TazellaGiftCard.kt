@@ -61,17 +61,9 @@ data class RedeemResult(
             applied = bundle.getBoolean(KEY_APPLIED, false),
             reservationId = bundle.getString(KEY_RESERVATION_ID),
             code = bundle.getString(KEY_CODE),
-            appliedAmount = if (bundle.containsKey(KEY_APPLIED_AMOUNT)) {
-                bundle.getDouble(KEY_APPLIED_AMOUNT)
-            } else {
-                null
-            },
+            appliedAmount = (bundle.get(KEY_APPLIED_AMOUNT) as? Number)?.toDouble(),
             currency = bundle.getString(KEY_CURRENCY),
-            remainingToPay = if (bundle.containsKey(KEY_REMAINING_TO_PAY)) {
-                bundle.getDouble(KEY_REMAINING_TO_PAY)
-            } else {
-                null
-            },
+            remainingToPay = (bundle.get(KEY_REMAINING_TO_PAY) as? Number)?.toDouble(),
             expiresAt = bundle.getString(KEY_EXPIRES_AT),
             errorCode = bundle.getString(KEY_ERROR_CODE),
             errorMessage = bundle.getString(KEY_ERROR_MESSAGE),
