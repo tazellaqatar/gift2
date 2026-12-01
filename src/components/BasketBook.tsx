@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  Alert,
   Animated,
   BackHandler,
   Easing,
@@ -372,8 +373,14 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         if (!permission.canAskAgain) {
-          setError(t('basket.book.photoPermissionSettings'));
-          void Linking.openSettings();
+          Alert.alert(
+            t('basket.book.photoPermission'),
+            t('basket.book.photoPermissionSettings'),
+            [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('common.openSettings'), onPress: () => void Linking.openSettings() },
+            ],
+          );
         } else {
           setError(t('basket.book.photoPermission'));
         }
@@ -416,8 +423,14 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
       const permission = await AudioModule.requestRecordingPermissionsAsync();
       if (!permission.granted) {
         if (!permission.canAskAgain) {
-          setError(t('basket.book.voicePermissionSettings'));
-          void Linking.openSettings();
+          Alert.alert(
+            t('basket.book.voicePermission'),
+            t('basket.book.voicePermissionSettings'),
+            [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('common.openSettings'), onPress: () => void Linking.openSettings() },
+            ],
+          );
         } else {
           setError(t('basket.book.voicePermission'));
         }
