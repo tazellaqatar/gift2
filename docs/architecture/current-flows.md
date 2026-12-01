@@ -37,7 +37,7 @@ The return URL (`/api/merchant-payment/callback`) also re-queries the provider b
 - Document uploads: `0119` `merchant_application_documents` FileType mapping; bytes stay in the private `merchant-documents` bucket.
 - Status sync: `sync-myfatoorah-suppliers` and the `SUPPLIER_STATUS_CHANGED` webhook.
 
-Commission is **provider-managed only**. Never send `ProposedShare`/`ProposedDepositShare` and never deduct a platform commission in code.
+Commission is Tazella's own split on the **base item amount**: every `Suppliers[]` entry carries `InvoiceShare` (base + customer fee) and `ProposedDepositShare` (base − seller commission). Standard is 3.6% customer / 5.0% seller, bulk is 2.6% / 3.0%. `ProposedShare` is unused.
 
 ## Team access
 

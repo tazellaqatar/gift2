@@ -19,8 +19,8 @@ Plain-English meanings of the words used in this codebase.
 | **SupplierCode** | Permanent ID linking a Tazella business to MyFatoorah |
 | **Supplier allocation** | Splitting an invoice amount to one or more suppliers |
 | **InvoiceShare** | Amount assigned to a supplier inside a MyFatoorah invoice |
-| **ProposedShare / ProposedDepositShare** | Provider commission fields we deliberately do not use |
-| **Provider-managed commission** | MyFatoorah's own configuration decides fees; Tazella does not deduct another commission |
+| **ProposedDepositShare** | The seller's net share inside a MyFatoorah invoice: base amount − seller commission. When set, the provider ignores its own supplier commission; `ProposedShare` is unused |
+| **Tier commission** | Tazella's split on the base item amount: standard 3.6% customer / 5% seller, bulk 2.6% / 3% |
 | **KYC** | Identity/business verification MyFatoorah performs on a supplier |
 | **Payment eligibility** | Tazella's own switch that allows a business to receive live payments |
 | **Webhook** | Server-to-server notification from MyFatoorah |

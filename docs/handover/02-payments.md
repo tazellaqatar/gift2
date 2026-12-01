@@ -25,11 +25,25 @@ Do not write another `SendPayment` call in a page or action. The four entry poin
 2. For each item, finds the selling vendor or enterprise partner.
 3. Checks the business is approved/active, has a MyFatoorah SupplierCode, provider status `Active`, and `payment_eligibility = true`.
 4. Groups items by SupplierCode.
-5. Builds the v2 `Suppliers[]` array with **`InvoiceShare` only**.
+5. Builds the v2 `Suppliers[]` array with **`InvoiceShare` and `ProposedDepositShare`**, split on the base item amount by `_shared/pricing.ts`.
 6. Calls `POST /v2/SendPayment`.
 7. Stores the result with `myfatoorah_payment_recorded`.
 
-Commission is **provider-managed only**. Never send `ProposedShare` or `ProposedDepositShare`, and never deduct a platform commission in code. This avoids charging twice.
+## Commission split
+
+Fees are charged on the **base item amount**, never on the checkout total.
+
+| Tier | Customer fee | Seller commission | On a 100.00 base: invoice / seller / platform |
+|---|---|---|---|
+| Standard | 3.6% | 5.0% | 103.60 / 95.00 / 8.60 |
+| Bulk | 2.6% | 3.0% | 102.60 / 97.00 / 5.60 |
+
+- `InvoiceShare = base + customer fee` — what the customer is charged for that supplier's items.
+- `ProposedDepositShare = base − seller commission` — what the seller actually receives.
+- When `ProposedDepositShare` is set, MyFatoorah ignores any commission configured on the supplier, so the platform keeps exactly `InvoiceShare − ProposedDepositShare`.
+- Always `sum(Suppliers[].InvoiceShare) = orders.total_minor` and `ProposedDepositShare <= InvoiceShare`.
+
+The tier and both rates are persisted on the order (`pricing_tier`, `customer_fee_rate`, `vendor_fee_rate`, and `order_items.commission_minor` / `vendor_share_minor`). On confirmation the payment stores `gateway_fee_minor` and `platform_net_minor` (= `InvoiceShare − ProposedDepositShare − gateway fee`). A refund debits the seller the same net share, so a full refund returns the ledger to zero.
 
 ## The complete payment lifecycle
 

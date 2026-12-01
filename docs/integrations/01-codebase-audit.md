@@ -352,7 +352,7 @@ path.** It must never create an `orders` row or a MyFatoorah invoice.
   card.
 - `myfatoorah_payment_confirmed` marks the order paid and writes
   `financial_ledger`; `myfatoorah_fulfill_order` issues vouchers idempotently.
-- Commission is provider-managed only; no `ProposedShare`/`ProposedDepositShare`.
+- Every `Suppliers[]` entry carries `InvoiceShare` and `ProposedDepositShare`, split on the **base item amount** at the order's tier rates (standard 3.6% customer / 5% seller, bulk 2.6% / 3%). The split is persisted on `orders` and `order_items`, and the confirmed payment stores `gateway_fee_minor` / `platform_net_minor`.
 
 ### 6.3 Idempotency mechanisms that already exist
 
