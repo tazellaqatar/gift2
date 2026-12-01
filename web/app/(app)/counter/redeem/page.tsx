@@ -3,8 +3,7 @@ import { CheckCircle2, Info, ScanLine } from 'lucide-react';
 import { CounterShell } from '@/components/CounterShell';
 import { RedeemPanel } from '@/components/RedeemPanel';
 import { StatusTag } from '@/components/ui';
-import { requireVendor } from '@/lib/auth';
-import { hasCounterSession } from '@/lib/counter-session';
+import { hasCounterSession, requireCounterVendor } from '@/lib/counter-session';
 import { redeemVoucher } from '@/lib/actions/vendor';
 import { formatMoney } from '@/lib/money';
 import { createClient } from '@/lib/supabase/server';
@@ -39,7 +38,7 @@ export default async function CounterRedeemPage({
   const hasValid = await hasCounterSession();
   if (!hasValid) redirect('/counter');
 
-  const ctx = await requireVendor();
+  const ctx = await requireCounterVendor();
   const locale = await getLocale();
   const t = pick(vendorCopy, locale).redeem;
   const counter = pick(vendorCopy, locale).counter;
