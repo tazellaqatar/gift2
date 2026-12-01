@@ -369,7 +369,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
     return () => subscription.remove();
   }, [dismiss]);
 
-  async function pick(kind: 'photo' | 'gif' | 'video') {
+  async function pick(kind: 'photo') {
     setError(null);
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -389,18 +389,13 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: kind === 'video' ? ['videos'] : ['images'],
+        mediaTypes: ['images'],
         allowsEditing: false,
-        quality: kind === 'gif' ? 1 : 0.8,
-        videoMaxDuration: 60,
+        quality: 0.8,
       });
       const asset = result.canceled ? null : result.assets?.[0] ?? null;
       if (!asset) return;
-      setPending({
-        type: kind,
-        uri: asset.uri,
-        ...(kind === 'video' ? { durationMs: asset.duration ?? undefined } : {}),
-      });
+      setPending({ type: kind, uri: asset.uri });
     } catch (pickError) {
       console.error('[basket-book] media picker failed', pickError);
       setError(t('basket.book.photoFailed'));
@@ -811,14 +806,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                         >
                           <ImageIcon size={18} color={PAPER.ink} />
                         </Pressable>
-                        <Pressable
-                          onPress={() => void pick('video')}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('basket.book.addVideo')}
-                          style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
-                        >
-                          <Video size={18} color={PAPER.ink} />
-                        </Pressable>
+
                         <Pressable
                           onPress={() => void toggleRecording()}
                           accessibilityRole="button"
