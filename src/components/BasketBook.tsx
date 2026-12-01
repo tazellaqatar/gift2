@@ -62,6 +62,7 @@ import { useThemeRefresh } from '../lib/theme';
 import type { BasketMessage, GiftBasket } from '../lib/types';
 import { fonts, fontSizes, radii, spacing, themedStyles } from '../theme';
 import { GiftCoverArt } from './GiftCoverArt';
+import { GifSheet } from './GifSheet';
 import { GiftMediaView } from './GiftMediaView';
 import { VoiceWaveform } from './VoiceWaveform';
 
@@ -245,6 +246,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
   const [offsets, setOffsets] = useState<Record<string, { x: number; y: number }>>({});
   const [pageIndex, setPageIndex] = useState(0);
   const [recording, setRecording] = useState(false);
+  const [gifSheetOpen, setGifSheetOpen] = useState(false);
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
   const recorderState = useAudioRecorderState(recorder);
 
@@ -802,7 +804,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                           <Camera size={18} color={PAPER.ink} />
                         </Pressable>
                         <Pressable
-                          onPress={() => void pick('gif')}
+                          onPress={() => setGifSheetOpen(true)}
                           accessibilityRole="button"
                           accessibilityLabel={t('basket.book.addGif')}
                           style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
@@ -905,6 +907,14 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
           <View pointerEvents="none" style={[styles.tape, styles.bookTapeBottom]} />
         </Animated.View>
       </Animated.View>
+      <GifSheet
+        visible={gifSheetOpen}
+        onClose={() => setGifSheetOpen(false)}
+        onPick={(uri) => {
+          setPending({ type: 'gif', uri });
+          setGifSheetOpen(false);
+        }}
+      />
     </View>
   );
 }
