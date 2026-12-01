@@ -98,8 +98,8 @@ Deno.serve(async (req) => {
       if (min > 0 && amount < min) return json({ error: 'invalid_amount' }, 400);
       if (max > 0 && amount > max) return json({ error: 'invalid_amount' }, 400);
       // A contribution is priced exactly like a single-card purchase: the
-      // customer pays face value plus the 3.6% service fee, and the provider's
-      // 8.6% commission comes out of the fee-inclusive supplier share.
+      // customer pays face value plus the 3.6% service fee, and the platform's
+      // 5% vendor commission is calculated on the same face value.
       const price = priceOrderItem(amount, rates);
       prepared.push({ product, price });
       subtotalMinor += price.unitPriceMinor;
@@ -144,6 +144,9 @@ Deno.serve(async (req) => {
         subtotal_minor: subtotalMinor,
         fee_minor: feeMinor,
         total_minor: totalMinor,
+        pricing_tier: rates.tier,
+        customer_fee_rate: rates.customerFeeRate,
+        vendor_fee_rate: rates.vendorFeeRate,
         status: 'pending',
         payment_status: 'unpaid',
         payment_provider: 'myfatoorah',

@@ -5,7 +5,7 @@
 // Security / correctness:
 //  - The price is taken from our database, never trusted from the client.
 //  - SupplierCode and amount allocation are resolved server-side.
-//  - Provider-managed commission: no ProposedShare / ProposedDepositShare.
+//  - Tier split: InvoiceShare + ProposedDepositShare from _shared/pricing.ts.
 //  - A client idempotency key prevents duplicate orders/invoices.
 //
 // Env: MYFATOORAH_API_KEY, MYFATOORAH_BASE_URL, APP_PUBLIC_URL,
@@ -272,6 +272,9 @@ Deno.serve(async (req) => {
         subtotal_minor: price.unitPriceMinor,
         fee_minor: price.serviceFeeMinor,
         total_minor: price.totalMinor,
+        pricing_tier: rates.tier,
+        customer_fee_rate: rates.customerFeeRate,
+        vendor_fee_rate: rates.vendorFeeRate,
         status: 'pending',
         payment_status: 'unpaid',
         payment_provider: 'myfatoorah',

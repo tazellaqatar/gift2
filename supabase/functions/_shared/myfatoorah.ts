@@ -8,9 +8,9 @@
 //   MYFATOORAH_API_KEY, MYFATOORAH_BASE_URL,
 //   MYFATOORAH_WEBHOOK_SECRET, APP_PUBLIC_URL
 //
-// Financial model: provider-managed commission. We never send ProposedShare
-// or ProposedDepositShare; MyFatoorah's supplier configuration owns commission
-// and deposits.
+// Financial model: explicit split. Every invoice line carries InvoiceShare and
+// ProposedDepositShare (see _shared/invoices.ts), so the seller's deposit is
+// fixed by our tier rates rather than by a portal-wide supplier commission.
 
 import { adminClient } from './clients.ts';
 

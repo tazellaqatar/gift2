@@ -69,7 +69,7 @@ export default async function AdminSettingsPage({
 
   const settings = data ?? [];
   const pricingCommission = Number(
-    settings.find((s) => s.key === 'pricing.platform_commission_percent')?.value ?? 8.6,
+    settings.find((s) => s.key === 'pricing.vendor_commission_percent')?.value ?? 5,
   );
   const pricingFee = Number(
     settings.find((s) => s.key === 'pricing.service_fee_percent')?.value ?? 3.6,
@@ -244,19 +244,20 @@ export default async function AdminSettingsPage({
         </div>
         <div className="panel-body">
           <p className="small muted" style={{ marginBottom: 14 }}>
-            Platform-wide rates used by app checkout, basket payments, and MCP gift card orders. Changing these applies to new orders only.
+            Platform-wide rates used by app checkout, basket payments, and MCP gift card orders, both charged on the
+            card value (not the checkout total). Changing these applies to new orders only.
           </p>
           <form action={adminSavePricingSettings} className="inline-form">
             <div className="field">
-              <label htmlFor="platform_commission_percent">Platform commission (%)</label>
+              <label htmlFor="vendor_commission_percent">Seller commission (% of card value)</label>
               <input
-                id="platform_commission_percent"
-                name="platform_commission_percent"
+                id="vendor_commission_percent"
+                name="vendor_commission_percent"
                 type="number"
                 min="0"
                 max="100"
                 step="0.01"
-                defaultValue={Number.isFinite(pricingCommission) ? pricingCommission : 8.6}
+                defaultValue={Number.isFinite(pricingCommission) ? pricingCommission : 5}
                 required
               />
             </div>

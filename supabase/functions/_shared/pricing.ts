@@ -1,40 +1,51 @@
 // supabase/functions/_shared/pricing.ts
 // Order-line pricing shared by every MyFatoorah payment entry point.
 //
-// The customer pays a service fee on top of the gift-card amount. The fee is
-// part of the order line's total, so it is part of the invoice total and of
-// the supplier share the provider allocates: there is no separate line item for
-// MyFatoorah to reconcile.
+// Every platform fee is calculated on the BASE item amount (the gift card's
+// face value), never on the fee-inclusive checkout total:
 //
-// MyFatoorah deducts the platform commission from that supplier share
-// (CommissionPercentage is a percentage of the supplier's InvoiceShare), so the
-// commission recorded here is the percentage of the fee-inclusive share, not of
-// face value. Keeping it on the share is also what makes the split reconcile:
-// vendor_share_minor + commission_minor = the amount the customer paid.
-// Keep the percentages in step with the commission configured on the account's
-// suppliers.
+//   Standard order: customer 3.6% + vendor commission 5.0% of base
+//   Bulk order:     customer 2.6% + vendor commission 3.0% of base
+//
+// The customer pays base + customer fee. MyFatoorah is told to deposit
+// base - vendor commission to the seller (ProposedDepositShare), so the
+// platform keeps the customer fee plus the vendor commission.
+//
+//   vendor_share_minor + commission_minor = base (face value)
+//   vendor_share_minor + commission_minor + service_fee_minor = total
+//
+// Keep the percentages in step with web/lib/pricing.ts and with
+// bulk_checkout_create in supabase/migrations.
 
-/** Gift-card checkout rates (mobile app, single-card invoice). */
+export type OrderTier = 'standard' | 'bulk';
+
+/** Standard (single gift-card / basket) checkout rates, percentage of base. */
 export const SERVICE_FEE_PERCENT = 3.6;
-export const PLATFORM_COMMISSION_PERCENT = 8.6;
+export const VENDOR_COMMISSION_PERCENT = 5;
 
-/** Bulk-order rates (business/enterprise portal). Lower fee, lower commission. */
-export const BULK_SERVICE_FEE_PERCENT = 2.5;
-export const BULK_PLATFORM_COMMISSION_PERCENT = 3;
+/** Bulk-order rates (business/enterprise portal), percentage of base. */
+export const BULK_SERVICE_FEE_PERCENT = 2.6;
+export const BULK_VENDOR_COMMISSION_PERCENT = 3;
 
 export interface PricingRates {
-  serviceFeePercent: number;
-  commissionPercent: number;
+  /** Which fee schedule the order was charged under. */
+  tier: OrderTier;
+  /** Customer service fee, percentage of the base amount. */
+  customerFeeRate: number;
+  /** Vendor commission retained by the platform, percentage of base. */
+  vendorFeeRate: number;
 }
 
-export const GIFT_CARD_PRICING: PricingRates = {
-  serviceFeePercent: SERVICE_FEE_PERCENT,
-  commissionPercent: PLATFORM_COMMISSION_PERCENT,
+export const STANDARD_PRICING: PricingRates = {
+  tier: 'standard',
+  customerFeeRate: SERVICE_FEE_PERCENT,
+  vendorFeeRate: VENDOR_COMMISSION_PERCENT,
 };
 
 export const BULK_PRICING: PricingRates = {
-  serviceFeePercent: BULK_SERVICE_FEE_PERCENT,
-  commissionPercent: BULK_PLATFORM_COMMISSION_PERCENT,
+  tier: 'bulk',
+  customerFeeRate: BULK_SERVICE_FEE_PERCENT,
+  vendorFeeRate: BULK_VENDOR_COMMISSION_PERCENT,
 };
 
 /** Service fee in fils, rounded to the nearest fil. */
@@ -54,37 +65,56 @@ export interface OrderItemPrice {
   vendorShareMinor: number;
 }
 
-/** Price one order line from its face value and the rates for its checkout. */
+/**
+ * Price one order line from its base (face) value and the tier rates.
+ * Commission and seller share are both derived from the base amount, so a
+ * 100.00 standard line pays the seller 95.00 and keeps 8.60 in total (5.00
+ * vendor commission + 3.60 customer fee).
+ */
 export function priceOrderItem(
   unitPriceMinor: number,
-  rates: PricingRates = GIFT_CARD_PRICING,
+  rates: PricingRates = STANDARD_PRICING,
 ): OrderItemPrice {
-  const fee = serviceFeeMinor(unitPriceMinor, rates.serviceFeePercent);
+  const fee = serviceFeeMinor(unitPriceMinor, rates.customerFeeRate);
   const totalMinor = unitPriceMinor + fee;
-  const commissionMinor = Math.round((totalMinor * rates.commissionPercent) / 100);
+  const commissionMinor = Math.round((unitPriceMinor * rates.vendorFeeRate) / 100);
   return {
     unitPriceMinor,
     serviceFeeMinor: fee,
     totalMinor,
     commissionMinor,
-    vendorShareMinor: totalMinor - commissionMinor,
+    // Subtract rather than round independently so share + commission = base
+    // exactly, and the seller's deposit can never exceed what was charged.
+    vendorShareMinor: unitPriceMinor - commissionMinor,
   };
 }
 
-/** Read platform pricing rates from system_settings, falling back to defaults. */
+/** The seller's net share of a base amount: base * (1 - vendor_fee_rate). */
+export function proposedDepositMinor(
+  baseMinor: number,
+  rates: PricingRates = STANDARD_PRICING,
+): number {
+  if (!Number.isFinite(baseMinor) || baseMinor <= 0) return 0;
+  return baseMinor - Math.round((baseMinor * rates.vendorFeeRate) / 100);
+}
+
+/**
+ * Read the admin-tunable standard rates. Bulk orders keep their fixed 2.6% /
+ * 3% (bulk_checkout_create snapshots them on the order). The legacy
+ * `pricing.platform_commission_percent` is deliberately not read: it was a
+ * percentage of the fee-inclusive total, which is a different number.
+ */
 export async function getPlatformPricingRates(admin: any): Promise<PricingRates> {
-  const { data } = await admin
-    .from('system_settings')
-    .select('key, value')
-    .in('key', ['pricing.platform_commission_percent', 'pricing.service_fee_percent']);
-  const map = new Map((data ?? []).map((r: any) => [r.key, r.value]));
-  const commission = Number(map.get('pricing.platform_commission_percent'));
-  const fee = Number(map.get('pricing.service_fee_percent'));
+  const keys = ['pricing.service_fee_percent', 'pricing.vendor_commission_percent'];
+  const { data } = await admin.from('system_settings').select('key, value').in('key', keys);
+  const map = new Map<string, unknown>((data ?? []).map((r: any) => [r.key, r.value]));
+  const read = (key: string, fallback: number) => {
+    const parsed = Number(map.get(key));
+    return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : fallback;
+  };
   return {
-    serviceFeePercent: Number.isFinite(fee) && fee >= 0 && fee <= 100 ? fee : SERVICE_FEE_PERCENT,
-    commissionPercent:
-      Number.isFinite(commission) && commission >= 0 && commission <= 100
-        ? commission
-        : PLATFORM_COMMISSION_PERCENT,
+    tier: 'standard',
+    customerFeeRate: read(keys[0], STANDARD_PRICING.customerFeeRate),
+    vendorFeeRate: read(keys[1], STANDARD_PRICING.vendorFeeRate),
   };
 }
