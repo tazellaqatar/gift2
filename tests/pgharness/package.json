@@ -1,0 +1,16 @@
+{
+  "name": "pgharness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Embedded-Postgres harness that applies every Supabase migration and runs the standard + bulk payment/refund reconciliation checks.",
+  "scripts": {
+    "migrate": "node run.mjs ../../supabase/migrations",
+    "scenario": "node scenario.mjs",
+    "bulk": "node bulk.mjs"
+  },
+  "dependencies": {
+    "embedded-postgres": "^19.0.0-beta.20",
+    "pg": "^8.23.1"
+  }
+}

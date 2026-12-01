@@ -45,6 +45,15 @@ Fees are charged on the **base item amount**, never on the checkout total.
 
 The tier and both rates are persisted on the order (`pricing_tier`, `customer_fee_rate`, `vendor_fee_rate`, and `order_items.commission_minor` / `vendor_share_minor`). On confirmation the payment stores `gateway_fee_minor` and `platform_net_minor` (= `InvoiceShare − ProposedDepositShare − gateway fee`). A refund debits the seller the same net share, so a full refund returns the ledger to zero.
 
+## Reconciliation harness
+
+A self-contained Postgres harness lives in `tests/pgharness/` (see its
+`README.md` for the run order). It applies every migration with the Supabase
+stand-ins, then runs `scenario.mjs` (standard tier) and `bulk.mjs` (bulk tier)
+end-to-end — checkout, record, confirm with a gateway fee, full refund — and
+asserts that the seller ledger nets to zero and the admin totals reconcile.
+Both scripts exit non-zero on the first failed assertion.
+
 ## The complete payment lifecycle
 
 ```text
