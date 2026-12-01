@@ -14,7 +14,7 @@ import { Screen } from '@/src/components/Screen';
 import { offerBusinessLogo, offerIcon, offerTitle, offerTone } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { getOffer } from '@/src/lib/data';
-import { getSupabase, hasSupabaseConfig } from '@/src/lib/supabase';
+import { getSupabase } from '@/src/lib/supabase';
 import { env } from '@/src/lib/env';
 import { useGiftDraft } from '@/src/lib/gift-draft';
 import { uploadCardBackMedia, uploadGiftMedia } from '@/src/lib/gift-media';

@@ -14,7 +14,7 @@ import { Money } from '@/src/components/Money';
 import { PaymentMethods } from '@/src/components/PaymentMethods';
 import { Screen } from '@/src/components/Screen';
 import { useBaskets } from '@/src/lib/baskets';
-import { env, hasSupabaseConfig } from '@/src/lib/env';
+import { env } from '@/src/lib/env';
 import { getSupabase } from '@/src/lib/supabase';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { offerBusinessName, offerImage, offerTitle, offerTone } from '@/src/lib/catalog';
@@ -59,7 +59,7 @@ export default function ContributeScreen() {
     cover?: string;
     items?: string;
   }>();
-  const { ready, getBasket, createBasket, addItem } = useBaskets();
+  const { ready, getBasket, createBasket } = useBaskets();
 
   const pending = useMemo(() => parsePending(params.items), [params.items]);
   const [offers, setOffers] = useState<Offer[]>([]);
