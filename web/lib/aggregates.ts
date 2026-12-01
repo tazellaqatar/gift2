@@ -61,6 +61,18 @@ export interface AdminProductTotals {
   enterpriseCode: number;
 }
 
+export interface AdminPaymentTotals {
+  payments: number;
+  refundedPayments: number;
+  invoiceMinor: number;
+  depositMinor: number;
+  gatewayFeeMinor: number;
+  platformNetMinor: number;
+  customerFeeMinor: number;
+  vendorCommissionMinor: number;
+  refundsMinor: number;
+}
+
 export interface AdminCustomerTotals {
   accounts: number;
   suspended: number;
@@ -188,6 +200,30 @@ export async function adminProductTotals(
     published: num(row.published),
     experience: num(row.experience),
     enterpriseCode: num(row.enterprise_code),
+  };
+}
+
+/** Collected money, seller deposits, gateway fees and platform net revenue. */
+export async function adminPaymentTotals(
+  supabase: SupabaseClient,
+  since?: string,
+): Promise<AdminPaymentTotals> {
+  const { data, error } = await supabase.rpc(
+    'admin_payment_totals',
+    since ? { p_since: since } : {},
+  );
+  if (error) throw new Error(`admin_payment_totals failed: ${error.message}`);
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    payments: num(row.payments),
+    refundedPayments: num(row.refunded_payments),
+    invoiceMinor: num(row.invoice_minor),
+    depositMinor: num(row.deposit_minor),
+    gatewayFeeMinor: num(row.gateway_fee_minor),
+    platformNetMinor: num(row.platform_net_minor),
+    customerFeeMinor: num(row.customer_fee_minor),
+    vendorCommissionMinor: num(row.vendor_commission_minor),
+    refundsMinor: num(row.refunds_minor),
   };
 }
 

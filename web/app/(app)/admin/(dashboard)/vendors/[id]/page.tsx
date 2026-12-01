@@ -151,7 +151,12 @@ export default async function AdminVendorDetailPage({
     const order = Array.isArray(item.orders) ? item.orders[0] : item.orders;
     return order?.status === 'paid';
   });
-  const gross = paidItems.reduce((sum, item) => sum + Number(item.total_minor ?? 0), 0);
+  // Base item value = seller net share + platform commission. Summing the
+  // invoice total would include the customer's service fee in "gross".
+  const gross = paidItems.reduce(
+    (sum, item) => sum + Number(item.vendor_share_minor ?? 0) + Number(item.commission_minor ?? 0),
+    0,
+  );
   const share = paidItems.reduce((sum, item) => sum + Number(item.vendor_share_minor ?? 0), 0);
   const activeVouchers = vouchers.filter((voucher) => ACTIVE_VOUCHER.includes(voucher.status));
   const outstanding = activeVouchers

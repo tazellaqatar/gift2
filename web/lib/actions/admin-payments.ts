@@ -11,6 +11,7 @@ import {
   getPaymentMyFatoorahConfig,
   minorToMajor,
 } from '@/lib/myfatoorah';
+import { supplierRefundParts } from '@/lib/pricing';
 
 /** Admin-entered config is used by both web routes and Edge Functions. */
 export async function adminSavePaymentProviderSettings(formData: FormData) {
@@ -159,48 +160,72 @@ export async function adminProcessMyFatoorahRefund(formData: FormData) {
 
   const { data: payment } = await ctx.supabase
     .from('myfatoorah_payments')
-    .select('id, invoice_id, supplier_code')
+    .select('id, invoice_id, supplier_code, amount_minor')
     .eq('order_id', orderId)
     .maybeSingle();
   if (!payment) back(path, 'Payment not found for that order.');
 
   // A multi-vendor order was charged to several suppliers. The provider must
   // deduct the refund from each of them in proportion to what it was paid,
-  // not from whichever supplier happens to be first on the payment row.
+  // not from whichever supplier happens to be first on the payment row. The
+  // recorded shares also carry the split the order was charged under, so no
+  // refund-time pricing is needed.
   const { data: allocations } = await ctx.supabase
     .from('myfatoorah_payment_allocations')
-    .select('supplier_code, invoice_share_minor')
+    .select('supplier_code, invoice_share_minor, proposed_deposit_share_minor, deposit_share_minor')
     .eq('payment_id', payment.id)
     .order('invoice_share_minor', { ascending: false });
 
   const shares = (allocations ?? [])
     .map((row) => ({
       supplierCode: String(row.supplier_code ?? ''),
-      shareMinor: Number(row.invoice_share_minor ?? 0),
+      invoiceMinor: Number(row.invoice_share_minor ?? 0),
+      // What the provider actually deposited, or what we proposed for it.
+      netMinor: Number(row.deposit_share_minor ?? row.proposed_deposit_share_minor ?? 0),
     }))
-    .filter((row) => row.supplierCode && row.shareMinor > 0);
-  const allocatedMinor = shares.reduce((sum, row) => sum + row.shareMinor, 0);
+    .filter((row) => row.supplierCode && row.invoiceMinor > 0);
+  const allocatedMinor = shares.reduce((sum, row) => sum + row.invoiceMinor, 0);
 
   let refundRemaining = amountMinor;
-  const suppliers = shares.length > 0 && allocatedMinor > 0
-    ? shares
-        .map((row, index) => {
-          const share = index === shares.length - 1
-            ? refundRemaining
-            : Math.min(
-                refundRemaining,
-                Math.floor((amountMinor * row.shareMinor) / allocatedMinor),
-              );
-          refundRemaining -= share;
-          return {
-            SupplierCode: Number(row.supplierCode),
-            SupplierDeductedAmount: minorToMajor(share),
-          };
-        })
-        .filter((row) => Number(row.SupplierDeductedAmount) > 0)
+  const parts = shares.length > 0 && allocatedMinor > 0
+    ? shares.map((row, index) => {
+        const refundMinor = index === shares.length - 1
+          ? refundRemaining
+          : Math.min(
+              refundRemaining,
+              Math.floor((amountMinor * row.invoiceMinor) / allocatedMinor),
+            );
+        refundRemaining -= refundMinor;
+        return {
+          supplierCode: row.supplierCode,
+          ...supplierRefundParts({
+            refundMinor,
+            invoiceShareMinor: row.invoiceMinor,
+            netShareMinor: row.netMinor,
+          }),
+        };
+      })
     : payment.supplier_code
-      ? [{ SupplierCode: Number(payment.supplier_code), SupplierDeductedAmount: minorToMajor(amountMinor) }]
+      ? [{
+          supplierCode: String(payment.supplier_code),
+          supplierDeductedMinor: amountMinor,
+          vendorDeductMinor: 0,
+        }]
       : [];
+
+  const suppliers = parts
+    .filter((row) => row.supplierDeductedMinor > 0)
+    .map((row) => ({
+      SupplierCode: Number(row.supplierCode),
+      SupplierDeductedAmount: minorToMajor(row.supplierDeductedMinor),
+    }));
+  // VendorDeductAmount is a single request-level field: the platform's share of
+  // the refund comes out of our own balance, not from any one supplier.
+  const vendorDeductMinor = parts.reduce((sum, row) => sum + row.vendorDeductMinor, 0);
+
+  if (suppliers.length === 0 && vendorDeductMinor === 0) {
+    back(path, 'No supplier allocation to refund against.');
+  }
 
   const externalIdentifier = `tazella-refund-${orderId}-${Date.now()}`;
   try {
@@ -212,6 +237,7 @@ export async function adminProcessMyFatoorahRefund(formData: FormData) {
         Key: payment.invoice_id,
         Comment: 'Gift card order refund initiated by Tazella administrator.',
         ExternalIdentifier: externalIdentifier,
+        VendorDeductAmount: minorToMajor(vendorDeductMinor),
         Suppliers: suppliers,
       }),
       cache: 'no-store',

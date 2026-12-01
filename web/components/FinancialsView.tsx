@@ -73,8 +73,13 @@ export async function FinancialsView({
     return order?.status === 'paid' || order?.payment_status === 'paid';
   });
   const gross = paidItems.reduce((sum: number, item: any) => sum + (Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0)), 0);
+  const customerFees = paidItems.reduce((sum: number, item: any) => sum + Number(item.service_fee_minor ?? 0), 0);
   const commission = paidItems.reduce((sum: number, item: any) => sum + Number(item.commission_minor ?? 0), 0);
   const share = paidItems.reduce((sum: number, item: any) => sum + Number(item.vendor_share_minor ?? 0), 0);
+  // Refunds reduce the balance and are shown separately from sales.
+  const refunds = ledger
+    .filter((entry: any) => Number(entry.amount_minor ?? 0) < 0)
+    .reduce((sum: number, entry: any) => sum + Math.abs(Number(entry.amount_minor ?? 0)), 0);
   const settled = settlements
     .filter((settlement: any) => settlement.status === 'completed')
     .reduce((sum: number, settlement: any) => sum + Number(settlement.amount_minor ?? 0), 0);
@@ -102,8 +107,11 @@ export async function FinancialsView({
       <Notice />
 
       <div className="kpi-grid">
-        <div className="kpi"><span className="kpi-label">Gross sales</span><strong>{formatMoney(gross)}</strong></div>
+        <div className="kpi"><span className="kpi-label">Gross item value</span><strong>{formatMoney(gross)}</strong></div>
+        <div className="kpi"><span className="kpi-label">Customer service fees</span><strong>{formatMoney(customerFees)}</strong></div>
+        <div className="kpi"><span className="kpi-label">Platform commission</span><strong>{formatMoney(commission)}</strong></div>
         <div className="kpi"><span className="kpi-label">Net earnings</span><strong>{formatMoney(share)}</strong></div>
+        <div className="kpi"><span className="kpi-label">Refunds</span><strong>{formatMoney(refunds)}</strong></div>
         <div className="kpi"><span className="kpi-label">Available balance</span><strong>{formatMoney(Number(balance?.balance_minor ?? 0))}</strong></div>
         <div className="kpi"><span className="kpi-label">Pending settlements</span><strong>{formatMoney(pending)}</strong></div>
         <div className="kpi"><span className="kpi-label">Settled volume</span><strong>{formatMoney(settled)}</strong></div>
@@ -131,7 +139,7 @@ export async function FinancialsView({
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Order</th><th>Date</th><th>Gross</th><th>Your share</th><th>Status</th>
+                    <th>Order</th><th>Date</th><th>Base</th><th>Customer fee</th><th>Commission</th><th>Your share</th><th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -142,7 +150,9 @@ export async function FinancialsView({
                         <td>{order?.order_ref ?? item.id}</td>
                         <td>{formatDate(item.created_at, locale)}</td>
                         <td>{formatMoney(Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0))}</td>
-                        <td>{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
+                        <td>{formatMoney(Number(item.service_fee_minor ?? 0))}</td>
+                        <td>{formatMoney(Number(item.commission_minor ?? 0))}</td>
+                        <td className="strong">{formatMoney(Number(item.vendor_share_minor ?? 0))}</td>
                         <td>{String(order?.payment_status ?? order?.status ?? 'pending')}</td>
                       </tr>
                     );

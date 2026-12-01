@@ -3,6 +3,8 @@ import { CheckCircle2, Circle, ExternalLink, RefreshCw } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { Notice, PageHead } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
+import { formatMoney } from '@/lib/money';
+import { adminPaymentTotals } from '@/lib/aggregates';
 import { GIFT_PAYMENTS_SETTINGS_KEY, getPaymentMyFatoorahConfig } from '@/lib/myfatoorah';
 import {
   adminProcessMyFatoorahRefund,
@@ -37,10 +39,10 @@ export default async function AdminPaymentManagementPage({
     .eq('key', GIFT_PAYMENTS_SETTINGS_KEY)
     .maybeSingle();
 
-  const [paymentsResult, refundsResult] = await Promise.all([
+  const [paymentsResult, refundsResult, paymentTotals] = await Promise.all([
     admin
       .from('myfatoorah_payments')
-      .select('id, order_id, invoice_id, payment_id, amount_minor, payment_status, created_at, paid_at, supplier_code, orders(order_ref)')
+      .select('id, order_id, invoice_id, payment_id, amount_minor, payment_status, created_at, paid_at, supplier_code, gateway_fee_minor, platform_net_minor, orders(order_ref)')
       .order('created_at', { ascending: false })
       .limit(50),
     admin
@@ -48,10 +50,30 @@ export default async function AdminPaymentManagementPage({
       .select('id, order_id, amount_minor, status, refund_reference, created_at')
       .order('created_at', { ascending: false })
       .limit(30),
+    // One authoritative ledger view; tolerates a database that has not run the
+    // 0199 migration yet instead of failing the whole page.
+    adminPaymentTotals(admin).catch(() => null),
   ]);
 
   const payments = paymentsResult.data ?? [];
   const refunds = refundsResult.data ?? [];
+
+  const { data: allocations } = payments.length
+    ? await admin
+        .from('myfatoorah_payment_allocations')
+        .select('payment_id, invoice_share_minor, proposed_deposit_share_minor, deposit_share_minor')
+        .in('payment_id', payments.map((payment) => payment.id))
+    : { data: [] };
+  const depositByPayment = new Map<string, number>();
+  for (const allocation of allocations ?? []) {
+    const deposit = Number(
+      allocation.deposit_share_minor ?? allocation.proposed_deposit_share_minor ?? 0,
+    );
+    depositByPayment.set(
+      allocation.payment_id,
+      (depositByPayment.get(allocation.payment_id) ?? 0) + deposit,
+    );
+  }
   const supabaseUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
   const webhookUrl = `${supabaseUrl}/functions/v1/payment-webhook`;
   const callbackUrl = `${config.appPublicUrl}/api/merchant-payment/callback`;
@@ -98,6 +120,31 @@ export default async function AdminPaymentManagementPage({
           Connection test: {query.detail ?? (query.test === 'ok' ? 'OK' : 'Failed')}
         </div>
       ) : null}
+
+      <div className="kpi-grid">
+        <div className="kpi">
+          <span className="kpi-label">Collected from customers</span>
+          <strong>{formatMoney(paymentTotals?.invoiceMinor ?? 0)}</strong>
+        </div>
+        <div className="kpi">
+          <span className="kpi-label">Deposited with sellers</span>
+          <strong>{formatMoney(paymentTotals?.depositMinor ?? 0)}</strong>
+        </div>
+        <div className="kpi">
+          <span className="kpi-label">Gateway fees</span>
+          <strong>{formatMoney(paymentTotals?.gatewayFeeMinor ?? 0)}</strong>
+        </div>
+        <div className="kpi">
+          <span className="kpi-label">Platform net revenue</span>
+          <strong>{formatMoney(paymentTotals?.platformNetMinor ?? 0)}</strong>
+        </div>
+      </div>
+      <p className="small muted" style={{ marginTop: 8 }}>
+        Net revenue = collected − seller deposits − gateway fees. Fee split on paid orders:{' '}
+        <strong>{formatMoney(paymentTotals?.customerFeeMinor ?? 0)}</strong> customer service fees +{' '}
+        <strong>{formatMoney(paymentTotals?.vendorCommissionMinor ?? 0)}</strong> vendor commission.{' '}
+        {paymentTotals ? `${paymentTotals.payments} paid · ${paymentTotals.refundedPayments} refunded.` : null}
+      </p>
 
       <div className="dash-grid">
         <section className="panel">
@@ -193,8 +240,10 @@ export default async function AdminPaymentManagementPage({
               <strong>REFUND_STATUS_CHANGED</strong>, and use the exact same webhook secret saved on this page.
             </div>
             <div className="callout warn">
-              Commission and deposit terms are provider-managed. Do not set a supplier commission in MyFatoorah
-              expecting Tazella to deduct it again — this integration records provider values only.
+              Every invoice now sends an explicit split: <strong>InvoiceShare</strong> (what the customer paid) and{' '}
+              <strong>ProposedDepositShare</strong> (the seller&apos;s net). Standard orders use 3.6% customer fee + 5%
+              vendor commission of the base amount; bulk orders use 2.6% + 3%. Clear any per-supplier commission in the
+              MyFatoorah portal so it is not deducted a second time.
             </div>
           </div>
         </section>
@@ -249,8 +298,9 @@ export default async function AdminPaymentManagementPage({
                   <tr>
                     <th>Order</th>
                     <th>Invoice</th>
-                    <th>Supplier</th>
-                    <th>Amount</th>
+                    <th className="num">Collected</th>
+                    <th className="num">Seller deposit</th>
+                    <th className="num">Platform net</th>
                     <th>Status</th>
                     <th>Created</th>
                     <th>Action</th>
@@ -263,8 +313,18 @@ export default async function AdminPaymentManagementPage({
                       <tr key={payment.id}>
                         <td>{order?.order_ref ?? payment.order_id}</td>
                         <td className="mono">{payment.invoice_id}</td>
-                        <td className="mono">{payment.supplier_code ?? '—'}</td>
-                        <td>QAR {((payment.amount_minor ?? 0) / 100).toFixed(2)}</td>
+                        <td className="num">{formatMoney(Number(payment.amount_minor ?? 0))}</td>
+                        <td className="num">{formatMoney(depositByPayment.get(payment.id) ?? 0)}</td>
+                        <td className="num">
+                          {formatMoney(
+                            Number(
+                              payment.platform_net_minor ??
+                                Number(payment.amount_minor ?? 0) -
+                                  (depositByPayment.get(payment.id) ?? 0) -
+                                  Number(payment.gateway_fee_minor ?? 0),
+                            ),
+                          )}
+                        </td>
                         <td>{payment.payment_status}</td>
                         <td>{formatDateTime(payment.created_at)}</td>
                         <td>
