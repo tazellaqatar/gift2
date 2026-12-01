@@ -48,6 +48,16 @@ let alloc = (await q(`select a.invoice_share_minor, a.proposed_deposit_share_min
 check('allocation invoice/deposit/base (100.00 base, standard)', [Number(alloc.invoice_share_minor), Number(alloc.proposed_deposit_share_minor), Number(alloc.base_amount_minor)], [10360, 9500, 10000]);
 check('sum(deposit) <= invoice', Number(alloc.proposed_deposit_share_minor) <= Number(alloc.invoice_share_minor), true);
 
+// Idempotency: a retried _recorded callback must not duplicate the payment row or touch the ledger.
+const ledBeforeDupRec = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorA])).rows[0];
+const payCountBeforeDup = (await q(`select count(*)::int n from public.myfatoorah_payments where order_id=$1`, [order1])).rows[0].n;
+await q(`select public.myfatoorah_payment_recorded($1,'INV-STD','https://x/pay','https://x/pay','SUP-A','{}'::jsonb)`, [order1]);
+const ledAfterDupRec = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorA])).rows[0];
+const payCountAfterDup = (await q(`select count(*)::int n from public.myfatoorah_payments where order_id=$1`, [order1])).rows[0].n;
+check('idempotent _recorded: ledger sum unchanged', Number(ledAfterDupRec.s), Number(ledBeforeDupRec.s));
+check('idempotent _recorded: ledger count unchanged', ledAfterDupRec.n, ledBeforeDupRec.n);
+check('idempotent _recorded: single payment row', payCountAfterDup, payCountBeforeDup);
+
 await q(`select public.myfatoorah_payment_confirmed($1,'PAY-STD',
   '{"Fees":[{"Amount":"0.30"}]}'::jsonb,
   '[{"SupplierCode":"SUP-A","DepositShare":95.00,"ProposedDepositShare":95.00}]'::jsonb)`, [order1]);
@@ -57,6 +67,15 @@ check('confirmed payment status', pay.payment_status, 'paid');
 check('gateway fee / platform net', [Number(pay.gateway_fee_minor), Number(pay.platform_net_minor)], [30, 830]);
 let led = (await q(`select coalesce(sum(amount_minor),0)::bigint s from public.financial_ledger where vendor_id=$1`, [vendorA])).rows[0];
 check('vendor ledger credited net share after sale', Number(led.s), 9500);
+
+// Idempotency: a retried _confirmed callback must not double-credit the ledger.
+const ledBeforeDupConf = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorA])).rows[0];
+await q(`select public.myfatoorah_payment_confirmed($1,'PAY-STD',
+  '{"Fees":[{"Amount":"0.30"}]}'::jsonb,
+  '[{"SupplierCode":"SUP-A","DepositShare":95.00,"ProposedDepositShare":95.00}]'::jsonb)`, [order1]);
+const ledAfterDupConf = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorA])).rows[0];
+check('idempotent _confirmed: ledger sum unchanged', Number(ledAfterDupConf.s), Number(ledBeforeDupConf.s));
+check('idempotent _confirmed: ledger count unchanged', ledAfterDupConf.n, ledBeforeDupConf.n);
 
 let totals = (await q(`select public.admin_payment_totals() t`)).rows[0].t;
 check('admin totals after sale', [totals.payments, totals.invoice_minor, totals.deposit_minor, totals.gateway_fee_minor, totals.platform_net_minor],

@@ -75,6 +75,16 @@ check('bulk allocation invoice / deposit / base (base 100.00)', [Number(alloc.in
 check('bulk invoice reconciles: sum(InvoiceShare) = order total', [Number(alloc.sum_invoice), Number(alloc.order_total)], [10260, 10260]);
 check('bulk deposit never exceeds invoice share', Number(alloc.proposed_deposit_share_minor) <= Number(alloc.invoice_share_minor), true);
 
+// Idempotency: a retried _recorded callback must not duplicate the payment row or touch the ledger.
+const ledBeforeDupRecB = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorB])).rows[0];
+const payCountBeforeDupB = (await q(`select count(*)::int n from public.myfatoorah_payments where order_id=$1`, [orderId])).rows[0].n;
+await q(`select public.myfatoorah_payment_recorded($1,'INV-BULK','https://x/pay','https://x/pay','SUP-B','{}'::jsonb)`, [orderId]);
+const ledAfterDupRecB = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorB])).rows[0];
+const payCountAfterDupB = (await q(`select count(*)::int n from public.myfatoorah_payments where order_id=$1`, [orderId])).rows[0].n;
+check('idempotent _recorded: ledger sum unchanged', Number(ledAfterDupRecB.s), Number(ledBeforeDupRecB.s));
+check('idempotent _recorded: ledger count unchanged', ledAfterDupRecB.n, ledBeforeDupRecB.n);
+check('idempotent _recorded: single payment row', payCountAfterDupB, payCountBeforeDupB);
+
 // Confirmation with a 0.26 gateway fee, provider echoing the deposit.
 await q(`select public.myfatoorah_payment_confirmed($1,'PAY-BULK',
   '{"Fees":[{"Amount":"0.26"}]}'::jsonb,
@@ -86,6 +96,15 @@ check('bulk gateway fee / platform net (10260 - 9700 - 26)', [Number(pay.gateway
 let led = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n
   from public.financial_ledger where vendor_id=$1`, [vendorB])).rows[0];
 check('bulk seller credited net 97.00 after sale', [Number(led.s), led.n], [9700, 1]);
+
+// Idempotency: a retried _confirmed callback must not double-credit the ledger.
+const ledBeforeDupConfB = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorB])).rows[0];
+await q(`select public.myfatoorah_payment_confirmed($1,'PAY-BULK',
+  '{"Fees":[{"Amount":"0.26"}]}'::jsonb,
+  '[{"SupplierCode":"SUP-B","DepositShare":97.00,"ProposedDepositShare":97.00}]'::jsonb)`, [orderId]);
+const ledAfterDupConfB = (await q(`select coalesce(sum(amount_minor),0)::bigint s, count(*)::int n from public.financial_ledger where vendor_id=$1`, [vendorB])).rows[0];
+check('idempotent _confirmed: ledger sum unchanged', Number(ledAfterDupConfB.s), Number(ledBeforeDupConfB.s));
+check('idempotent _confirmed: ledger count unchanged', ledAfterDupConfB.n, ledBeforeDupConfB.n);
 
 // The admin dashboard reads totals as an admin.
 await q(`select set_config('request.jwt.claim.sub', $1, false)`, ['11111111-1111-4111-8111-111111111111']);
