@@ -431,8 +431,13 @@ const styles = themedStyles(() => ({
     color: colors.textMuted,
     lineHeight: 18,
   },
-  selectedList: { gap: spacing.xs },
-  selectedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  selectedList: { gap: spacing.sm },
+  selectedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 2,
+  },
   selectedTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.text },
   selectedAmount: { fontSize: fontSizes.sm, color: colors.text },
   removeButton: {

@@ -236,7 +236,7 @@ export function GiftBox3D({
   const pulseOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] });
   const pulseScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] });
 
-  const visibleVouchers = basket.items.slice(-4);
+  const visibleVouchers = basket.items.slice(-3);
 
   return (
     <View style={[styles.wrapper, { width: size }]}>
@@ -312,9 +312,9 @@ export function GiftBox3D({
                     />
                   </View>
                 ))}
-                {basket.items.length > 4 ? (
+                {basket.items.length > 3 ? (
                   <View style={styles.moreVouchers}>
-                    <Text style={styles.moreVouchersText}>+{basket.items.length - 4}</Text>
+                    <Text style={styles.moreVouchersText}>+{basket.items.length - 3}</Text>
                   </View>
                 ) : null}
               </View>
@@ -579,7 +579,7 @@ const styles = themedStyles(() => ({
   voucher: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: -3,
+    marginHorizontal: 1,
   },
   miniCard: {
     borderRadius: 7,
