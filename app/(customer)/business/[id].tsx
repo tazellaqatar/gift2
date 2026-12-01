@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { Text, View } from 'react-native';
+import { Linking, Platform, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { giftHref } from '@/src/lib/navigation';
 import { MapPin, Star } from 'lucide-react-native';
@@ -101,6 +101,19 @@ export default function BusinessScreen() {
   const isPartner = business?.business_kind === 'partner';
   const name = business?.name ?? paramName ?? t('business.title');
   const location = business?.area ?? business?.city ?? primary?.location ?? null;
+
+  async function openMaps(address: string) {
+    const query = encodeURIComponent(address);
+    const url =
+      Platform.OS === 'ios'
+        ? `https://maps.apple.com/?q=${query}`
+        : `https://www.google.com/maps/search/?api=1&query=${query}`;
+    try {
+      await Linking.openURL(url);
+    } catch {
+      // ignore
+    }
+  }
   const logoUrl = business?.logo_url ?? logo ?? null;
 
   return (
@@ -151,10 +164,14 @@ export default function BusinessScreen() {
                   {isPartner ? <Badge label={t('business.partner')} tone="primary" /> : null}
                 </View>
                 <View style={styles.metaRow}>
-                  <Star size={13} color={colors.gold} />
-                  <Text style={styles.meta}>
-                    {t('business.rating', { rating: (business.rating ?? 4.8).toFixed(1) })}
-                  </Text>
+                  {typeof business.rating === 'number' ? (
+                    <>
+                      <Star size={13} color={colors.gold} />
+                      <Text style={styles.meta}>
+                        {t('business.rating', { rating: business.rating.toFixed(1) })}
+                      </Text>
+                    </>
+                  ) : null}
                   {location ? (
                     <>
                       <Text style={styles.dot}>·</Text>
@@ -224,7 +241,12 @@ export default function BusinessScreen() {
                       <Badge label={item.hours} tone="success" />
                     </View>
                     <Text style={styles.locationAddress}>{item.address}</Text>
-                    <Text style={styles.locationLink}>{t('business.openMaps')} →</Text>
+                    <Text
+                      style={styles.locationLink}
+                      onPress={() => openMaps(item.address || item.area)}
+                    >
+                      {t('business.openMaps')} →
+                    </Text>
                   </Card>
                 ))}
               </View>

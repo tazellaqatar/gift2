@@ -147,8 +147,12 @@ export function FeaturedBusinessCard({
             {business.name}
           </Text>
           <View style={styles.businessMeta}>
-            <Star size={12} color={colors.gold} />
-            <Text style={styles.businessMetaText}>{(business.rating ?? 4.8).toFixed(1)}</Text>
+            {typeof business.rating === 'number' ? (
+              <>
+                <Star size={12} color={colors.gold} />
+                <Text style={styles.businessMetaText}>{business.rating.toFixed(1)}</Text>
+              </>
+            ) : null}
             {location ? (
               <>
                 <Text style={styles.dot}>·</Text>
@@ -205,10 +209,12 @@ export function TrendingGiftCard({
       width={206}
       artHeight={106}
       artRight={
-        <View style={styles.ratingPill}>
-          <Star size={11} color={colors.gold} />
-          <Text style={styles.ratingText}>{(offer.rating ?? 4.8).toFixed(1)}</Text>
-        </View>
+        typeof offer.rating === 'number' ? (
+          <View style={styles.ratingPill}>
+            <Star size={11} color={colors.gold} />
+            <Text style={styles.ratingText}>{offer.rating.toFixed(1)}</Text>
+          </View>
+        ) : undefined
       }
       metaLeft={
         <View style={styles.trendingPrice}>
@@ -272,8 +278,12 @@ export function RecommendationRow({ offer, reason, onPress }: RecommendationRowP
               {title}
             </Text>
             <View style={styles.recommendMeta}>
-              <Star size={11} color={colors.gold} />
-              <Text style={styles.recommendMetaText}>{(offer.rating ?? 4.8).toFixed(1)}</Text>
+              {typeof offer.rating === 'number' ? (
+                <>
+                  <Star size={11} color={colors.gold} />
+                  <Text style={styles.recommendMetaText}>{offer.rating.toFixed(1)}</Text>
+                </>
+              ) : null}
               {offer.location ? (
                 <>
                   <Text style={styles.dot}>·</Text>

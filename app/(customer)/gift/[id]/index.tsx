@@ -149,10 +149,12 @@ export default function GiftDetailScreen() {
           </View>
         </View>
         <View style={styles.metaRow}>
-          <View style={styles.metaPill}>
-            <Star size={13} color={colors.gold} />
-            <Text style={styles.metaText}>{(offer.rating ?? 4.8).toFixed(1)}</Text>
-          </View>
+          {typeof offer.rating === 'number' ? (
+            <View style={styles.metaPill}>
+              <Star size={13} color={colors.gold} />
+              <Text style={styles.metaText}>{offer.rating.toFixed(1)}</Text>
+            </View>
+          ) : null}
           {offer.location ? (
             <View style={styles.metaPill}>
               <MapPin size={13} color={colors.ink} />

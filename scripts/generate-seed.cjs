@@ -243,7 +243,7 @@ push('-- ---------------------------------------------------------------------')
 push('insert into public.vendors (id, owner_id, name, name_ar, slug, description, logo_url, banner_url, status, commission_bps, rating, city, approved_at, created_at) values');
 const vendorValues = [...vendorRows.entries()].map(([vendorId, vendor]) => {
   const offers = MOCK_OFFERS.filter((o) => o.vendor_id === vendorId);
-  const rating = Math.max(...offers.map((o) => o.rating ?? 4.8)).toFixed(1);
+  const rating = Math.max(...offers.map((o) => (typeof o.rating === 'number' ? o.rating : 0))).toFixed(1);
   const location = offers[0].location ?? null;
   return `  (${q(uuidFor(vendorId))}, '22222222-2222-4222-8222-222222222222', ${q(vendor.name)}, ${q(vendor.name_ar)}, ${q(slugFor(vendor.name))}, ${q(offers[0].description)}, ${q(vendor.logo_url)}, ${q(vendor.banner_url)}, 'approved', 1000, ${rating}, ${q(location)}, now(), now())`;
 });
@@ -316,7 +316,7 @@ for (const offer of MOCK_OFFERS) {
   const maxAmount = packagePrices.length ? Math.max(...packagePrices) : offer.max_amount_minor;
   const slug = `${slugFor(offer.title)}-${offer.id.replace(/\D/g, '')}`;
   productValues.push(
-    `  (${q(productId)}, ${q(uuidFor(offer.vendor_id))}, ${q(categoryId)}, '${fulfilment}', ${q(offer.title)}, ${q(offer.title_ar)}, ${q(slug)}, ${q(offer.description)}, ${q(`Valid for ${Math.round((new Date(offer.valid_until) - new Date()) / 86400000)} days from issue. Redeem at any ${offer.vendor.name} location.`)}, ${q(`Show the QR code at the counter. One ${offer.vendor.name} visit per redemption.`)}, ${isSession ? 'true' : 'false'}, true, true, ${sessionCount}, ${minAmount}, ${maxAmount}, '{${presetAmounts.join(',')}}', 'QAR', 365, ${q(offer.valid_until)}, true, 'published', ${q(offer.icon)}, ${q(offer.tone)}, ${offer.rating ?? 4.8}, ${q(offer.location)}, '{${(offer.occasions ?? []).join(',')}}', ${q(offer.created_at)})`,
+    `  (${q(productId)}, ${q(uuidFor(offer.vendor_id))}, ${q(categoryId)}, '${fulfilment}', ${q(offer.title)}, ${q(offer.title_ar)}, ${q(slug)}, ${q(offer.description)}, ${q(`Valid for ${Math.round((new Date(offer.valid_until) - new Date()) / 86400000)} days from issue. Redeem at any ${offer.vendor.name} location.`)}, ${q(`Show the QR code at the counter. One ${offer.vendor.name} visit per redemption.`)}, ${isSession ? 'true' : 'false'}, true, true, ${sessionCount}, ${minAmount}, ${maxAmount}, '{${presetAmounts.join(',')}}', 'QAR', 365, ${q(offer.valid_until)}, true, 'published', ${q(offer.icon)}, ${q(offer.tone)}, ${typeof offer.rating === 'number' ? offer.rating : 'NULL'}, ${q(offer.location)}, '{${(offer.occasions ?? []).join(',')}}', ${q(offer.created_at)})`,
   );
 
   // Denominations for money cards, session packages for experience cards.

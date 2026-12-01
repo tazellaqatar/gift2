@@ -78,8 +78,12 @@ export function OfferCard({ offer, index = 0, onPress, vendorLink = true }: Offe
               </Text>
             )}
             <View style={styles.meta}>
-              <Star size={12} color={colors.gold} />
-              <Text style={styles.metaText}>{(offer.rating ?? 4.8).toFixed(1)}</Text>
+              {typeof offer.rating === 'number' ? (
+                <>
+                  <Star size={12} color={colors.gold} />
+                  <Text style={styles.metaText}>{offer.rating.toFixed(1)}</Text>
+                </>
+              ) : null}
               {offer.location ? (
                 <>
                   <Text style={styles.dot}>·</Text>

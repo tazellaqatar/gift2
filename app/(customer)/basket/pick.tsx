@@ -298,8 +298,12 @@ export default function PickGiftsScreen() {
                       {offerBusinessName(offer, offer.title)}
                     </Text>
                     <View style={styles.offerMeta}>
-                      <Star size={11} color={colors.gold} />
-                      <Text style={styles.offerMetaText}>{(offer.rating ?? 4.8).toFixed(1)}</Text>
+                      {typeof offer.rating === 'number' ? (
+                        <>
+                          <Star size={11} color={colors.gold} />
+                          <Text style={styles.offerMetaText}>{offer.rating.toFixed(1)}</Text>
+                        </>
+                      ) : null}
                       {offer.location ? (
                         <>
                           <Text style={styles.dot}>·</Text>

@@ -96,8 +96,12 @@ export default function BusinessesScreen() {
                         {isPartner ? <Badge label={t('business.partner')} tone="primary" /> : null}
                       </View>
                       <View style={styles.metaRow}>
-                        <Star size={12} color={colors.gold} />
-                        <Text style={styles.meta}>{(business.rating ?? 4.8).toFixed(1)}</Text>
+                        {typeof business.rating === 'number' ? (
+                          <>
+                            <Star size={12} color={colors.gold} />
+                            <Text style={styles.meta}>{business.rating.toFixed(1)}</Text>
+                          </>
+                        ) : null}
                         {location ? (
                           <>
                             <Text style={styles.dot}>·</Text>
