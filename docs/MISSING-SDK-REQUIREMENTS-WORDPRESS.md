@@ -4,6 +4,7 @@
 **Date:** 2026-12-01
 **Production host in use:** `https://giftcards-jade.vercel.app`
 **Scope:** the four mobile wrappers in `packages/mobile/` and the WooCommerce plugin in `packages/wordpress/tazella-gift-cards/`.
+**Last updated:** 2026-12-01, after the first batch of blocking fixes landed on `main` (`ef7de02`, `4e4deaf`, `9329675`, `88ae01b`). Items marked ✅ are done in the repository; **nothing has been published to a registry yet**.
 
 This document states, per package, everything that must exist before a stranger can install it and take a real payment: publishing accounts, build systems, code fixes, tests, metadata, and the exact commands. It ends with an ordered plan and the credentials only the account owner can supply.
 
@@ -16,13 +17,15 @@ Nothing described here is hypothetical. Every "verified" claim was executed agai
 | Package | Installable by a customer today? | Works when wired by hand? | Blocking gap |
 |---|---|---|---|
 | Hosted modal (`/redeem`) | n/a (web page) | **Yes** — full reserve/capture/refund cycle verified | Reserve latency ≈ 3 s; no publishable key shown after issue |
-| WordPress plugin `0.2.3` | **Yes** — ZIP download works | **Yes** — all 8 gateway endpoints verified against production | Not on WordPress.org; no `readme.txt`, `uninstall.php`, `languages/`, `LICENSE.txt` |
-| React Native `@tazella/giftcard-sdk@0.1.0` | **No** — npm 404 | Yes, source typechecks | No build output, no publish |
-| Flutter `tazella_giftcard_sdk@0.1.0` | **No** — pub.dev 404 | Yes, source reads correctly | No publish, no `baseUrl`, no tests |
-| iOS `TazellaGiftCardSDK@0.1.0` | **No** — CocoaPods trunk 404, 0 git tags | Partly — swipe-to-dismiss hangs the caller | No tag/release, no dismiss handling |
-| Android `com.tazella:giftcard-sdk@0.1.0` | **No** — Maven Central 0 results | Not buildable standalone | No Gradle wrapper, no root build script, no publishing config |
+| WordPress plugin `0.2.4` | **Yes** — ZIP download works, WP.org packaging files present | **Yes** — all 8 gateway endpoints verified against production | Not on WordPress.org; Plugin Check/`phpcs` never run; no WP.org listing assets |
+| React Native `@tazella/giftcard-sdk@0.1.0` | **No** — npm 404 | **Yes** — builds to `lib/commonjs`, `lib/module`, `lib/typescript`; still no argument validation | No tests, no SDK CI job, no tag, no publish |
+| Flutter `tazella_giftcard_sdk@0.1.0` | **No** — pub.dev 404 | **Yes** — `baseUrl` configurable and validated as `https` | No publish, no tests, no `CHANGELOG.md`, pubspec still declares "not published" |
+| iOS `TazellaGiftCardSDK@0.1.0` | **No** — CocoaPods trunk 404, 0 git tags | **Yes, by inspection** — dismissal settles, arguments validated, load failures settle | No tag/release, no `PrivacyInfo.xcprivacy`, no tests, never compiled |
+| Android `com.tazella:giftcard-sdk@0.1.0` | **No** — Maven Central 0 results | **Yes, by inspection** — wrapper, `maven-publish`, `api` deps, results via `FragmentResultListener` | No tag/publish, no tests, no example, Gradle never run |
 
 Registry state checked today: `npm view @tazella/giftcard-sdk` → 404, `https://pub.dev/api/packages/tazella_giftcard_sdk` → 404, `https://trunk.cocoapods.org/api/v1/pods/TazellaGiftCardSDK` → 404, Maven Central search `g:com.tazella a:giftcard-sdk` → 0 results, `git tag -l` → 0 tags.
+
+The ✅ fixes changed code, build config and packaging inside this repository only — they do not alter any of the registry results above. Every package is still unpublished, and the publish steps in section 3 cannot start until a `v0.1.0` tag exists (section 7 holds the accounts that are still needed).
 
 ---
 
@@ -37,7 +40,7 @@ All calls below hit the live deployment, not a local server.
 | `GET /` | 200, `<title>Tazella — Gift cards, experiences and corporate rewards in Qatar</title>` |
 | `GET /plug-in-integrations` | 200, `<title>Plug in integrations \| Tazella</title>` |
 | `GET /en/redeem?key=pk_…` | 200, `<title>Pay with a Tazella gift card · Tazella</title>` |
-| `GET /downloads/tazella-gift-cards.zip` | 200, plugin `Version: 0.2.3` |
+| `GET /downloads/tazella-gift-cards.zip` | 200, plugin `Version: 0.2.3` (0.2.4 since `88ae01b`) |
 | `POST /v1/cards/check` with `pk_sandbox_076b…` | 404 `CARD_NOT_FOUND` in 0.9 s (key accepted, mapping resolved) |
 | `POST /v1/cards/confirm` with a `pk_` | 403 `FORBIDDEN_SCOPE` |
 | `POST /v1/cards/redeem` with a `pk_` | 403 `FORBIDDEN_SCOPE` |
@@ -113,13 +116,13 @@ Also add a documented environment split (`pk_sandbox_` vs `pk_live_`) and refuse
 ### R3. Error handling parity
 | Behaviour | RN | Flutter | iOS | Android |
 |---|---|---|---|---|
-| Rejects non-`pk_` key | no | yes | no | no |
-| Rejects empty order id | no | yes | no | no |
-| Main-frame load failure settles the call | no | yes (`NETWORK_ERROR`) | **no** | **no** |
-| User dismissal settles the call | yes (Android back) | yes | **no — hangs** | yes (`onDestroy`) |
+| Rejects non-`pk_` key | **no** | yes | yes ✅ | yes ✅ |
+| Rejects empty order id | **no** | yes | yes ✅ | yes ✅ |
+| Main-frame load failure settles the call | **no** | yes (`NETWORK_ERROR`) | yes ✅ (`PLATFORM_UNAVAILABLE`) | yes ✅ (`PLATFORM_UNAVAILABLE`) |
+| User dismissal settles the call | yes (Android back) | yes | yes ✅ (`presentationControllerDidDismiss`) | yes (`onDestroy`) |
 | Concurrent call collision | settles first with `BUSY` | modal per call | n/a | n/a |
 
-Bring all four to the Flutter behaviour: validate arguments, map load failures to `PLATFORM_UNAVAILABLE`, and guarantee exactly one settlement.
+iOS and Android now match Flutter on validation and load-failure settlement. **React Native is the last one out**: `packages/mobile/react-native/src/index.tsx` performs no argument validation at all, so a non-`pk_` key or an empty order id reaches the WebView, and it exports `BUSY`/`CANCELLED` but never `PLATFORM_UNAVAILABLE` — a failed main-frame load leaves the caller waiting. Close those two gaps there and keep the single-settlement guarantee.
 
 ### R4. `RedeemResult` parity
 RN and Flutter carry `cancelled`; iOS and Android model cancellation as `errorCode: "CANCELLED"`. Pick one contract — `cancelled: boolean` plus `errorCode` — and document it in the shared README and on `/plug-in-integrations`.
@@ -161,6 +164,8 @@ One short screen recording per platform showing the modal opening, a card applyi
 
 **Buildable today:** source typechecks clean under strict TS 5 with `react-native@0.79.2`, `react-native-webview@13.12.5`, `@types/react@19` (verified in a scratch project; the package itself ships no deps).
 
+**Status:** items 1–2 below shipped. `main`/`module`/`types`/`exports` now point at `lib/commonjs`, `lib/module` and `lib/typescript` (three `tsc` projects; `prepack` runs the build), and `repository`/`homepage`/`bugs`/`keywords`/`engines`/`peerDependenciesMeta` are in place. Still open: item 3 (`let resolver` is still module-level, so a second host hijacks the first), item 4 (`settled.current = false` still runs during render), item 5, and the argument validation that section 2 R3 lists.
+
 **Must change before publish**
 1. Add a build. `main`/`types` point at `src/index.tsx`; a consumer with webpack/Vite will fail on TSX in `node_modules`. Add `react-native-builder-bob` (or plain `tsc`) producing `lib/commonjs`, `lib/module`, `lib/typescript`, then set:
    ```json
@@ -188,6 +193,8 @@ Optional but recommended: `--provenance` from GitHub Actions, and a `@tazella` n
 ### 3.2 Flutter — `tazella_giftcard_sdk`
 
 `pubspec.yaml` literally says *"Source-only inside the Tazella monorepo; not published to pub.dev."* — that line must be deleted (pub.dev ignores comments, but the intent must change).
+
+**Status:** `baseUrl` shipped — it defaults to the Vercel host, is normalised, and is rejected unless it is an `https` origin. The pubspec comment above is **still there**, and `analysis_options.yaml`, `CHANGELOG.md` and the tests are still missing.
 
 **Must change**
 1. Add `baseUrl` (R2) and `screenshots:`/`topics:` metadata.
@@ -218,13 +225,15 @@ final class RedeemViewController: UIViewController, ..., UIAdaptivePresentationC
     }
 }
 ```
-**Other required changes**
-1. Argument validation (reject a non-`pk_` key, empty `orderId`, negative `cartTotal`) so all four SDKs fail the same way.
-2. `WKNavigationDelegate.didFailProvisionalNavigation` → settle with `PLATFORM_UNAVAILABLE`.
-3. Make `RedeemResult`'s initializer `public` (the synthesized memberwise init is `internal`, so consumers cannot construct one).
-4. Remove the strong reference cycle risk: `config.userContentController.add(self, name: "tazella")` should be removed in `deinit`/`viewDidDisappear`; `WKUserContentController` holds its handlers strongly.
-5. Add `PrivacyInfo.xcprivacy` (no tracking, no data collection, no required-reason APIs used) and ship it as a resource in both `Package.swift` and the podspec.
-6. Add an example app and XCTest target.
+**Status:** the dismiss bug above is fixed with `presentationControllerDidDismiss`, and items 1–4 are done. **Open: items 5–6** — the privacy manifest, the example app and the XCTest target.
+
+**Other required changes** — 1–4 done ✅, 5–6 open:
+1. ✅ Argument validation: a non-`pk_` key, empty `orderId`, non-finite/negative `cartTotal` and a non-`https` `baseURL` each throw a typed `TazellaGiftCardError`.
+2. ✅ `WKNavigationDelegate.didFailProvisionalNavigation` settles with `PLATFORM_UNAVAILABLE`.
+3. ✅ `RedeemResult`'s initializer is `public` (the synthesized memberwise init was `internal`, so consumers could not construct one).
+4. ✅ The script message handler is removed in `viewDidDisappear`/`deinit`; `WKUserContentController` holds its handlers strongly.
+5. **Open** — add `PrivacyInfo.xcprivacy` (no tracking, no data collection, no required-reason APIs used) and ship it as a resource in both `Package.swift` and the podspec.
+6. **Open** — add an example app and XCTest target.
 
 **Publish**
 ```bash
@@ -236,10 +245,10 @@ Swift Package Manager needs nothing beyond the public repo + tag; add `.spi.yml`
 
 ### 3.4 Android — `com.tazella:giftcard-sdk`
 
-**Not buildable today.** `packages/mobile/android/` has `build.gradle.kts` + `settings.gradle.kts` but no wrapper, no root build file, and no plugin repositories/versions, so `com.android.library` cannot resolve.
+**Buildability.** This gap is closed: the module now ships `gradlew`/`gradlew.bat`, `gradle/wrapper/`, `gradle.properties` and a `settings.gradle.kts` with `pluginManagement` repositories and pinned plugin versions, so `com.android.library` can resolve. No JDK or Gradle exists in the environment where this document was written, so **`./gradlew assembleRelease` has still never run** — buildability is a code-level claim, not a build result.
 
-**Must add**
-1. `gradle/wrapper/gradle-wrapper.properties` + `gradlew`/`gradlew.bat` (Gradle 8.7+, AGP 8.5+, Kotlin 1.9+), and in `settings.gradle.kts`:
+**Must add** — 1–5 done ✅, 6 partly open:
+1. ✅ `gradle/wrapper/gradle-wrapper.properties` + `gradlew`/`gradlew.bat` (Gradle 8.7+, AGP 8.5+, Kotlin 1.9+) and the `pluginManagement` block:
    ```kotlin
    pluginManagement {
        repositories { google(); mavenCentral(); gradlePluginPortal() }
@@ -250,11 +259,11 @@ Swift Package Manager needs nothing beyond the public repo + tag; add `.spi.yml`
    }
    dependencyResolutionManagement { repositories { google(); mavenCentral() } }
    ```
-2. `maven-publish` with a `release` `MavenPublication` (groupId `com.tazella`, artifactId `giftcard-sdk`, version from `0.1.0`), sources + javadoc jars, POM metadata (name/description/url/license/developer/scm) and GPG signing.
-3. Fix callback loss: `RedeemSheet.newInstance` stores the lambda in a fragment field, so after a configuration change or process death the caller never receives a result. Move the result delivery to a `ViewModel`/`SavedStateHandle` or a `FragmentResultListener`.
-4. Add `onReceivedError` → settle with `PLATFORM_UNAVAILABLE`, and clear the JavaScript interfaces in `onDestroyView` (`removeJavascriptInterface`).
-5. Validate arguments (non-`pk_` key, blank order id, negative total) like Flutter does.
-6. Add an example app, Robolectric tests, and `consumer-rules.pro` review (currently 0 user rules; `-keepclassmembers class com.tazella.giftcard.*` for the `@JavascriptInterface` methods is worth adding).
+2. ✅ `maven-publish` with a `release` `MavenPublication` (groupId `com.tazella`, artifactId `giftcard-sdk`, version from `0.1.0`), sources + javadoc jars, POM metadata (name/description/url/license/developer/scm) and GPG signing. The three UI dependencies are `api(...)` rather than `implementation(...)`: `openRedeemModal` takes an `AppCompatActivity` and `RedeemSheet` extends `BottomSheetDialogFragment`, so consumers must see those types on their compile classpath.
+3. ✅ Callback loss fixed: `RedeemSheet.newInstance` no longer carries the lambda in a fragment field; results come back through `setFragmentResultListener` keyed on a per-call request id.
+4. ✅ `onReceivedError` settles with `PLATFORM_UNAVAILABLE`, and the JavaScript interfaces are removed in `onDestroyView` (`removeJavascriptInterface`).
+5. ✅ Arguments validated — non-`pk_` key, blank order id, non-finite/negative total, non-`https` base URL.
+6. **Partly open** — `consumer-rules.pro` now keeps the `@JavascriptInterface` methods and the bridge class name; the example app and the Robolectric/JUnit tests are still missing.
 
 **Publish** (Central Portal replaced OSSRH)
 ```bash
@@ -267,19 +276,19 @@ Requires a Sonatype account, a verified namespace for `com.tazella`, and a signi
 
 ## 4. WordPress / WooCommerce plugin
 
-**Version today:** `0.2.3`. **Distribution today:** ZIP at `web/public/downloads/tazella-gift-cards.zip`, built by `node scripts/package-wordpress-plugin.mjs`, which refuses a header/composer version mismatch. The HTTP contract is now verified against production (section 1.4).
+**Version today:** `0.2.4` (see 4.2). **Distribution today:** ZIP at `web/public/downloads/tazella-gift-cards.zip`, built by `node scripts/package-wordpress-plugin.mjs`, which refuses a header/composer version mismatch. The HTTP contract is now verified against production (section 1.4).
 
-### 4.1 Files that do not exist and must
+### 4.1 Files the plugin needed (all but the WP.org listing assets shipped)
 
-| File | Why it is required |
-|---|---|
-| `readme.txt` | WordPress.org listing format: `=== Tazella Gift Cards ===`, `Requires at least`, `Tested up to`, `Requires PHP`, `Stable tag`, `License`, `== Description ==`, `== Installation ==`, `== Frequently Asked Questions ==`, `== Changelog ==`, `== Upgrade Notice ==`, plus `== Screenshots ==` |
-| `uninstall.php` | Deletes gateway options only if the store opted in; WordPress.org requires a clean uninstall path |
-| `LICENSE.txt` | GPL-2.0-or-later (WordPress.org rejects non-GPL-compatible plugins) |
-| `languages/tazella-gift-cards.pot` | Generated with `wp i18n make-pot . languages/tazella-gift-cards.pot`; every string is already wrapped in `__()`/`esc_html__()` with the `tazella-gift-cards` domain, but nothing extracts it |
-| `.distignore` | Excludes `tests/`, `composer.json`, `phpunit.xml`, `.github/` from the ZIP |
-| `CHANGELOG.md` | Human-readable history; `readme.txt` changelog mirrors it |
-| `assets/` (WP.org) | `icon-128x128.png`, `icon-256x256.png`, `banner-772x250.png`, optional `screenshot-1.png…` |
+| File | Why it is required | Status |
+|---|---|---|
+| `readme.txt` | WordPress.org listing format: `=== Tazella Gift Cards ===`, `Requires at least`, `Tested up to`, `Requires PHP`, `Stable tag`, `License`, `== Description ==`, `== Installation ==`, `== Frequently Asked Questions ==`, `== Changelog ==`, `== Upgrade Notice ==`, plus `== Screenshots ==` | ✅ shipped — `Stable tag: 0.2.4`; `== Screenshots ==` is omitted because no screenshots ship |
+| `uninstall.php` | Deletes gateway options only if the store opted in; WordPress.org requires a clean uninstall path | ✅ shipped — opt-in via the `TAZELLA_WC_REMOVE_DATA_ON_UNINSTALL` constant or the `tazella_gift_cards_remove_data_on_uninstall` option; the hold-sweep cron is cleared unconditionally; multisite loop |
+| `LICENSE.txt` | GPL-2.0-or-later (WordPress.org rejects non-GPL-compatible plugins) | ✅ shipped — notice plus the full GPLv2 text; `composer.json` relicensed from `proprietary`, and the plugin header gained `License`/`License URI`/`Domain Path` |
+| `languages/tazella-gift-cards.pot` | Generated with `wp i18n make-pot . languages/tazella-gift-cards.pot`; every string is already wrapped in `__()`/`esc_html__()` with the `tazella-gift-cards` domain, but nothing extracts it | ✅ shipped — 61 msgids, regenerable with `npm run pot:wordpress` → `scripts/make-pot.mjs`. `wp i18n make-pot` is unavailable in this environment, so the extractor is a dependency-free stand-in |
+| `.distignore` | Excludes `tests/`, `composer.json`, `phpunit.xml`, `.github/` from the ZIP | ✅ shipped — and `scripts/package-wordpress-plugin.mjs` now skips the same files, so both archiving paths agree |
+| `CHANGELOG.md` | Human-readable history; `readme.txt` changelog mirrors it | ✅ shipped |
+| `assets/` (WP.org) | `icon-128x128.png`, `icon-256x256.png`, `banner-772x250.png`, optional `screenshot-1.png…` | **Open** — these are WP.org SVN listing assets and do not exist yet; the plugin's own `assets/` (css/images/js) is unrelated |
 
 ### 4.2 Distribution decision
 Two mutually exclusive paths; pick one before touching versions.
@@ -287,6 +296,8 @@ Two mutually exclusive paths; pick one before touching versions.
 2. **Self-hosted** — keep the ZIP link and add an update mechanism (`Update URI` header + a JSON endpoint, or a service such as a private update server). Without one, every merchant is stuck on the version they downloaded.
 
 Either way: bump to `0.2.4`, rebuild the ZIP, commit the regenerated `web/public/downloads/tazella-gift-cards.zip`, and confirm the version shown on the download page matches.
+
+**Status:** the release half is done. `0.2.4` is in the plugin header, `TAZELLA_WC_PLUGIN_VERSION`, `composer.json`, the plugin `README.md` and `PLUGIN_VERSION` on the public page; the versioned ZIP and `web/public/downloads/tazella-gift-cards.zip` are rebuilt and committed (15 entries, no `tests/`, no `.distignore`). **The distribution decision itself is still open** — nothing has been submitted to WordPress.org and the self-hosted path has no update endpoint.
 
 ### 4.3 WordPress standards compliance to add
 - `phpcs` with `WordPress-Extra` + `WordPress-Docs` + `PHPCompatibilityWP` (`Requires PHP: 7.4` is declared — prove it).
@@ -342,17 +353,17 @@ Items 1–10 run against the sandbox harness; item 11 against production with a 
 
 ## 6. Ordered plan
 
-| Phase | Work | Done when |
-|---|---|---|
-| 0 (today) | Revoke unbound credentials, publish keys visible in dashboard, fix `API_BASE` on the public page, publish the doc | Vendor can copy a `pk_` any time |
-| 1 | Version tags + CI matrix + tests (R1, R5, R6) | CI green on all four, tag exists |
-| 2 | RN build output + npm publish | `npm i @tazella/giftcard-sdk` works |
-| 3 | Flutter `baseUrl` + CHANGELOG + tests + pub.dev publish | `flutter pub add tazella_giftcard_sdk` works |
-| 4 | iOS dismiss/error fixes + privacy manifest + tag + pod trunk push | `pod install` and SPM resolve |
-| 5 | Android wrapper + publishing + callback fix + Maven Central | `implementation("com.tazella:giftcard-sdk:0.1.0")` resolves |
-| 6 | WordPress: `readme.txt`, `uninstall.php`, `LICENSE.txt`, POT, `.distignore`, Plugin Check, 0.2.4 ZIP | Plugin Check clean, ZIP rebuilt |
-| 7 | WordPress: distribution choice + update path | Merchant can update without re-downloading |
-| 8 | Production credentials, real purchase + refund per SDK | Ledger balances after each test |
+| Phase | Work | Done when | Status |
+|---|---|---|---|
+| 0 (today) | Revoke unbound credentials, publish keys visible in dashboard, fix `API_BASE` on the public page, publish the doc | Vendor can copy a `pk_` any time | **Open** — the doc is published; the other three are untouched |
+| 1 | Version tags + CI matrix + tests (R1, R5, R6) | CI green on all four, tag exists | **Open** — still 0 tags and 0 SDK tests; `mobile.yml` covers only the Expo app |
+| 2 | RN build output + npm publish | `npm i @tazella/giftcard-sdk` works | Build output ✅; publish blocked on a tag and an `NPM_TOKEN` |
+| 3 | Flutter `baseUrl` + CHANGELOG + tests + pub.dev publish | `flutter pub add tazella_giftcard_sdk` works | `baseUrl` ✅; CHANGELOG, tests and publish open |
+| 4 | iOS dismiss/error fixes + privacy manifest + tag + pod trunk push | `pod install` and SPM resolve | Code fixes ✅; privacy manifest, tag and publish open |
+| 5 | Android wrapper + publishing + callback fix + Maven Central | `implementation("com.tazella:giftcard-sdk:0.1.0")` resolves | Build config ✅ (never compiled); tag and publish open |
+| 6 | WordPress: `readme.txt`, `uninstall.php`, `LICENSE.txt`, POT, `.distignore`, Plugin Check, 0.2.4 ZIP | Plugin Check clean, ZIP rebuilt | Files and ZIP ✅; **Plugin Check has still not run** |
+| 7 | WordPress: distribution choice + update path | Merchant can update without re-downloading | **Open** |
+| 8 | Production credentials, real purchase + refund per SDK | Ledger balances after each test | **Open** — owner action |
 
 ---
 
