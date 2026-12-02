@@ -29,6 +29,48 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
     null;
 
   const admin = createAdminClient();
+
+  // Safe public preview with static demo data (no DB, no real claim).
+  if (token === 'demo-preview') {
+    const gift = {
+      product_title: 'Coffee & Dessert Treat',
+      vendor_name: 'Brew & Bloom Cafe',
+      amount_minor: 15000,
+      sender_name: 'Sara',
+      gift_message: 'Hope this makes your day a little sweeter. Enjoy your coffee and take a moment for yourself!',
+      gift_cover_id: null,
+      gift_media: null,
+    } as any;
+    const appUrl = `tazella://claim/${token}`;
+    return (
+      <main className="section">
+        <div className="container" style={{ maxWidth: 640 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+            <Logo />
+          </div>
+          <ClaimReveal kind="gift" label={gift.product_title ?? 'Tazella gift card'} appUrl={appUrl}>
+            <p className="eyebrow mint" style={{ marginTop: 12 }}>
+              {gift.sender_name ? `${gift.sender_name} sent you a gift` : 'You received a gift card'}
+            </p>
+            <h1 style={{ marginTop: 8 }}>{gift.product_title ?? 'Tazella gift card'}</h1>
+            <p className="muted" style={{ marginTop: 8 }}>
+              {gift.vendor_name ?? 'Tazella'}
+              {gift.amount_minor > 0 ? <> · {formatMoney(gift.amount_minor, locale)}</> : null}
+            </p>
+            {gift.gift_message ? (
+              <p className="small" style={{ marginTop: 16, padding: 14, borderLeft: '3px solid var(--ink)', background: 'var(--surface-soft)', textAlign: 'start' }}>
+                {gift.gift_message}
+              </p>
+            ) : null}
+            <p className="small muted" style={{ marginTop: 14 }}>
+              Download the app to save your gift, read your notes, and redeem it when you&apos;re ready.
+            </p>
+          </ClaimReveal>
+        </div>
+      </main>
+    );
+  }
+
   const preview = await admin.rpc('claim_preview', { p_token: token, p_source: visitorIp });
   if (preview.error) throw new Error(`claim_preview failed: ${preview.error.message}`);
   const data: unknown = preview.data;
