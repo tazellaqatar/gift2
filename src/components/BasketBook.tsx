@@ -141,14 +141,16 @@ function clampNoteOffset(
   width: number,
   gap: number,
   contentWidth: number,
+  contentHeight: number,
   rtl = false,
 ): { x: number; y: number } {
   // The collage is `row-reverse` in Arabic, so column 0 sits on the right.
   // Mirroring the base keeps the drag bounds matching what the eye sees.
   const base = (rtl ? 1 - column : column) * (width + gap);
+  const maxY = Math.max(240, contentHeight - 24);
   return {
     x: Math.max(-base + 2, Math.min(contentWidth - width - base - 2, value?.x ?? 0)),
-    y: Math.max(-70, Math.min(520, value?.y ?? 0)),
+    y: Math.max(-maxY, Math.min(maxY, value?.y ?? 0)),
   };
 }
 
@@ -247,6 +249,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
   // A note being dragged stops the page scrolling underneath it.
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [offsets, setOffsets] = useState<Record<string, { x: number; y: number }>>({});
+  const [pagesHeight, setPagesHeight] = useState(400);
   const [pageIndex, setPageIndex] = useState(0);
   const [recording, setRecording] = useState(false);
   const [gifSheetOpen, setGifSheetOpen] = useState(false);
@@ -288,7 +291,15 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
           if (!val || typeof val.x !== 'number' || typeof val.y !== 'number') continue;
           const idx = messagesRef.current.findIndex((p) => p.id === id);
           const column = idx >= 0 ? idx % 2 : 0;
-          clamped[id] = clampNoteOffset(val, column, cardWidth, cardGap, cardWidth * 2 + cardGap, rtl);
+          clamped[id] = clampNoteOffset(
+            val,
+            column,
+            cardWidth,
+            cardGap,
+            cardWidth * 2 + cardGap,
+            pagesHeight,
+            rtl,
+          );
         }
         if (!alive) return;
         setOffsets(clamped);
@@ -298,20 +309,28 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
     return () => {
       alive = false;
     };
-  }, [layoutKey, cardWidth, cardGap, rtl]);
+  }, [layoutKey, cardWidth, cardGap, rtl, pagesHeight]);
 
   const moveNote = useCallback(
     (id: string, next: { x: number; y: number }) => {
       setOffsets((current) => {
         const idx = messagesRef.current.findIndex((p) => p.id === id);
         const column = idx >= 0 ? idx % 2 : 0;
-        const clamped = clampNoteOffset(next, column, cardWidth, cardGap, cardWidth * 2 + cardGap, rtl);
+        const clamped = clampNoteOffset(
+          next,
+          column,
+          cardWidth,
+          cardGap,
+          cardWidth * 2 + cardGap,
+          pagesHeight,
+          rtl,
+        );
         const merged = { ...current, [id]: clamped };
         AsyncStorage.setItem(layoutKey, JSON.stringify(merged)).catch(() => undefined);
         return merged;
       });
     },
-    [layoutKey, cardWidth, cardGap, rtl],
+    [layoutKey, cardWidth, cardGap, rtl, pagesHeight],
   );
 
   // Stable across renders so a note's drag responder is not rebuilt mid-gesture.
@@ -609,6 +628,10 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
               ) : null}
 
               <View
+                onLayout={(e) => {
+                  const h = Math.round(e.nativeEvent.layout.height);
+                  if (h > 0) setPagesHeight((current) => (current === h ? current : h));
+                }}
                 style={[
                   styles.pages,
                   {
@@ -648,6 +671,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                                 cardWidth,
                                 cardGap,
                                 cardWidth * 2 + cardGap,
+                                pagesHeight,
                                 rtl,
                               );
                               return (
@@ -661,6 +685,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                                   gap={cardGap}
                                   column={column}
                                   contentWidth={cardWidth * 2 + cardGap}
+                                  contentHeight={pagesHeight}
                                   offsetX={clamped.x}
                                   offsetY={clamped.y}
                                   onMoved={moveNote}
@@ -943,6 +968,7 @@ const ScrapNote = React.memo(function ScrapNote({
   gap,
   column,
   contentWidth,
+  contentHeight,
   offsetX,
   offsetY,
   onMoved,
@@ -959,6 +985,7 @@ const ScrapNote = React.memo(function ScrapNote({
   gap: number;
   column: number;
   contentWidth: number;
+  contentHeight: number;
   offsetX: number;
   offsetY: number;
   onMoved: (id: string, next: { x: number; y: number }) => void;
@@ -978,7 +1005,7 @@ const ScrapNote = React.memo(function ScrapNote({
   // so a render (typing, a realtime update, a note being added) can never tear
   // down a drag halfway through.
   const offsetRef = useRef({ x: offsetX, y: offsetY });
-  const boundsRef = useRef({ column, width, gap, contentWidth, rtl });
+  const boundsRef = useRef({ column, width, gap, contentWidth, contentHeight, rtl });
   const startRef = useRef({ x: offsetX, y: offsetY });
   const pageIdRef = useRef(page.id);
   const onMovedRef = useRef(onMoved);
@@ -991,8 +1018,8 @@ const ScrapNote = React.memo(function ScrapNote({
   }, [offsetX, offsetY, pos]);
 
   useEffect(() => {
-    boundsRef.current = { column, width, gap, contentWidth, rtl };
-  }, [column, width, gap, contentWidth, rtl]);
+    boundsRef.current = { column, width, gap, contentWidth, contentHeight, rtl };
+  }, [column, width, gap, contentWidth, contentHeight, rtl]);
 
   useEffect(() => {
     pageIdRef.current = page.id;
@@ -1010,12 +1037,13 @@ const ScrapNote = React.memo(function ScrapNote({
     const place = (start: { x: number; y: number }, dx: number, dy: number) => {
       const bounds = boundsRef.current;
       const base = (bounds.rtl ? 1 - bounds.column : bounds.column) * (bounds.width + bounds.gap);
+      const maxY = Math.max(240, bounds.contentHeight - 24);
       return {
         x: Math.max(
           -base + 2,
           Math.min(bounds.contentWidth - bounds.width - base - 2, start.x + dx),
         ),
-        y: Math.max(-70, Math.min(520, start.y + dy)),
+        y: Math.max(-maxY, Math.min(maxY, start.y + dy)),
       };
     };
     // The refs are only read inside the gesture callbacks (after render), which
