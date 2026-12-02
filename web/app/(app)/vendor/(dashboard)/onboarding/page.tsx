@@ -23,16 +23,23 @@ const STEPS: WizardStep[] = [
 
 const BUSINESS_TYPES = [
   {
-    key: 'home',
-    title: 'Home business / independent',
-    body: 'You run the business yourself or from home. No corporate paperwork is required.',
-  },
-  {
     key: 'company',
     title: 'Company / corporate',
     body: 'A registered company. You will add commercial registration documents later.',
   },
 ];
+
+/**
+ * "Home business / independent" is paused for now: it is not offered in the
+ * onboarding flow, and new businesses are set up as companies. A vendor that
+ * already selected it keeps the option checked so their saved value is not
+ * silently overwritten.
+ */
+const HOME_BUSINESS_TYPE = {
+  key: 'home',
+  title: 'Home business / independent',
+  body: 'You run the business yourself or from home. No corporate paperwork is required.',
+};
 
 const INTENTS = [
   { key: 'gift_cards', title: 'Gift cards', body: 'A fixed amount the customer can spend with you.' },
@@ -62,6 +69,9 @@ export default async function VendorOnboardingPage({
 
   const intents = Array.isArray(vendor.intents) ? vendor.intents : [];
   const businessType = vendor.business_type ?? '';
+  // Only an existing home business still sees its current choice.
+  const businessTypeOptions =
+    businessType === 'home' ? [HOME_BUSINESS_TYPE, ...BUSINESS_TYPES] : BUSINESS_TYPES;
 
   const notice =
     params.welcome === '1'
@@ -201,14 +211,17 @@ export default async function VendorOnboardingPage({
                     <div className="field full">
                       <span className="field-label">Business type</span>
                       <div className="choice-grid">
-                        {BUSINESS_TYPES.map((type) => (
+                        {businessTypeOptions.map((type) => (
                           <label key={type.key} className="card choice-card choice-card-description">
                             <span className="choice-card-main">
                               <input
                                 type="radio"
                                 name="business_type"
                                 value={type.key}
-                                defaultChecked={businessType === type.key}
+                                required
+                                defaultChecked={
+                                  businessType ? businessType === type.key : type.key === 'company'
+                                }
                               />
                               <strong>{type.title}</strong>
                             </span>
