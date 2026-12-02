@@ -5,7 +5,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import {
-  Keyboard,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -108,11 +107,6 @@ function NotePaper({
   removeLabel,
   attachments = [],
   onRemoveAttachment,
-  showTools,
-  onAddPhoto,
-  onAddGif,
-  onAddVideo,
-  onAddVoice,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -122,11 +116,6 @@ function NotePaper({
   removeLabel: string;
   attachments?: CardBackAttachment[];
   onRemoveAttachment?: (id: string) => void;
-  showTools?: boolean;
-  onAddPhoto?: () => void;
-  onAddGif?: () => void;
-  onAddVideo?: () => void;
-  onAddVoice?: () => void;
 }) {
   const inputRef = useRef<any>(null);
   // Writing starts here (consistent so it doesn't jump when keyboard toggles).
@@ -138,25 +127,12 @@ function NotePaper({
   const lineStart = 24;
   const lineCount = Math.max(4, Math.floor((paperHeight - lineStart - 16) / lineStep));
   return (
-    <Pressable
-      onPress={() => {
-        if (showTools) Keyboard.dismiss();
-      }}
-      style={[styles.notePaper, { height: paperHeight, paddingTop: topOffset }]}
-    >
+    <View style={[styles.notePaper, { height: paperHeight, paddingTop: topOffset }]}>
       <View pointerEvents="none" style={styles.paperTexture}>
         {Array.from({ length: lineCount }).map((_, i) => (
           <View key={i} style={[styles.ruledLine, { top: lineStart + i * lineStep }]} />
         ))}
       </View>
-      {showTools ? (
-        <View style={styles.noteTools}>
-          {onAddPhoto ? <Pressable onPress={onAddPhoto} accessibilityRole="button" style={styles.noteToolBtn}><Glyph name="camera" size={15} color={colors.text} /></Pressable> : null}
-          {onAddGif ? <Pressable onPress={onAddGif} accessibilityRole="button" style={styles.noteToolBtn}><Glyph name="image" size={15} color={colors.text} /></Pressable> : null}
-          {onAddVideo ? <Pressable onPress={onAddVideo} accessibilityRole="button" style={styles.noteToolBtn}><Glyph name="video" size={15} color={colors.text} /></Pressable> : null}
-          {onAddVoice ? <Pressable onPress={onAddVoice} accessibilityRole="button" style={styles.noteToolBtn}><Glyph name="mic" size={15} color={colors.text} /></Pressable> : null}
-        </View>
-      ) : null}
       {onRemove ? (
         <Pressable
           onPress={onRemove}
@@ -203,7 +179,7 @@ function NotePaper({
           ))}
         </View>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
@@ -262,13 +238,6 @@ export function CardBack({
   const scrollX = useSharedValue(0);
   const initialPage = leadingPage ? 1 : 0;
   const [page, setPage] = useState(initialPage);
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
-
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -320,13 +289,8 @@ export function CardBack({
       removeLabel={t('send.removeMedia')}
       attachments={mainAttachments}
       onRemoveAttachment={(id) => onMainAttachmentsChange?.(mainAttachments.filter((a) => a.id !== id))}
-      showTools={keyboardVisible && page === (leadingPage ? 1 : 0)}
-      onAddPhoto={onAddPhoto}
-      onAddGif={onAddGif}
-      onAddVideo={onAddVideo}
-      onAddVoice={onAddVoice}
     />,
-    ...items.map((item, itemIndex) =>
+    ...items.map((item) =>
       item.type === 'note'
         ? (
           <NotePaper
@@ -339,11 +303,6 @@ export function CardBack({
             removeLabel={t('send.removeMedia')}
             attachments={item.attachments}
             onRemoveAttachment={(id) => onItemsChange(items.map((entry) => (entry.id === item.id ? { ...entry, attachments: (entry.attachments ?? []).filter((a) => a.id !== id) } : entry)))}
-            showTools={keyboardVisible && page === (leadingPage ? 1 : 0) + 1 + itemIndex}
-            onAddPhoto={onAddPhoto}
-            onAddGif={onAddGif}
-            onAddVideo={onAddVideo}
-            onAddVoice={onAddVoice}
           />
         )
         : (
@@ -398,6 +357,12 @@ export function CardBack({
           <Pressable onPress={onAddVideo} accessibilityRole="button" style={styles.skeletonBtn}>
             <Glyph name="video" size={16} color={colors.text} />
             <Text style={styles.skeletonBtnLabel}>{t('send.addVideo')}</Text>
+          </Pressable>
+        ) : null}
+        {onAddVoice ? (
+          <Pressable onPress={onAddVoice} accessibilityRole="button" style={styles.skeletonBtn}>
+            <Glyph name="mic" size={16} color={colors.text} />
+            <Text style={styles.skeletonBtnLabel}>{t('send.addVoiceNote')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -492,26 +457,6 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
-  },
-  noteTools: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 6,
-    zIndex: 3,
-  },
-  noteToolBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   noteInput: {
     flex: 1,
