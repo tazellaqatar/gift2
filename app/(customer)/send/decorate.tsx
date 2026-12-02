@@ -120,7 +120,7 @@ export default function DecorateScreen() {
   return (
     <Screen scroll={false} hideBlobs style={styles.screen} contentStyle={styles.content}>
       <View style={styles.header}>
-        <BackButton onPress={() => router.back()} />
+        <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <Pressable
           onPress={() => router.push('/(customer)/send/preview')}
           accessibilityRole="button"

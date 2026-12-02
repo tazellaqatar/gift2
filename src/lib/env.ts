@@ -11,6 +11,8 @@ export const env = {
   siteUrl: process.env.EXPO_PUBLIC_SITE_URL ?? '',
   /** Public endpoint of the login gate Edge Function used to rate-limit sign-ins. */
   authGateUrl: process.env.EXPO_PUBLIC_AUTH_GATE_URL ?? '',
+  /** GIPHY API key for the in-app GIF picker. Free key from developers.giphy.com. */
+  giphyApiKey: process.env.EXPO_PUBLIC_GIPHY_API_KEY ?? '',
 };
 
 /** True when Supabase credentials have been provided. */

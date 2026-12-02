@@ -1,20 +1,21 @@
 // src/components/GifSheet.tsx
-// The "Choose a GIF" sheet from the reference: a white sheet that rises over
-// the card builder, with a search field and a grid of the sender's own GIFs /
-// recent images. Tapping one attaches it to the card back.
-import React, { useEffect, useState } from 'react';
+// The "Choose a GIF" sheet: search and pick from GIPHY's free GIF library.
+// Tapping one returns its URL to the card builder / basket book.
+import React, { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import {
-  AssetField,
-  MediaType,
-  Query,
-  requestPermissionsAsync,
-  type SortDescriptor,
-} from 'expo-media-library';
-import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
+import { env } from '../lib/env';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '../theme';
 import { Glyph } from './Glyph';
 import { TextField } from './TextField';
@@ -27,8 +28,56 @@ interface GifSheetProps {
 
 interface Choice {
   id: string;
-  uri: string;
-  name: string;
+  /** Small preview for the grid. */
+  preview: string;
+  /** Full-size GIF attached to the card. */
+  url: string;
+  label: string;
+}
+
+const GIPHY_BASE = 'https://api.giphy.com/v1/gifs';
+const PAGE_SIZE = 24;
+
+async function fetchGiphy(query: string, signal: AbortSignal): Promise<Choice[]> {
+  const key = env.giphyApiKey;
+  if (!key) return [];
+  const trimmed = query.trim();
+  const endpoint = trimmed ? `${GIPHY_BASE}/search` : `${GIPHY_BASE}/trending`;
+  const params = new URLSearchParams({
+    api_key: key,
+    limit: String(PAGE_SIZE),
+    rating: 'g',
+    bundle: 'messaging_non_clips',
+  });
+  if (trimmed) {
+    params.set('q', trimmed);
+    params.set('lang', 'en');
+  }
+  const res = await fetch(`${endpoint}?${params.toString()}`, { signal });
+  if (!res.ok) throw new Error(`GIPHY ${res.status}`);
+  const json = (await res.json()) as {
+    data?: {
+      id?: string;
+      title?: string;
+      images?: {
+        fixed_width?: { url?: string; webp?: string };
+        original?: { url?: string };
+        downsized_medium?: { url?: string };
+      };
+    }[];
+  };
+  return (json.data ?? [])
+    .map((item) => {
+      const preview = item.images?.fixed_width?.webp || item.images?.fixed_width?.url || '';
+      const url =
+        item.images?.downsized_medium?.url ||
+        item.images?.original?.url ||
+        item.images?.fixed_width?.url ||
+        '';
+      if (!item.id || !url) return null;
+      return { id: item.id, preview: preview || url, url, label: item.title || 'GIF' } satisfies Choice;
+    })
+    .filter((item): item is Choice => item !== null);
 }
 
 export function GifSheet({ visible, onClose, onPick }: GifSheetProps) {
@@ -36,60 +85,66 @@ export function GifSheet({ visible, onClose, onPick }: GifSheetProps) {
   const { width, height } = useWindowDimensions();
   const [choices, setChoices] = useState<Choice[]>([]);
   const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const slide = useSharedValue(0);
-
-  async function load() {
-    try {
-      const permission = await requestPermissionsAsync();
-      if (!permission.granted) return;
-      const sort: SortDescriptor = { key: AssetField.CREATION_TIME, ascending: false };
-      const assets = await new Query()
-        .eq(AssetField.MEDIA_TYPE, MediaType.IMAGE)
-        .orderBy(sort)
-        .limit(48)
-        .exe();
-      const gifs: Choice[] = [];
-      const others: Choice[] = [];
-      for (const asset of assets) {
-        try {
-          const [name, uri] = await Promise.all([asset.getFilename(), asset.getUri()]);
-          const choice = { id: asset.id, uri, name: name ?? '' };
-          if (/\.gif$/i.test(choice.name)) gifs.push(choice);
-          else others.push(choice);
-        } catch {
-          // Skip assets we cannot resolve.
-        }
-      }
-      // Prefer GIFs, but fall back to recent pictures so the sheet is useful.
-      setChoices([...gifs, ...others].slice(0, 36));
-    } catch (error) {
-      console.error('[gif-sheet] library query failed', error);
-    }
-  }
+  const requestId = useRef(0);
 
   useEffect(() => {
-    if (visible) {
-      slide.value = withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) });
-      // Defer to a task so the async permission query (and its setState)
-      // does not run synchronously inside the effect body.
-      const handle = setTimeout(() => { void load(); }, 0);
-      return () => clearTimeout(handle);
+    if (!visible) {
+      slide.value = 0;
+      return;
     }
-    slide.value = 0;
-  }, [visible]);
+    slide.value = withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) });
+  }, [visible, slide]);
+
+  useEffect(() => {
+    if (!visible || !env.giphyApiKey) return;
+
+    const id = ++requestId.current;
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => {
+        setLoading(true);
+        setError(null);
+        fetchGiphy(query, controller.signal)
+          .then((items) => {
+            if (requestId.current !== id) return;
+            setChoices(items);
+          })
+          .catch((err) => {
+            if (requestId.current !== id || controller.signal.aborted) return;
+            console.error('[gif-sheet] GIPHY request failed', err);
+            setError(t('cardBack.gifSearchFailed'));
+            setChoices([]);
+          })
+          .finally(() => {
+            if (requestId.current === id) setLoading(false);
+          });
+      },
+      query.trim() ? 350 : 0,
+    );
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [visible, query, t]);
 
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - slide.value) * height }],
   }));
 
-  const shown = query.trim()
-    ? choices.filter((choice) => choice.name.toLowerCase().includes(query.trim().toLowerCase()))
-    : choices;
   const columns = 3;
-  const thumb = Math.floor((width - spacing.gutter * 2 - spacing.sm * (columns - 1)) / columns);
+  // Sheet has 2px left+right borders; grid has gutter padding on both sides.
+  const sheetInnerWidth = width - 4;
+  const thumb = Math.floor((sheetInnerWidth - spacing.gutter * 2 - spacing.sm * (columns - 1)) / columns);
+  const hasKey = Boolean(env.giphyApiKey);
+
+  if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('cardBack.close')} />
       <Animated.View style={[styles.sheet, { maxHeight: height * 0.82 }, sheetStyle]}>
         <View style={styles.grabber} />
@@ -105,25 +160,46 @@ export function GifSheet({ visible, onClose, onPick }: GifSheetProps) {
             value={query}
             onChangeText={setQuery}
             placeholder={t('cardBack.searchGifs')}
+            editable={hasKey}
           />
         </View>
-        <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
-          {shown.map((choice) => (
-            <Pressable
-              key={choice.id}
-              onPress={() => onPick(choice.uri)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.thumb, { width: thumb, height: thumb }, pressed && styles.pressed]}
-            >
-              <Image source={choice.uri} style={styles.image} contentFit="cover" cachePolicy="memory-disk" />
-            </Pressable>
-          ))}
-          {shown.length === 0 ? (
-            <Text style={styles.empty}>{t('cardBack.noGifs')}</Text>
-          ) : null}
-        </ScrollView>
+
+        {!hasKey ? (
+          <View style={styles.center}>
+            <Text style={styles.empty}>{t('cardBack.gifUnavailable')}</Text>
+          </View>
+        ) : loading && choices.length === 0 ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.text} />
+          </View>
+        ) : error ? (
+          <View style={styles.center}>
+            <Text style={styles.empty}>{error}</Text>
+          </View>
+        ) : (
+          <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
+            {choices.map((choice) => (
+              <Pressable
+                key={choice.id}
+                onPress={() => onPick(choice.url)}
+                accessibilityRole="button"
+                accessibilityLabel={choice.label}
+                style={({ pressed }) => [styles.thumb, { width: thumb, height: thumb }, pressed && styles.pressed]}
+              >
+                <Image source={choice.preview} style={styles.image} contentFit="cover" cachePolicy="memory-disk" />
+              </Pressable>
+            ))}
+            {!loading && choices.length === 0 ? (
+              <Text style={styles.empty}>{t('cardBack.noGifs')}</Text>
+            ) : null}
+          </ScrollView>
+        )}
+
+        <View style={styles.footer}>
+          <Text style={styles.attribution}>{t('cardBack.gifPoweredBy')}</Text>
+        </View>
       </Animated.View>
-    </Modal>
+    </View>
   );
 }
 
@@ -141,9 +217,12 @@ const styles = themedStyles(() => ({
   roundPlaceholder: { width: 40, height: 40 },
   title: { fontFamily: fonts.extrabold, fontSize: fontSizes.lg, color: colors.text },
   searchWrap: { paddingHorizontal: spacing.gutter },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.gutter, paddingBottom: spacing.xxl },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.gutter, paddingBottom: spacing.md },
   thumb: { borderRadius: radii.md, borderWidth: 2, borderColor: colors.border, overflow: 'hidden', backgroundColor: colors.surfaceAlt },
   image: { width: '100%', height: '100%' },
-  empty: { width: '100%', textAlign: 'center', paddingVertical: spacing.xl, fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
+  center: { minHeight: 180, alignItems: 'center', justifyContent: 'center', padding: spacing.gutter },
+  empty: { width: '100%', textAlign: 'center', paddingVertical: spacing.lg, fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
+  footer: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.md, paddingTop: spacing.xs, alignItems: 'center' },
+  attribution: { fontFamily: fonts.semibold, fontSize: fontSizes.xs, color: colors.textMuted, letterSpacing: 0.4 },
   pressed: { opacity: 0.82 },
 }));

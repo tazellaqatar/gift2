@@ -34,7 +34,7 @@ export default function SendRecipientScreen() {
         subtitle={t('send.recipientSubtitle')}
         step={0}
         total={5}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       {draft.recipient ? (

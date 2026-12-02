@@ -1,7 +1,6 @@
 // src/components/VoiceNoteSheet.tsx
-// The voice-note screen from the reference: a green full-screen sheet with a
-// white paper card, a language pill, a hand-drawn waveform, a timer, a red stop
-// button and a delete button. Saving returns the recording to the card back.
+// Records a voice note for the card/basket book. Styled as a bottom sheet to
+// match the rest of the app.
 import React, { useEffect } from 'react';
 import {
   AudioModule,
@@ -10,7 +9,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -31,13 +30,15 @@ function clock(ms: number): string {
 
 export function VoiceNoteSheet({ visible, onClose, onSave }: VoiceNoteSheetProps) {
   const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
-  const state = useAudioRecorderState(recorder);
+  // Poll fast enough that the timer and the wave visibly move while speaking.
+  const state = useAudioRecorderState(recorder, 100);
   const entering = useSharedValue(0);
 
   useEffect(() => {
     entering.value = visible
-      ? withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) })
+      ? withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) })
       : 0;
     if (visible) {
       (async () => {
@@ -52,13 +53,23 @@ export function VoiceNoteSheet({ visible, onClose, onSave }: VoiceNoteSheetProps
         }
       })();
     }
-  }, [visible]);
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function stop() {
     try {
       await recorder.stop();
     } catch {
       // Already stopped.
+    }
+  }
+
+  async function start() {
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+    } catch (error) {
+      console.error('[voice-sheet] record failed', error);
     }
   }
 
@@ -70,84 +81,184 @@ export function VoiceNoteSheet({ visible, onClose, onSave }: VoiceNoteSheetProps
   function save() {
     stop().catch(() => undefined);
     if (recorder.uri) onSave(recorder.uri, Math.round(state.durationMillis ?? 0));
+    else onClose();
   }
 
-  const style = useAnimatedStyle(() => ({
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - entering.value) * 60 }],
     opacity: entering.value,
-    transform: [{ translateY: (1 - entering.value) * 40 }],
   }));
 
+  if (!visible) return null;
+
+  const durationMs = state.durationMillis ?? 0;
+  const seconds = Math.max(1, durationMs / 1000);
+
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={discard}>
-      <Animated.View style={[styles.screen, style]}>
-        <View style={styles.top}>
-          <Pressable onPress={discard} accessibilityRole="button" style={styles.round}>
-            <Glyph name="x" size={22} color={colors.ink} />
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Pressable style={styles.scrim} onPress={discard} accessibilityRole="button" accessibilityLabel={t('common.close')} />
+      <Animated.View style={[styles.sheet, { maxHeight: height * 0.72 }, sheetStyle]}>
+        <View style={styles.grabber} />
+        <View style={styles.head}>
+          <Pressable onPress={discard} accessibilityRole="button" style={styles.round} hitSlop={6}>
+            <Glyph name="x" size={20} color={colors.ink} />
           </Pressable>
+          <Text style={styles.title}>{t('send.addVoiceNote')}</Text>
+          <View style={styles.roundPlaceholder} />
         </View>
-        <Text style={styles.eyebrow}>{t('send.addVoiceNote')}</Text>
 
-        <View style={styles.card}>
-          <View style={styles.paper}>
-            <Pressable accessibilityRole="button" style={styles.language}>
-              <Text style={styles.languageLabel}>{t('cardBack.language')}</Text>
-              <Glyph name="chevronDown" size={14} color={colors.text} />
-            </Pressable>
-
-            <VoiceWaveform
-              durationSeconds={Math.max(1, (state.durationMillis ?? 1000) / 1000)}
-              liveLevel={state.isRecording ? 0.35 : 0}
-              width={200}
-              height={44}
-            />
-
-            <View style={styles.timeRow}>
-              <Text style={styles.dash}>—</Text>
-              <Text style={styles.time}>{clock(state.durationMillis ?? 0)} / {clock(60_000)}</Text>
+        <View style={styles.body}>
+          <View style={styles.waveCard}>
+            <View style={styles.waveTop}>
+              <View style={[styles.liveDot, state.isRecording && styles.liveDotActive]} />
+              <Text style={styles.liveLabel}>
+                {state.isRecording ? t('send.recording') : t('send.voiceNote')}
+              </Text>
             </View>
+            <VoiceWaveform
+              durationSeconds={seconds}
+              liveLevel={state.isRecording ? 0.35 : 0}
+              width={Math.min(260, width - spacing.gutter * 2 - spacing.lg * 2 - 8)}
+              height={52}
+              barColor={colors.ink}
+            />
+            <Text style={styles.timer}>{clock(durationMs)}</Text>
+          </View>
+
+          <View style={styles.controls}>
+            <Pressable
+              onPress={discard}
+              accessibilityRole="button"
+              accessibilityLabel={t('send.removeMedia')}
+              style={({ pressed }) => [styles.sideBtn, pressed && styles.pressed]}
+            >
+              <Glyph name="trash" size={20} color={colors.text} />
+            </Pressable>
 
             <Pressable
-              onPress={state.isRecording ? stop : () => recorder.record()}
+              onPress={() => (state.isRecording ? stop() : void start())}
               accessibilityRole="button"
-              accessibilityLabel={t('send.stopRecording')}
-              style={styles.stop}
+              accessibilityLabel={state.isRecording ? t('send.stopRecording') : t('send.addVoiceNote')}
+              style={({ pressed }) => [styles.recordBtn, pressed && styles.pressed]}
             >
-              <View style={styles.stopInner} />
+              {state.isRecording ? (
+                <View style={styles.stopSquare} />
+              ) : (
+                <Glyph name="mic" size={26} color={colors.textOnInk} />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={save}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.done')}
+              style={({ pressed }) => [styles.sideBtn, styles.saveBtn, pressed && styles.pressed]}
+            >
+              <Glyph name="check" size={20} color={colors.textOnInk} />
             </Pressable>
           </View>
-          <Pressable onPress={discard} accessibilityRole="button" accessibilityLabel={t('send.removeMedia')} style={styles.delete}>
-            <Glyph name="trash" size={18} color={colors.ink} />
-          </Pressable>
-        </View>
 
-        <Pressable onPress={save} accessibilityRole="button" style={styles.finish}>
-          <Glyph name="check" size={18} color={colors.textOnInk} />
-          <Text style={styles.finishLabel}>{t('common.done')}</Text>
-        </Pressable>
+          <Text style={styles.hint}>
+            {state.isRecording ? t('send.stopRecording') : t('common.done')}
+          </Text>
+        </View>
       </Animated.View>
-    </Modal>
+    </View>
   );
 }
 
 const styles = themedStyles(() => ({
-  screen: { flex: 1, backgroundColor: colors.coverEditor, paddingTop: spacing.lg, alignItems: 'center' },
-  top: { alignSelf: 'stretch', paddingHorizontal: spacing.gutter },
-  round: { width: 44, height: 44, borderRadius: radii.pill, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { fontFamily: fonts.extrabold, fontSize: fontSizes.sm, letterSpacing: 1.6, color: colors.onCover, textTransform: 'uppercase', marginVertical: spacing.md },
-  card: { alignItems: 'center' },
-  paper: {
-    width: 280, minHeight: 340, borderRadius: radii.lg,
-    borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface,
-    padding: spacing.md, alignItems: 'center', justifyContent: 'space-between', gap: spacing.md,
+  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.42)' },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopLeftRadius: radii.offer,
+    borderTopRightRadius: radii.offer,
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    borderRightWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
   },
-  language: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, borderWidth: 2, borderColor: colors.borderSoft, paddingHorizontal: spacing.md, paddingVertical: 5 },
-  languageLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.text },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dash: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
-  time: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
-  stop: { width: 56, height: 56, borderRadius: radii.pill, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
-  stopInner: { width: 18, height: 18, borderRadius: 3, backgroundColor: colors.surface },
-  delete: { width: 46, height: 46, borderRadius: radii.pill, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginTop: -20, zIndex: 2 },
-  finish: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.danger, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, marginTop: spacing.xl },
-  finishLabel: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.textOnInk },
+  grabber: {
+    alignSelf: 'center',
+    width: 44,
+    height: 5,
+    borderRadius: radii.pill,
+    backgroundColor: colors.borderSoft,
+    marginTop: 8,
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  round: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roundPlaceholder: { width: 40, height: 40 },
+  title: { fontFamily: fonts.extrabold, fontSize: fontSizes.lg, color: colors.text },
+  body: {
+    paddingHorizontal: spacing.gutter,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+    alignItems: 'center',
+  },
+  waveCard: {
+    width: '100%',
+    borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    padding: spacing.lg,
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  waveTop: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.borderSoft },
+  liveDotActive: { backgroundColor: colors.danger },
+  liveLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.textMuted },
+  timer: { fontFamily: fonts.extrabold, fontSize: fontSizes.xl, color: colors.text, letterSpacing: 0.5 },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
+  },
+  sideBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveBtn: { backgroundColor: colors.tealDark, borderColor: colors.border },
+  recordBtn: {
+    width: 72,
+    height: 72,
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stopSquare: { width: 24, height: 24, borderRadius: 6, backgroundColor: colors.textOnInk },
+  hint: { fontFamily: fonts.regular, fontSize: fontSizes.xs, color: colors.textMuted },
+  pressed: { opacity: 0.85 },
 }));

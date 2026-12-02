@@ -40,7 +40,7 @@ export default function GiftDetailScreen() {
   const { t, i18n } = useTranslation();
   const { id, title: paramTitle } = useLocalSearchParams<{ id: string; title?: string }>();
   const { user } = useAuth();
-  const { update } = useGiftDraft();
+  const { beginCompose } = useGiftDraft();
   const [offer, setOffer] = useState<Offer | null>(() => (id ? peekOffer(id) : null));
   const [loading, setLoading] = useState(Boolean(id) && !offer);
   const [error, setError] = useState(false);
@@ -63,7 +63,7 @@ export default function GiftDetailScreen() {
   if (loading) {
     return (
       <Screen>
-        <FlowHeader title={headerTitle} onBack={() => router.back()} />
+        <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <GiftSkeleton />
       </Screen>
     );
@@ -72,7 +72,7 @@ export default function GiftDetailScreen() {
   if (error) {
     return (
       <Screen>
-        <FlowHeader title={headerTitle} onBack={() => router.back()} />
+        <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <EmptyState
           title={t('states.error.title')}
           body={t('states.error.body')}
@@ -87,7 +87,7 @@ export default function GiftDetailScreen() {
   if (!offer) {
     return (
       <Screen>
-        <FlowHeader title={headerTitle} onBack={() => router.back()} />
+        <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <EmptyState
           title={t('states.not-found.title')}
           body={t('states.not-found.body')}
@@ -109,7 +109,7 @@ export default function GiftDetailScreen() {
       router.push('/(auth)/login');
       return;
     }
-    update({
+    beginCompose({
       offerId: offer.id,
       variantId: null,
       amountMinor: isExperience
@@ -123,7 +123,7 @@ export default function GiftDetailScreen() {
 
   return (
     <Screen>
-      <FlowHeader title={headerTitle} onBack={() => router.back()} />
+      <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
 
       <Card tone={tone === 'sky' ? 'sky' : tone}>
         <View style={styles.heroTop}>

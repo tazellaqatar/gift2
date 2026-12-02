@@ -417,15 +417,42 @@
       "giftBox": "صندوق هدية"
     },
     "coverWords": {
-      "thankYou": ["شكراً"],
-      "birthday": ["عيد", "ميلاد", "سعيد"],
-      "congrats": ["وقت", "الحفلة"],
-      "goodLuck": ["حظاً", "سعيداً"],
-      "anniversary": ["ذكرى", "سنوية"],
-      "love": ["بكل", "حب"],
-      "justBecause": ["أنت", "الأفضل"],
-      "treatYourself": ["دلّل", "نفسك"],
-      "giftBox": ["خصيصاً", "لك"]
+      "thankYou": [
+        "شكراً"
+      ],
+      "birthday": [
+        "عيد",
+        "ميلاد",
+        "سعيد"
+      ],
+      "congrats": [
+        "وقت",
+        "الحفلة"
+      ],
+      "goodLuck": [
+        "حظاً",
+        "سعيداً"
+      ],
+      "anniversary": [
+        "ذكرى",
+        "سنوية"
+      ],
+      "love": [
+        "بكل",
+        "حب"
+      ],
+      "justBecause": [
+        "أنت",
+        "الأفضل"
+      ],
+      "treatYourself": [
+        "دلّل",
+        "نفسك"
+      ],
+      "giftBox": [
+        "خصيصاً",
+        "لك"
+      ]
     },
     "cover": "الغلاف",
     "chooseCover": "اختر ظرفاً",
@@ -438,6 +465,8 @@
     "addGif": "صورة متحركة",
     "addVideo": "فيديو",
     "addVoiceNote": "رسالة صوتية",
+    "playVideo": "تشغيل الفيديو",
+    "pauseVideo": "إيقاف الفيديو",
     "playVoiceNote": "تشغيل الرسالة الصوتية",
     "pauseVoiceNote": "إيقاف الرسالة الصوتية",
     "voiceNote": "رسالة صوتية",
@@ -526,10 +555,9 @@
     "subtitle": "اختر غلافاً واكتب رسالة مع الصور والفيديو والصور المتحركة.",
     "quickNote": "اكتب رسالة سريعة بدلاً من ذلك",
     "placeholder": "عيد ميلاد سعيد!",
-    "searchGifs": "ابحث عن الصور المتحركة",
-    "noGifs": "لم يتم العثور على صور متحركة. اختر من صورك.",
+    "searchGifs": "ابحث في GIPHY",
+    "noGifs": "لم يتم العثور على صور متحركة.",
     "language": "العربية",
-    "messageLabel": "اكتب على الظهر",
     "messageLabel": "اكتب على الظهر",
     "messagePlaceholder": "اكتب شيئاً جميلاً…",
     "close": "تصغير البطاقة",
@@ -539,7 +567,10 @@
     "cardsInside": "البطاقات بالداخل",
     "messageCard": "رسالة لك",
     "addNote": "إضافة ملاحظة +",
-    "video": "فيديو مرفق"
+    "video": "فيديو مرفق",
+    "gifPoweredBy": "مدعوم من GIPHY",
+    "gifUnavailable": "أضف EXPO_PUBLIC_GIPHY_API_KEY للبحث عن الصور المتحركة.",
+    "gifSearchFailed": "تعذر تحميل الصور المتحركة. حاول مرة أخرى."
   },
   "checkout": {
     "summaryTitle": "ملخص الطلب",
@@ -1126,7 +1157,7 @@
       "coverLabel": "غلاف الكتاب",
       "coverHint": "اختر التصميم الذي سيحمله الكتاب.",
       "forRecipient": "إلى {{name}}",
-    "fromCreator": "من {{name}}",
+      "fromCreator": "من {{name}}",
       "photoPermission": "اسمح بالوصول إلى الصور لإضافة صورة.",
       "photoPermissionSettings": "الوصول إلى الصور متوقف. فعّله من الإعدادات ثم جرّب مرة أخرى.",
       "voicePermission": "اسمح بالوصول إلى الميكروفون لتسجيل رسالة صوتية.",

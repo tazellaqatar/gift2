@@ -99,7 +99,8 @@ export function CardStudio({
   meta,
   subtitle,
 }: CardStudioProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rtl = i18n.language === 'ar';
   const { width, height } = useWindowDimensions();
   // Read the insets from the app-level provider rather than measuring inside
   // the modal: measuring there can briefly report 0 and leave the top bar
@@ -229,8 +230,8 @@ export function CardStudio({
       {/* Trigger — a normal app card, identical in style to the page's cards. */}
       <View style={styles.section}>
         <View style={styles.sectionInner}>
-          <Text style={styles.heading}>{t('cardBack.heading')}</Text>
-          <Text style={styles.subtitle}>{t('cardBack.subtitle')}</Text>
+          <Text style={[styles.heading, rtl && styles.textRtl]}>{t('cardBack.heading')}</Text>
+          <Text style={[styles.subtitle, rtl && styles.textRtl]}>{t('cardBack.subtitle')}</Text>
 
           <StudioArt />
 
@@ -238,16 +239,16 @@ export function CardStudio({
             onPress={open}
             accessibilityRole="button"
             accessibilityLabel={hasPersonalized ? t('common.edit') : t('send.chooseCover')}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.action, rtl && styles.rowRtl, pressed && styles.pressed]}
           >
             <Glyph name={hasPersonalized ? 'pen' : 'palette'} size={18} color={colors.textOnPastel} />
             <Text style={styles.actionLabel}>{hasPersonalized ? t('common.edit') : t('send.chooseCover')}</Text>
           </Pressable>
 
           {hasPersonalized ? (
-            <View style={styles.savedRow}>
+            <View style={[styles.savedRow, rtl && styles.rowRtl]}>
               <Glyph name="check" size={14} color={colors.success} />
-              <Text style={styles.savedText}>
+              <Text style={[styles.savedText, rtl && styles.textRtl]}>
                 {selectedName}
                 {items && items.length ? ` · ${items.length} card${items.length === 1 ? '' : 's'}` : ''}
               </Text>
@@ -283,9 +284,9 @@ export function CardStudio({
             {/* CHOOSER — nine portrait envelopes. */}
             {phase === 'chooser' ? (
               <Animated.View style={[styles.phase, chooserStyle]}>
-                <View style={styles.topBar}>
+                <View style={[styles.topBar, rtl && styles.rowRtl]}>
                   <Pressable onPress={close} accessibilityRole="button" style={styles.square}>
-                    <Glyph name="arrowLeft" size={20} color={colors.ink} />
+                    <Glyph name={rtl ? 'arrowRight' : 'arrowLeft'} size={20} color={colors.ink} />
                   </Pressable>
                   <Text style={styles.topTitle}>{t('send.chooseCover')}</Text>
                   <Pressable onPress={() => choose(selected.id)} accessibilityRole="button" style={styles.next}>
@@ -314,7 +315,7 @@ export function CardStudio({
             {/* MAKER — envelope is the first carousel page; it moves right on open. */}
             {phase === 'maker' ? (
               <Animated.View style={[styles.phase, makerStyle]}>
-                <View style={styles.topBar}>
+                <View style={[styles.topBar, rtl && styles.rowRtl]}>
                   <Pressable onPress={close} accessibilityRole="button" style={styles.square}>
                     <Glyph name="x" size={20} color={colors.ink} />
                   </Pressable>
@@ -363,15 +364,16 @@ export function CardStudio({
                 </KeyboardAvoidingView>
 
                 {/* Actions. */}
-                <View style={styles.bottomBar}>
-                  <Pressable onPress={chooseAgain} accessibilityRole="button" style={styles.secondary}>
-                    <Glyph name="arrowLeft" size={17} color={colors.text} />
+                <View style={[styles.bottomBar, rtl && styles.rowRtl]}>
+                  <Pressable onPress={chooseAgain} accessibilityRole="button" style={[styles.secondary, rtl && styles.rowRtl]}>
+                    <Glyph name={rtl ? 'arrowRight' : 'arrowLeft'} size={17} color={colors.text} />
                     <Text style={styles.secondaryLabel}>{t('cardBack.changeCover')}</Text>
                   </Pressable>
                   <Pressable
+                   
                     onPress={() => { onDone?.(); close(); }}
                     accessibilityRole="button"
-                    style={styles.primary}
+                    style={[styles.primary, rtl && styles.rowRtl]}
                   >
                     <Glyph name="check" size={18} color={colors.textOnPastel} />
                     <Text style={styles.primaryLabel}>{t('send.finish')}</Text>
@@ -380,25 +382,25 @@ export function CardStudio({
               </Animated.View>
             ) : null}
           </View>
+
+          <GifSheet
+            visible={sheet === 'gif'}
+            onClose={() => setSheet('none')}
+            onPick={(uri) => {
+              addMedia('gif', uri);
+              setSheet('none');
+            }}
+          />
+          <VoiceNoteSheet
+            visible={sheet === 'voice'}
+            onClose={() => setSheet('none')}
+            onSave={(uri, durationMs) => {
+              addMedia('audio', uri, durationMs);
+              setSheet('none');
+            }}
+          />
         </View>
       </Modal>
-
-      <GifSheet
-        visible={sheet === 'gif'}
-        onClose={() => setSheet('none')}
-        onPick={(uri) => {
-          addMedia('gif', uri);
-          setSheet('none');
-        }}
-      />
-      <VoiceNoteSheet
-        visible={sheet === 'voice'}
-        onClose={() => setSheet('none')}
-        onSave={(uri, durationMs) => {
-          addMedia('audio', uri, durationMs);
-          setSheet('none');
-        }}
-      />
     </>
   );
 }
@@ -453,6 +455,8 @@ const styles = themedStyles(() => ({
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
   savedText: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.textMuted },
   pressed: { opacity: 0.85 },
+  rowRtl: { flexDirection: 'row-reverse' },
+  textRtl: { textAlign: 'right', writingDirection: 'rtl' },
 
   safe: { flex: 1, backgroundColor: colors.background },
   overlay: { flex: 1, backgroundColor: colors.background },

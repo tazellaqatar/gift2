@@ -41,7 +41,7 @@ export default function SendConfirmScreen() {
   if (loading) {
     return (
       <Screen>
-        <FlowHeader title={t('send.confirmTitle')} onBack={() => router.back()} />
+        <FlowHeader title={t('send.confirmTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <ActivityIndicator color={colors.teal} style={styles.loader} />
       </Screen>
     );
@@ -50,7 +50,7 @@ export default function SendConfirmScreen() {
   if (!offer) {
     return (
       <Screen>
-        <FlowHeader title={t('send.confirmTitle')} onBack={() => router.back()} />
+        <FlowHeader title={t('send.confirmTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <EmptyState
           title={t('states.not-found.title')}
           body={t('states.not-found.body')}
@@ -68,7 +68,7 @@ export default function SendConfirmScreen() {
       <FlowHeader
         title={t('send.confirmTitle')}
         subtitle={t('send.confirmSubtitle')}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <Card tone={tone === 'sky' ? 'sky' : tone}>

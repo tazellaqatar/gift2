@@ -86,12 +86,27 @@ export function needsUpload(media: GiftMedia | null): boolean {
  * Uploads one media file and returns the compact description stored on the
  * order. Stickers need no upload and return null.
  */
+function isRemoteUri(uri: string | undefined): uri is string {
+  return Boolean(uri && /^https?:\/\//i.test(uri));
+}
+
 export async function uploadGiftMedia(media: GiftMedia, userId: string): Promise<UploadedMedia | null> {
   if (media.type === 'sticker') return null;
   if (media.url) {
     return {
       type: media.type,
       url: media.url,
+      ...(media.type === 'video' || media.type === 'audio'
+        ? { durationMs: media.durationMs ?? null }
+        : {}),
+    };
+  }
+  // Remote picks (e.g. a GIPHY URL) are already hosted. Keep the URL instead of
+  // trying to read it as a local file.
+  if (isRemoteUri(media.uri)) {
+    return {
+      type: media.type,
+      url: media.uri,
       ...(media.type === 'video' || media.type === 'audio'
         ? { durationMs: media.durationMs ?? null }
         : {}),

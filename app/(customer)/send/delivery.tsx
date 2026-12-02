@@ -52,7 +52,7 @@ export default function DeliveryScreen() {
         subtitle={t('send.deliverySubtitle')}
         step={1}
         total={5}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <View style={styles.methods}>

@@ -22,7 +22,7 @@ export default function GiftTermsScreen() {
         title={t('gift.terms')}
         step={2}
         total={3}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <Card>

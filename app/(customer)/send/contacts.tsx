@@ -28,7 +28,7 @@ export default function ContactsScreen() {
 
   return (
     <Screen>
-      <FlowHeader title={t('send.contacts')} onBack={() => router.back()} />
+      <FlowHeader title={t('send.contacts')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
 
       <View style={styles.list}>
         {contacts.map((contact) => (

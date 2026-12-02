@@ -6,7 +6,7 @@
 // a colourful cover with tape on it, handwriting, and an inside spread of paper
 // notes. Pressing the cover swings it open on its spine and grows the book to
 // full screen while the page behind it shrinks and blurs.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Alert,
@@ -141,8 +141,11 @@ function clampNoteOffset(
   width: number,
   gap: number,
   contentWidth: number,
+  rtl = false,
 ): { x: number; y: number } {
-  const base = column * (width + gap);
+  // The collage is `row-reverse` in Arabic, so column 0 sits on the right.
+  // Mirroring the base keeps the drag bounds matching what the eye sees.
+  const base = (rtl ? 1 - column : column) * (width + gap);
   return {
     x: Math.max(-base + 2, Math.min(contentWidth - width - base - 2, value?.x ?? 0)),
     y: Math.max(-70, Math.min(520, value?.y ?? 0)),
@@ -248,7 +251,16 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
   const [recording, setRecording] = useState(false);
   const [gifSheetOpen, setGifSheetOpen] = useState(false);
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
-  const recorderState = useAudioRecorderState(recorder);
+  // Match the recording sheet: fast polling keeps the timer and waveform alive.
+  const recorderState = useAudioRecorderState(recorder, 100);
+
+  // The saved-layout loader must not re-read on every new note: doing that
+  // reset the offsets (and could snap a note out from under a finger) whenever
+  // somebody added a page. Keep the latest messages in a ref instead.
+  const messagesRef = useRef(basket.messages);
+  useEffect(() => {
+    messagesRef.current = basket.messages;
+  }, [basket.messages]);
 
   // Opening: the cover swings on its spine while the book rises and grows.
   // Slow enough that the swing reads as a real book opening.
@@ -274,9 +286,9 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
         const clamped: Record<string, { x: number; y: number }> = {};
         for (const [id, val] of Object.entries(saved)) {
           if (!val || typeof val.x !== 'number' || typeof val.y !== 'number') continue;
-          const idx = basket.messages.findIndex((p) => p.id === id);
+          const idx = messagesRef.current.findIndex((p) => p.id === id);
           const column = idx >= 0 ? idx % 2 : 0;
-          clamped[id] = clampNoteOffset(val, column, cardWidth, cardGap, cardWidth * 2 + cardGap);
+          clamped[id] = clampNoteOffset(val, column, cardWidth, cardGap, cardWidth * 2 + cardGap, rtl);
         }
         if (!alive) return;
         setOffsets(clamped);
@@ -286,26 +298,35 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
     return () => {
       alive = false;
     };
-  }, [layoutKey, basket.messages, cardWidth, cardGap]);
+  }, [layoutKey, cardWidth, cardGap, rtl]);
 
   const moveNote = useCallback(
     (id: string, next: { x: number; y: number }) => {
       setOffsets((current) => {
-        const idx = basket.messages.findIndex((p) => p.id === id);
+        const idx = messagesRef.current.findIndex((p) => p.id === id);
         const column = idx >= 0 ? idx % 2 : 0;
-        const clamped = clampNoteOffset(next, column, cardWidth, cardGap, cardWidth * 2 + cardGap);
+        const clamped = clampNoteOffset(next, column, cardWidth, cardGap, cardWidth * 2 + cardGap, rtl);
         const merged = { ...current, [id]: clamped };
         AsyncStorage.setItem(layoutKey, JSON.stringify(merged)).catch(() => undefined);
         return merged;
       });
     },
-    [layoutKey, basket.messages, cardWidth, cardGap],
+    [layoutKey, cardWidth, cardGap, rtl],
   );
 
   // Stable across renders so a note's drag responder is not rebuilt mid-gesture.
   const setNoteDragging = useCallback((id: string, next: boolean) => {
     setDraggingId(next ? id : null);
   }, []);
+
+  // Stable identity keeps the memoized notes from re-rendering when the
+  // composer changes (typing, picking a photo, recording).
+  const deleteNote = useCallback(
+    (id: string) => {
+      void removeBookEntry(basket.id, id);
+    },
+    [removeBookEntry, basket.id],
+  );
 
   // Closing puts the keyboard away first, so the book never springs back down
   // underneath a keyboard that is still on screen.
@@ -627,6 +648,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                                 cardWidth,
                                 cardGap,
                                 cardWidth * 2 + cardGap,
+                                rtl,
                               );
                               return (
                                 <ScrapNote
@@ -645,7 +667,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                                   dragging={draggingId === page.id}
                                   onDraggingChange={setNoteDragging}
                                   canDelete={page.author_id === user?.id}
-                                  onDelete={() => void removeBookEntry(basket.id, page.id)}
+                                  onDelete={deleteNote}
                                 />
                               );
                             })}
@@ -712,7 +734,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                     contentContainerStyle={styles.composerCardContent}
                   >
                     <View style={[styles.composerHead, rtl && styles.rowRtl]}>
-                      <Text style={styles.composerTitle}>{t('basket.book.newNote')}</Text>
+                      <Text style={[styles.composerTitle, rtl && styles.textRtl]}>{t('basket.book.newNote')}</Text>
                       <Pressable
                         onPress={() => {
                           Keyboard.dismiss();
@@ -741,7 +763,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
                         ) : (
                           <Image source={pending.uri} style={styles.attachmentThumb} contentFit="cover" />
                         )}
-                        <Text style={styles.attachmentLabel}>{t(kindLabelKey(pending.type))}</Text>
+                        <Text style={[styles.attachmentLabel, rtl && styles.textRtl]}>{t(kindLabelKey(pending.type))}</Text>
                         <Pressable
                           onPress={() => setPending(null)}
                           accessibilityRole="button"
@@ -912,7 +934,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
  * voice note. Its name bar is also its handle, so a card can be dragged
  * anywhere on the page the way you would move a note on a real scrapbook.
  */
-function ScrapNote({
+const ScrapNote = React.memo(function ScrapNote({
   page,
   index,
   lang,
@@ -943,7 +965,7 @@ function ScrapNote({
   dragging: boolean;
   onDraggingChange: (id: string, next: boolean) => void;
   canDelete: boolean;
-  onDelete: () => void;
+  onDelete: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const rtl = lang === 'ar';
@@ -952,39 +974,75 @@ function ScrapNote({
   const avatarTint = PAPER.avatars[index % PAPER.avatars.length];
   const [pos] = useState(() => new Animated.ValueXY({ x: offsetX, y: offsetY }));
 
+  // Latest values for the gesture handler. The responder itself is created once,
+  // so a render (typing, a realtime update, a note being added) can never tear
+  // down a drag halfway through.
+  const offsetRef = useRef({ x: offsetX, y: offsetY });
+  const boundsRef = useRef({ column, width, gap, contentWidth, rtl });
+  const startRef = useRef({ x: offsetX, y: offsetY });
+  const pageIdRef = useRef(page.id);
+  const onMovedRef = useRef(onMoved);
+  const onDraggingChangeRef = useRef(onDraggingChange);
+
   // Saved positions arrive after the first render.
   useEffect(() => {
+    offsetRef.current = { x: offsetX, y: offsetY };
     pos.setValue({ x: offsetX, y: offsetY });
   }, [offsetX, offsetY, pos]);
 
-  // Built from the numbers a drag uses (not a fresh `offset` object), so it is
-  // not recreated between touch start and release - a mid-gesture rebuild was
-  // what made the note snap back instead of following the finger.
+  useEffect(() => {
+    boundsRef.current = { column, width, gap, contentWidth, rtl };
+  }, [column, width, gap, contentWidth, rtl]);
+
+  useEffect(() => {
+    pageIdRef.current = page.id;
+  }, [page.id]);
+
+  useEffect(() => {
+    onMovedRef.current = onMoved;
+  }, [onMoved]);
+
+  useEffect(() => {
+    onDraggingChangeRef.current = onDraggingChange;
+  }, [onDraggingChange]);
+
   const pan = useMemo(() => {
-    const base = column * (width + gap);
-    const place = (dx: number, dy: number) => ({
-      x: Math.max(-base + 2, Math.min(contentWidth - width - base - 2, offsetX + dx)),
-      y: Math.max(-70, Math.min(520, offsetY + dy)),
-    });
+    const place = (start: { x: number; y: number }, dx: number, dy: number) => {
+      const bounds = boundsRef.current;
+      const base = (bounds.rtl ? 1 - bounds.column : bounds.column) * (bounds.width + bounds.gap);
+      return {
+        x: Math.max(
+          -base + 2,
+          Math.min(bounds.contentWidth - bounds.width - base - 2, start.x + dx),
+        ),
+        y: Math.max(-70, Math.min(520, start.y + dy)),
+      };
+    };
+    // The refs are only read inside the gesture callbacks (after render), which
+    // is what keeps the responder stable for the whole drag.
+    // eslint-disable-next-line react-hooks/refs
     return PanResponder.create({
       // The whole note is its handle; the page still scrolls when you touch the
-      // paper around it.
+      // paper around it. Media controls inside the note claim the touch first.
       onStartShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => onDraggingChange(page.id, true),
+      onPanResponderGrant: () => {
+        startRef.current = offsetRef.current;
+        onDraggingChangeRef.current(pageIdRef.current, true);
+      },
       onPanResponderMove: (_event, gesture) => {
-        pos.setValue(place(gesture.dx, gesture.dy));
+        pos.setValue(place(startRef.current, gesture.dx, gesture.dy));
       },
       onPanResponderRelease: (_event, gesture) => {
-        onDraggingChange(page.id, false);
-        onMoved(page.id, place(gesture.dx, gesture.dy));
+        onDraggingChangeRef.current(pageIdRef.current, false);
+        onMovedRef.current(pageIdRef.current, place(startRef.current, gesture.dx, gesture.dy));
       },
       onPanResponderTerminate: (_event, gesture) => {
-        onDraggingChange(page.id, false);
-        onMoved(page.id, place(gesture.dx, gesture.dy));
+        onDraggingChangeRef.current(pageIdRef.current, false);
+        onMovedRef.current(pageIdRef.current, place(startRef.current, gesture.dx, gesture.dy));
       },
     });
-  }, [column, width, gap, contentWidth, offsetX, offsetY, page.id, onMoved, onDraggingChange, pos]);
+  }, [pos]);
 
   const isText = page.kind === 'text';
   const mediaHeight = Math.round(width * 0.86);
@@ -1018,7 +1076,7 @@ function ScrapNote({
         {width > 96 ? <Text style={styles.cardTime}>{timeAgo(page.created_at, lang)}</Text> : null}
         {canDelete ? (
           <Pressable
-            onPress={onDelete}
+            onPress={() => onDelete(page.id)}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={t('basket.book.delete')}
@@ -1044,10 +1102,18 @@ function ScrapNote({
           ) : null}
         </View>
       ) : page.kind === 'video' && page.media ? (
-        <GiftMediaView media={{ type: 'video', url: page.media.url }} height={mediaHeight} />
+        <GiftMediaView
+          media={{ type: 'video', url: page.media.url }}
+          height={mediaHeight}
+          videoControls="tap"
+        />
       ) : page.kind === 'audio' && page.media ? (
         <View style={{ paddingHorizontal: pad, paddingBottom: pad }}>
-          <ScrapVoice url={page.media.url} waveWidth={Math.max(36, width - pad * 2 - 40)} />
+          <ScrapVoice
+            url={page.media.url}
+            waveWidth={Math.max(36, width - pad * 2 - 40)}
+            rtl={rtl}
+          />
         </View>
       ) : (
         <Text
@@ -1068,10 +1134,10 @@ function ScrapNote({
       )}
     </Animated.View>
   );
-}
+});
 
 /** A voice note as it sits on the page: a pink play button and a paper wave. */
-function ScrapVoice({ url, waveWidth }: { url: string; waveWidth: number }) {
+function ScrapVoice({ url, waveWidth, rtl = false }: { url: string; waveWidth: number; rtl?: boolean }) {
   const { t } = useTranslation();
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
@@ -1081,7 +1147,7 @@ function ScrapVoice({ url, waveWidth }: { url: string; waveWidth: number }) {
   }, []);
 
   return (
-    <View style={styles.voiceRow}>
+    <View style={[styles.voiceRow, rtl && styles.rowRtl]}>
       <Pressable
         onPress={() => (status.playing ? player.pause() : player.play())}
         accessibilityRole="button"

@@ -24,7 +24,7 @@ export default function GiftRedemptionScreen() {
 
   return (
     <Screen>
-      <FlowHeader title={t('gift.redemption')} onBack={() => router.back()} />
+      <FlowHeader title={t('gift.redemption')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
 
       <Card tone="teal">
         <Text style={styles.body}>{t('gift.redemptionBody')}</Text>

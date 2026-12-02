@@ -417,15 +417,40 @@
       "giftBox": "Gift Box"
     },
     "coverWords": {
-      "thankYou": ["Thank you"],
-      "birthday": ["Happy", "Birthday"],
-      "congrats": ["Party", "Time"],
-      "goodLuck": ["Good luck"],
-      "anniversary": ["Happy", "Anniversary"],
-      "love": ["With love"],
-      "justBecause": ["You're", "the best"],
-      "treatYourself": ["Treat", "your", "self"],
-      "giftBox": ["Just for", "you"]
+      "thankYou": [
+        "Thank you"
+      ],
+      "birthday": [
+        "Happy",
+        "Birthday"
+      ],
+      "congrats": [
+        "Party",
+        "Time"
+      ],
+      "goodLuck": [
+        "Good luck"
+      ],
+      "anniversary": [
+        "Happy",
+        "Anniversary"
+      ],
+      "love": [
+        "With love"
+      ],
+      "justBecause": [
+        "You're",
+        "the best"
+      ],
+      "treatYourself": [
+        "Treat",
+        "your",
+        "self"
+      ],
+      "giftBox": [
+        "Just for",
+        "you"
+      ]
     },
     "cover": "Cover",
     "chooseCover": "Choose an envelope",
@@ -438,6 +463,8 @@
     "addGif": "GIF",
     "addVideo": "Video",
     "addVoiceNote": "Voice note",
+    "playVideo": "Play video",
+    "pauseVideo": "Pause video",
     "playVoiceNote": "Play voice note",
     "pauseVoiceNote": "Pause voice note",
     "voiceNote": "Voice note",
@@ -526,8 +553,8 @@
     "subtitle": "Choose a cover and customize a note with photos, videos & GIFs.",
     "quickNote": "Write a quick note instead",
     "placeholder": "Happy birthday!",
-    "searchGifs": "Search for GIFs",
-    "noGifs": "No GIFs found. Pick from your photos.",
+    "searchGifs": "Search GIPHY",
+    "noGifs": "No GIFs found.",
     "language": "English",
     "messageLabel": "Write on the back",
     "messagePlaceholder": "Write something lovely…",
@@ -538,7 +565,10 @@
     "cardsInside": "Cards inside",
     "messageCard": "A note for you",
     "addNote": "Note +",
-    "video": "Video attached"
+    "video": "Video attached",
+    "gifPoweredBy": "Powered by GIPHY",
+    "gifUnavailable": "Add an EXPO_PUBLIC_GIPHY_API_KEY to search GIFs.",
+    "gifSearchFailed": "Could not load GIFs. Try again."
   },
   "checkout": {
     "summaryTitle": "Order summary",
@@ -1121,7 +1151,7 @@
       "coverLabel": "Book cover",
       "coverHint": "Choose the design the book will wear.",
       "forRecipient": "To {{name}}",
-    "fromCreator": "From {{name}}",
+      "fromCreator": "From {{name}}",
       "photoPermission": "Allow photo access to add a picture.",
       "photoPermissionSettings": "Photo access is off. Enable it in Settings, then try again.",
       "voicePermission": "Allow microphone access to record a voice note.",

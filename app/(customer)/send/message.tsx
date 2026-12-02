@@ -37,7 +37,7 @@ export default function MessageScreen() {
         subtitle={t('send.messageSubtitle')}
         step={2}
         total={5}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <TextField

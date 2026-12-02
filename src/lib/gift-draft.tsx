@@ -95,6 +95,8 @@ interface GiftDraftContextValue {
   draft: GiftDraft;
   ready: boolean;
   update: (patch: Partial<GiftDraft>) => void;
+  /** Reset all content and start a fresh compose with the given fields. */
+  beginCompose: (patch: Partial<GiftDraft> & { offerId: string }) => void;
   reset: () => void;
 }
 
@@ -140,12 +142,19 @@ export function GiftDraftProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const beginCompose = useCallback((patch: Partial<GiftDraft> & { offerId: string }) => {
+    setDraft({ ...EMPTY_DRAFT, ...patch });
+  }, []);
+
   const reset = useCallback(() => {
     setDraft(EMPTY_DRAFT);
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => undefined);
   }, []);
 
-  const value = useMemo(() => ({ draft, ready, update, reset }), [draft, ready, update, reset]);
+  const value = useMemo(
+    () => ({ draft, ready, update, beginCompose, reset }),
+    [draft, ready, update, beginCompose, reset],
+  );
 
   return <GiftDraftContext.Provider value={value}>{children}</GiftDraftContext.Provider>;
 }

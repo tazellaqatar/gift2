@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Animated, Modal, Pressable, Share, Text, View } from 'react-native';
 import * as Linking from 'expo-linking';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -71,6 +71,15 @@ export default function BasketDetailScreen() {
   // blur while the book grows.
   const [bookOpen, setBookOpen] = useState(false);
   const [pageZoom] = useState(() => new Animated.Value(1));
+  const navigation = useNavigation();
+
+  // While the book is open, a swipe from the screen edge must not pop the
+  // basket route behind it. The book has its own close button (and the
+  // hardware back handler), so disable the native back gesture.
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !bookOpen });
+  }, [navigation, bookOpen]);
+
   const pageStyle = {
     transform: [{ scale: pageZoom }],
     opacity: pageZoom.interpolate({ inputRange: [0.96, 1], outputRange: [0.9, 1] }),

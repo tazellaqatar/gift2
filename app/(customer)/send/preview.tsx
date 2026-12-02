@@ -50,7 +50,7 @@ export default function SendPreviewScreen() {
   if (loading) {
     return (
       <Screen>
-        <FlowHeader title={t('send.previewTitle')} onBack={() => router.back()} />
+        <FlowHeader title={t('send.previewTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <ActivityIndicator color={colors.teal} style={styles.loader} />
       </Screen>
     );
@@ -59,7 +59,7 @@ export default function SendPreviewScreen() {
   if (!offer) {
     return (
       <Screen>
-        <FlowHeader title={t('send.previewTitle')} onBack={() => router.back()} />
+        <FlowHeader title={t('send.previewTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <EmptyState
           title={t('states.not-found.title')}
           body={t('states.not-found.body')}
@@ -81,7 +81,7 @@ export default function SendPreviewScreen() {
       <FlowHeader
         title={t('send.previewTitle')}
         subtitle={t('send.previewSubtitle')}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <GiftCoverCard
@@ -105,7 +105,7 @@ export default function SendPreviewScreen() {
         <Row label={t('send.wrapping')} value={t(`send.wrappings.${draft.wrapping}`)} />
       </Card>
 
-      <Button label={t('send.edit')} variant="secondary" onPress={() => router.back()} />
+      <Button label={t('send.edit')} variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
       <Button
         label={t('common.continue')}
         onPress={() => router.push('/(customer)/checkout/payment')}

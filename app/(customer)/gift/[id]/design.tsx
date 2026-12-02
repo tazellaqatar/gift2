@@ -20,7 +20,7 @@ import { offerBusinessLogo, offerIcon, offerIsFixedAmount, offerPackages, offerT
 import { useAuth } from '@/src/lib/auth';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { getOffer } from '@/src/lib/data';
-import { useGiftDraft, type DeliveryMethod } from '@/src/lib/gift-draft';
+import { EMPTY_DRAFT, useGiftDraft, type DeliveryMethod } from '@/src/lib/gift-draft';
 import { isUsablePhone } from '@/src/lib/whatsapp';
 import { formatMoney, toMinorUnits } from '@/src/lib/money';
 import { useRecipients } from '@/src/lib/recipients';
@@ -108,56 +108,67 @@ export default function GiftComposeScreen() {
   // Starting from a different gift card resets the amount to that card's
   // suggested value while keeping the rest of the draft (recipient, message).
   // Experience gifts always start on the vendor's first package.
-  //
-  // This is an initialisation step, not a continuous reconciliation. The draft
-  // is shared by every gift screen, so re-running this on every draft change
-  // lets two mounted screens (or a Fast Refresh) overwrite each other forever.
-  // Sync once per offer, after AsyncStorage has hydrated.
+  // Starting a compose for a different gift card should not leak the previous
+  // card's message, cover, photos or notes. Reset content fields when the
+  // offer changes; keep the same draft only when the user returns to the same
+  // offer.
   const syncedOfferId = useRef<string | null>(null);
   useEffect(() => {
     if (!ready || !offer) return;
     if (syncedOfferId.current === offer.id) return;
     syncedOfferId.current = offer.id;
+
+    const base = {
+      ...EMPTY_DRAFT,
+      offerId: offer.id,
+      variantId: null as string | null,
+      amountMinor: 0,
+    };
+
+    if (offer.fulfilment_type === 'experience') {
+      const first = offerPackages(offer)[0];
+      base.variantId = first?.id ?? null;
+      base.amountMinor = first?.price_minor ?? 0;
+    } else if (offerIsFixedAmount(offer)) {
+      base.amountMinor = offer.min_amount_minor;
+    } else {
+      base.amountMinor = offer.preset_amounts_minor[1] ?? offer.min_amount_minor;
+    }
+
+    const isNewOffer = draft.offerId !== offer.id;
+    if (isNewOffer) {
+      setCardItems([]);
+      setMainAttachments([]);
+      setNameEdit(null);
+      setEmailEdit(null);
+      setPhoneEdit(null);
+      setMessageEdit(null);
+      setModeEdit(null);
+      setDateEdit(null);
+      setErrors({});
+      update(base);
+      return;
+    }
+
+    // Same offer, but draft may be missing/invalid amount - keep content.
+    const patch: Partial<typeof draft> = {};
     if (offer.fulfilment_type === 'experience') {
       const packages = offerPackages(offer);
-      const first = packages[0];
-      if (!first) {
-        if (draft.offerId !== offer.id || draft.variantId !== null || draft.amountMinor !== 0) {
-          update({ offerId: offer.id, variantId: null, amountMinor: 0 });
-        }
-        return;
+      const current = packages.find((v) => v.id === draft.variantId);
+      if (!current) {
+        patch.variantId = base.variantId;
+        patch.amountMinor = base.amountMinor;
       }
-      const current = packages.find((variant) => variant.id === draft.variantId);
-      if (draft.offerId !== offer.id || !current) {
-        update({
-          offerId: offer.id,
-          variantId: first.id,
-          amountMinor: first.price_minor,
-        });
+    } else if (offerIsFixedAmount(offer)) {
+      if (draft.amountMinor !== base.amountMinor || draft.variantId !== null) {
+        patch.variantId = null;
+        patch.amountMinor = base.amountMinor;
       }
-      return;
+    } else if (draft.amountMinor <= 0 || draft.variantId) {
+      patch.variantId = null;
+      patch.amountMinor = base.amountMinor;
     }
-    if (offerIsFixedAmount(offer)) {
-      if (
-        draft.offerId !== offer.id ||
-        draft.amountMinor !== offer.min_amount_minor ||
-        draft.variantId !== null
-      ) {
-        update({
-          offerId: offer.id,
-          variantId: null,
-          amountMinor: offer.min_amount_minor,
-        });
-      }
-      return;
-    }
-    if (draft.offerId !== offer.id || draft.amountMinor <= 0 || draft.variantId) {
-      update({
-        offerId: offer.id,
-        variantId: null,
-        amountMinor: offer.preset_amounts_minor[1] ?? offer.min_amount_minor,
-      });
-    }
+    if (Object.keys(patch).length) update(patch);
   }, [draft.amountMinor, draft.offerId, draft.variantId, offer, ready, update]);
 
   if (authLoading) return null;
@@ -168,7 +179,7 @@ export default function GiftComposeScreen() {
   if (loading) {
     return (
       <Screen>
-        <FlowHeader title={t('gift.composeTitle')} onBack={() => router.back()} />
+        <FlowHeader title={t('gift.composeTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <ActivityIndicator color={colors.teal} style={styles.loader} />
       </Screen>
     );
@@ -177,7 +188,7 @@ export default function GiftComposeScreen() {
   if (!offer) {
     return (
       <Screen>
-        <FlowHeader title={t('gift.composeTitle')} onBack={() => router.back()} />
+        <FlowHeader title={t('gift.composeTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <EmptyState
           title={t('states.not-found.title')}
           body={t('states.not-found.body')}
@@ -321,7 +332,7 @@ export default function GiftComposeScreen() {
       <FlowHeader
         title={t('gift.composeTitle')}
         subtitle={t('gift.composeSubtitle')}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <GiftCardVisual

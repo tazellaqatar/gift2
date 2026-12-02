@@ -24,6 +24,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '../theme';
+import { GiftMediaView } from './GiftMediaView';
 import { Glyph } from './Glyph';
 import { VoiceWaveform } from './VoiceWaveform';
 
@@ -75,12 +76,12 @@ function clock(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function VoiceCard({ item }: { item: Pick<CardBackItem, 'uri' | 'durationMs'> }) {
+function VoiceCard({ item, rtl }: { item: Pick<CardBackItem, 'uri' | 'durationMs'>; rtl?: boolean }) {
   const player = useAudioPlayer(item.uri);
   const status = useAudioPlayerStatus(player);
   const duration = (item.durationMs ?? 0) / 1000;
   return (
-    <View style={styles.voice}>
+    <View style={[styles.voice, rtl && styles.rowRtl]}>
       <Pressable
         onPress={() => (status.playing ? player.pause() : player.play())}
         accessibilityRole="button"
@@ -90,10 +91,64 @@ function VoiceCard({ item }: { item: Pick<CardBackItem, 'uri' | 'durationMs'> })
       </Pressable>
       <View style={styles.voiceCopy}>
         <VoiceWaveform durationSeconds={duration || 3} width={130} height={30} />
-        <Text style={styles.time}>
+        <Text style={[styles.time, rtl && styles.textRtl]}>
           {clock(status.currentTime * 1000)} / {clock(status.duration * 1000 || (item.durationMs ?? 0))}
         </Text>
       </View>
+    </View>
+  );
+}
+
+function FitImage({
+  uri,
+  paperHeight,
+  maxWidth,
+  onRemove,
+  removeLabel,
+  rtl,
+}: {
+  uri: string;
+  paperHeight: number;
+  maxWidth: number;
+  onRemove: () => void;
+  removeLabel: string;
+  rtl: boolean;
+}) {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const maxH = paperHeight - 8;
+  const maxW = maxWidth - 8;
+  let width = maxW;
+  let height = Math.min(maxH, Math.round(maxW * 1.3));
+  if (size && size.width > 0 && size.height > 0) {
+    const ratio = size.width / size.height;
+    width = Math.min(maxW, Math.round(maxH * ratio));
+    height = Math.round(width / ratio);
+    if (height > maxH) {
+      height = maxH;
+      width = Math.round(height * ratio);
+    }
+  }
+  return (
+    <View style={[styles.fitFrame, { width, height }]}>
+      <Image
+        source={uri}
+        style={styles.fitImage}
+        contentFit="contain"
+        onLoad={(e) => {
+          const w = e.source?.width;
+          const h = e.source?.height;
+          if (w && h) setSize({ width: w, height: h });
+        }}
+      />
+      <Pressable
+        onPress={onRemove}
+        accessibilityRole="button"
+        accessibilityLabel={removeLabel}
+        hitSlop={8}
+        style={[styles.mediaRemove, rtl ? styles.mediaRemoveRtl : styles.mediaRemoveLtr]}
+      >
+        <Glyph name="trash" size={14} color={colors.text} />
+      </Pressable>
     </View>
   );
 }
@@ -107,6 +162,7 @@ function NotePaper({
   removeLabel,
   attachments = [],
   onRemoveAttachment,
+  rtl = false,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -116,10 +172,13 @@ function NotePaper({
   removeLabel: string;
   attachments?: CardBackAttachment[];
   onRemoveAttachment?: (id: string) => void;
+  rtl?: boolean;
 }) {
   const inputRef = useRef<any>(null);
   // Writing starts here (consistent so it doesn't jump when keyboard toggles).
-  const topOffset = 76;
+  // The media toolbar used to live above the writing; with media moved to the
+  // skeleton card the paper only needs room for the remove button.
+  const topOffset = 44;
   const lineStep = 34;
   const hasAttachments = attachments.length > 0;
   // Ruled lines cover the whole paper (start near the top) so there's no
@@ -138,7 +197,7 @@ function NotePaper({
           onPress={onRemove}
           accessibilityRole="button"
           accessibilityLabel={removeLabel}
-          style={styles.noteRemove}
+          style={[styles.noteRemove, rtl ? styles.noteRemoveRtl : styles.noteRemoveLtr]}
           hitSlop={8}
         >
           <Glyph name="trash" size={13} color={colors.textMuted} />
@@ -153,14 +212,25 @@ function NotePaper({
         multiline
         scrollEnabled
         textAlignVertical="top"
-        style={[styles.noteInput, hasAttachments && { flexGrow: 0, minHeight: 72, maxHeight: paperHeight * 0.34 }]}
+        style={[
+          styles.noteInput,
+          rtl && styles.noteInputRtl,
+          hasAttachments && { flexGrow: 1, minHeight: 72 },
+        ]}
       />
       {hasAttachments ? (
-        <View style={styles.attachGrid}>
+        <View style={[styles.attachGrid, rtl && styles.rowRtl]}>
           {attachments.map((att) => (
             <View key={att.id} style={[styles.attachItem, att.type === 'audio' && styles.attachAudio]}>
               {att.type === 'audio' ? (
-                <VoiceCard item={att} />
+                <VoiceCard item={att} rtl={rtl} />
+              ) : att.type === 'video' ? (
+                <GiftMediaView
+                  media={{ type: 'video', uri: att.uri, url: att.url }}
+                  height={64}
+                  style={styles.attachVideo}
+                  videoControls="tap"
+                />
               ) : (
                 <Image source={att.uri ?? att.url ?? ''} style={styles.attachImage} contentFit="cover" />
               )}
@@ -169,7 +239,7 @@ function NotePaper({
                   onPress={() => onRemoveAttachment(att.id)}
                   accessibilityRole="button"
                   accessibilityLabel={removeLabel}
-                  style={styles.attachRemove}
+                  style={[styles.attachRemove, rtl ? styles.attachRemoveRtl : styles.attachRemoveLtr]}
                   hitSlop={6}
                 >
                   <Glyph name="x" size={10} color={colors.textOnInk} />
@@ -227,7 +297,8 @@ export function CardBack({
   onAddVoice,
   onAddNote,
 }: CardBackProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rtl = i18n.language === 'ar';
   const { width: windowWidth } = useWindowDimensions();
   const width = pageWidth ?? windowWidth;
   const itemWidth = Math.round(width * 0.65);
@@ -289,6 +360,7 @@ export function CardBack({
       removeLabel={t('send.removeMedia')}
       attachments={mainAttachments}
       onRemoveAttachment={(id) => onMainAttachmentsChange?.(mainAttachments.filter((a) => a.id !== id))}
+      rtl={rtl}
     />,
     ...items.map((item) =>
       item.type === 'note'
@@ -303,44 +375,53 @@ export function CardBack({
             removeLabel={t('send.removeMedia')}
             attachments={item.attachments}
             onRemoveAttachment={(id) => onItemsChange(items.map((entry) => (entry.id === item.id ? { ...entry, attachments: (entry.attachments ?? []).filter((a) => a.id !== id) } : entry)))}
+            rtl={rtl}
           />
         )
-        : (
-          <View key={item.id} style={[styles.paper, { height: paperHeight }]}>
-            <View style={styles.paperHead}>
-              <View style={styles.paperIcon}>
-                <Glyph
-                  name={item.type === 'audio' ? 'mic' : item.type === 'video' ? 'video' : item.type === 'gif' ? 'image' : 'camera'}
-                  size={14}
-                  color={colors.textOnInk}
-                />
+        : item.type === 'photo' || item.type === 'gif' ? (
+          <View key={item.id} style={[styles.mediaFitWrap, { height: paperHeight }]}>
+            <FitImage
+              uri={item.uri ?? ''}
+              paperHeight={paperHeight}
+              maxWidth={itemWidth}
+              onRemove={() => remove(item)}
+              removeLabel={t('send.removeMedia')}
+              rtl={rtl}
+            />
+          </View>
+        ) : (
+          <View key={item.id} style={[styles.mediaCard, { height: paperHeight }]}>
+            {item.type === 'audio' ? (
+              <View style={styles.mediaAudioWrap}>
+                <VoiceCard item={item} rtl={rtl} />
               </View>
-              <Text style={styles.paperLabel}>
-                {item.type === 'audio' ? t('send.addVoiceNote') :
-                 item.type === 'video' ? t('send.addVideo') :
-                 item.type === 'gif' ? t('send.addGif') : t('send.addPhoto')}
-              </Text>
-              <Pressable onPress={() => remove(item)} accessibilityRole="button" accessibilityLabel={t('send.removeMedia')} style={styles.paperRemove}>
-                <Glyph name="trash" size={13} color={colors.textOnInk} />
-              </Pressable>
-            </View>
-            <View style={styles.paperBody}>
-              {item.type === 'audio' ? (
-                <VoiceCard item={item} />
-              ) : (
-                <Image source={item.uri ?? ''} style={styles.image} contentFit="cover" />
-              )}
-            </View>
+            ) : (
+              <GiftMediaView
+                media={{ type: 'video', uri: item.uri, url: item.uri }}
+                height={paperHeight}
+                style={styles.mediaFill}
+                videoControls="tap"
+              />
+            )}
+            <Pressable
+              onPress={() => remove(item)}
+              accessibilityRole="button"
+              accessibilityLabel={t('send.removeMedia')}
+              hitSlop={8}
+              style={[styles.mediaRemove, rtl ? styles.mediaRemoveRtl : styles.mediaRemoveLtr]}
+            >
+              <Glyph name="trash" size={14} color={colors.text} />
+            </Pressable>
           </View>
         ),
     ),
     <View key="skeleton" style={[styles.skeleton, { height: paperHeight }]}>
       <Pressable onPress={onAddNote} accessibilityRole="button" style={styles.skeletonAdd}>
         <Glyph name="circlePlus" size={28} color={colors.text} />
-        <Text style={styles.skeletonAddLabel}>{t('cardBack.addNote')}</Text>
+        <Text style={[styles.skeletonAddLabel, rtl && styles.textRtl]}>{t('cardBack.addNote')}</Text>
       </Pressable>
-      <Text style={styles.skeletonText}>{t('cardBack.cardsInside')}</Text>
-      <View style={styles.skeletonActions}>
+      <Text style={[styles.skeletonText, rtl && styles.textRtl]}>{t('cardBack.cardsInside')}</Text>
+      <View style={[styles.skeletonActions, rtl && styles.rowRtl]}>
         {onAddPhoto ? (
           <Pressable onPress={onAddPhoto} accessibilityRole="button" style={styles.skeletonBtn}>
             <Glyph name="camera" size={16} color={colors.text} />
@@ -412,6 +493,8 @@ const styles = themedStyles(() => ({
   skeletonActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: spacing.sm, paddingHorizontal: spacing.sm },
   skeletonBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
   skeletonBtnLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.xs, color: colors.text },
+  rowRtl: { flexDirection: 'row-reverse' },
+  textRtl: { textAlign: 'right', writingDirection: 'rtl' },
   paper: {
     width: '100%', borderRadius: radii.lg,
     borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface,
@@ -425,6 +508,39 @@ const styles = themedStyles(() => ({
   paperLabel: { flex: 1, fontFamily: fonts.bold, fontSize: fontSizes.sm, color: colors.text },
   paperRemove: { width: 26, height: 26, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   paperBody: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.md },
+  mediaFitWrap: { width: '100%', alignItems: 'center', justifyContent: 'center' },
+  fitFrame: {
+    borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    overflow: 'hidden',
+  },
+  fitImage: { width: '100%', height: '100%' },
+  mediaCard: {
+    width: '100%',
+    borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    overflow: 'hidden',
+  },
+  mediaFill: { width: '100%', height: '100%' },
+  mediaAudioWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.md },
+  mediaRemove: {
+    position: 'absolute',
+    top: spacing.sm,
+    width: 32,
+    height: 32,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mediaRemoveLtr: { right: spacing.sm },
+  mediaRemoveRtl: { left: spacing.sm },
   notePaper: {
     width: '100%',
     borderRadius: radii.lg,
@@ -449,7 +565,6 @@ const styles = themedStyles(() => ({
   noteRemove: {
     position: 'absolute',
     top: spacing.sm,
-    right: spacing.sm,
     width: 28,
     height: 28,
     borderRadius: radii.pill,
@@ -458,6 +573,8 @@ const styles = themedStyles(() => ({
     justifyContent: 'center',
     zIndex: 2,
   },
+  noteRemoveLtr: { right: spacing.sm },
+  noteRemoveRtl: { left: spacing.sm },
   noteInput: {
     flex: 1,
     fontFamily: fonts.handwriting,
@@ -467,6 +584,7 @@ const styles = themedStyles(() => ({
     padding: 0,
     margin: 0,
   },
+  noteInputRtl: { textAlign: 'right', writingDirection: 'rtl' },
   attachGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -489,10 +607,10 @@ const styles = themedStyles(() => ({
     paddingHorizontal: spacing.xs,
   },
   attachImage: { width: '100%', height: '100%' },
+  attachVideo: { width: '100%', height: '100%' },
   attachRemove: {
     position: 'absolute',
     top: 2,
-    right: 2,
     width: 18,
     height: 18,
     borderRadius: radii.pill,
@@ -500,7 +618,10 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  attachRemoveLtr: { right: 2 },
+  attachRemoveRtl: { left: 2 },
   image: { width: '100%', height: '100%', borderRadius: radii.md },
+  paperMedia: { width: '100%' },
   voice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   voicePlay: { width: 40, height: 40, borderRadius: radii.pill, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   voiceCopy: { gap: 4, flex: 1 },

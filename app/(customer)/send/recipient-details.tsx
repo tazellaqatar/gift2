@@ -40,7 +40,7 @@ export default function RecipientDetailsScreen() {
         title={t('send.recipientDetailsTitle')}
         step={0}
         total={5}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <TextField

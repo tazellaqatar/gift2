@@ -72,7 +72,7 @@ export default function CoverScreen() {
       <SparkleBackdrop />
 
       <View style={styles.header}>
-        <BackButton onPress={() => router.back()} />
+        <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {t('send.chooseCover')}
         </Text>

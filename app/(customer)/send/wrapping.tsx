@@ -27,7 +27,7 @@ export default function WrappingScreen() {
         subtitle={t('send.wrappingSubtitle')}
         step={4}
         total={5}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
       <Text style={styles.label}>{t('send.theme')}</Text>
