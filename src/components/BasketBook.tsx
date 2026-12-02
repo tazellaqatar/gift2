@@ -520,7 +520,7 @@ export function BasketBookReader({ basket, onClose }: { basket: GiftBasket; onCl
 
   const canSend = Boolean(writing.trim() || pending) && !sending;
   const pages = basket.messages;
-  const NOTES_PER_PAGE = 12;
+  const NOTES_PER_PAGE = 7;
   const pageCount = Math.max(1, Math.ceil(pages.length / NOTES_PER_PAGE));
   const safePageIndex = Math.min(pageIndex, pageCount - 1);
   const visiblePages = pages.slice(
