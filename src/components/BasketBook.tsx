@@ -1020,15 +1020,21 @@ const ScrapNote = React.memo(function ScrapNote({
     };
     // The refs are only read inside the gesture callbacks (after render), which
     // is what keeps the responder stable for the whole drag.
+    const shouldDrag = (_: unknown, g: { dx: number; dy: number }) =>
+      Math.abs(g.dx) > 5 || Math.abs(g.dy) > 5;
     // eslint-disable-next-line react-hooks/refs
     return PanResponder.create({
-      // The whole note is its handle; the page still scrolls when you touch the
-      // paper around it. Media controls inside the note claim the touch first.
-      onStartShouldSetPanResponder: () => true,
+      // Let taps fall through to buttons/media inside the note, but claim the
+      // gesture once it clearly becomes a drag so any note can be moved freely.
+      onStartShouldSetPanResponder: () => false,
+      onStartShouldSetPanResponderCapture: () => false,
+      onMoveShouldSetPanResponder: shouldDrag,
+      onMoveShouldSetPanResponderCapture: shouldDrag,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
+      onPanResponderGrant: (_event, gesture) => {
         startRef.current = offsetRef.current;
         onDraggingChangeRef.current(pageIdRef.current, true);
+        pos.setValue(place(startRef.current, gesture.dx, gesture.dy));
       },
       onPanResponderMove: (_event, gesture) => {
         pos.setValue(place(startRef.current, gesture.dx, gesture.dy));
