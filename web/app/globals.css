@@ -4822,17 +4822,18 @@ button[data-pending]::before {
 }
 
 .claim-confetti {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  z-index: 5;
 }
 
 .claim-confetti-piece {
   position: absolute;
   top: -24px;
   border-radius: 2px;
-  opacity: 0.9;
+  opacity: 0.95;
   animation: claim-confetti-fall linear infinite;
   transform: translate3d(0, -20px, 0) rotate(0deg);
 }
@@ -4844,14 +4845,14 @@ button[data-pending]::before {
   }
   8% { opacity: 0.95; }
   100% {
-    transform: translate3d(var(--drift, 12px), 980px, 0) rotate(360deg);
-    opacity: 0.75;
+    transform: translate3d(var(--drift, 12px), 110vh, 0) rotate(360deg);
+    opacity: 0.85;
   }
 }
 
 .claim-reveal-shell {
   position: relative;
-  z-index: 1;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
