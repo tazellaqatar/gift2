@@ -86,7 +86,7 @@ export default async function EnterpriseRegisterPage({
               <Store size={16} /> <strong>Vendor</strong>
             </span>
             <span className="small muted">
-              Independent businesses, shops, restaurants, salons and service providers.
+              Tazella creates the gift card codes for you and tracks every redemption.
             </span>
             <span className="tag neutral" style={{ justifySelf: 'start' }}>
               Switch
@@ -100,7 +100,7 @@ export default async function EnterpriseRegisterPage({
               <Building2 size={16} /> <strong>Enterprise</strong>
             </span>
             <span className="small muted">
-              Companies, corporate groups and organisations with multiple branches.
+              You bring your own gift card codes and redeem them through your own systems.
             </span>
             <span className="tag success" style={{ justifySelf: 'start' }}>
               <CheckCircle2 size={12} /> Selected
