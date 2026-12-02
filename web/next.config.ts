@@ -36,6 +36,8 @@ const publicRewritePaths = [
   'terms',
   'ai-gift-cards',
   'plug-in-integrations',
+  'become-a-vendor',
+  'become-a-partner',
   'redeem',
   'account-deletion',
 ];

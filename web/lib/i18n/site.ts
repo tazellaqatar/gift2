@@ -342,6 +342,182 @@ const en = {
       'Register your company, get approved, and unlock vendor bulk deals with tiered pricing, order tracking, invoices and gift card distribution.',
     requestDemo: 'Register for bulk buying',
   },
+  vendorSignup: {
+    metaTitle: 'Become a vendor',
+    metaDescription:
+      'Sell Tazella gift cards for your business. We create the cards and track every redemption, and our plugin, hosted checkout, API and SDKs turn gift cards into another payment method on your website and app.',
+    hero: {
+      eyebrow: 'For vendors',
+      title: 'Sell gift cards without building a gift card system.',
+      lede:
+        'We create the gift cards, host the checkout and track every redemption. You get a new revenue channel, customers who come back, and clear reporting — with no codes to invent and no spreadsheets to reconcile.',
+      primary: 'Apply as a vendor',
+      secondary: 'See the integrations',
+      trustOne: 'Cards created for you',
+      trustTwo: 'Spending tracked for you',
+      trustThree: 'Works with your site & app',
+    },
+    why: {
+      eyebrow: 'Why join',
+      title: 'A new way to sell, without new overhead.',
+      body: 'Tazella handles the gift-card machinery so your team can stay focused on customers.',
+      cards: [
+        {
+          title: 'We create the cards',
+          body: 'Codes, balances, expiry, partial spending and wallet passes are generated and managed by Tazella. You never print or invent a code.',
+        },
+        {
+          title: 'We track the spending',
+          body: 'Every redemption is recorded against the card and visible in your dashboard: what was spent, where, when, and how much is left.',
+        },
+        {
+          title: 'Reach new customers',
+          body: 'Your business is listed in the Tazella marketplace and app, in front of people looking for gifts in Qatar.',
+        },
+        {
+          title: 'Get paid and reconciled',
+          body: 'Orders, commission, refunds and settlements are reported in one place, ready to hand to your finance team.',
+        },
+      ],
+    },
+    integrations: {
+      eyebrow: 'Another payment method',
+      title: 'Let customers spend gift cards on your website or app.',
+      body: 'If you already sell online, gift cards become one more way to pay — without building a new checkout from scratch.',
+      cards: [
+        {
+          title: 'WordPress plugin',
+          body: 'Install the Tazella plugin on WooCommerce and gift cards appear as a payment method at checkout. The plugin holds the balance, confirms the order, and releases it if the order fails.',
+        },
+        {
+          title: 'Hosted redeem page',
+          body: 'Drop a link or WebView into any storefront. It handles code entry, partial redemption and the hold, then returns the result to your page.',
+        },
+        {
+          title: 'REST API',
+          body: 'Check, reserve, confirm and release from your own backend with server-to-server keys and idempotent calls.',
+        },
+        {
+          title: 'Mobile SDKs',
+          body: 'Flutter, React Native, iOS and Android SDKs open the same redeem sheet inside your app and return one result object.',
+        },
+      ],
+      cta: 'Read the integration guide',
+      note: 'Every path uses the same ledger, so a card cannot be spent twice.',
+    },
+    steps: {
+      eyebrow: 'How it works',
+      title: 'From application to first redemption.',
+      body: 'Most vendors are live in a few steps. We review every business before it appears in the marketplace.',
+      check1: 'Gift cards created and managed by Tazella',
+      check2: 'Spending tracked per card and per order',
+      check3: 'Plugin, hosted page, API and SDKs included',
+      check4: 'Reporting ready for finance',
+      timeline: [
+        { title: 'Apply', body: 'Create your business account and tell us what you sell.' },
+        {
+          title: 'Get set up',
+          body: 'We review your business, agree the commercial terms and prepare your listing.',
+        },
+        { title: 'Go live', body: 'Your gift cards appear in the marketplace and app.' },
+        {
+          title: 'Redeem and track',
+          body: 'Customers spend in store or online, and every redemption lands in your dashboard.',
+        },
+      ],
+    },
+    cta: {
+      eyebrow: 'Ready to sell gift cards?',
+      title: 'Join Tazella as a vendor.',
+      body: 'Apply today and we will walk you through setup, pricing and the integrations for your website or app.',
+      primary: 'Apply as a vendor',
+      secondary: 'Talk to us',
+    },
+  },
+  partnerSignup: {
+    metaTitle: 'Become a partner',
+    metaDescription:
+      'Bring your own gift card codes to Tazella. You keep issuing and redeeming in your own systems; we bring the marketplace, checkout and settlement. For established brands, retailers, hotels and experience providers.',
+    hero: {
+      eyebrow: 'For partners',
+      title: 'Bring your own codes. Keep your own systems.',
+      lede:
+        'Already issue gift cards or vouchers? You keep issuing and redeeming them exactly as you do today. Tazella becomes another place customers discover and buy them — with settlement and reporting handled.',
+      primary: 'Apply as a partner',
+      secondary: 'Talk to us',
+      trustOne: 'Your codes, your systems',
+      trustTwo: 'No re-issue or migration',
+      trustThree: 'Settlement & reporting',
+    },
+    why: {
+      eyebrow: 'Why join',
+      title: 'Distribution without changing how you work.',
+      body: 'You stay the issuer. We add a sales channel and a clean reconciliation trail.',
+      cards: [
+        {
+          title: 'Keep your codes',
+          body: 'Import the codes you already issue. We encrypt them, check for duplicates and allocate one per order. Nothing is re-issued.',
+        },
+        {
+          title: 'Redeem in your systems',
+          body: 'Customers redeem through your POS, e-commerce or booking system. Your existing rules, balances and controls stay in charge.',
+        },
+        {
+          title: 'Reach gift buyers',
+          body: 'Your products appear in the Tazella marketplace, app and corporate gifting flows, in front of customers already looking to give.',
+        },
+        {
+          title: 'Clear settlement',
+          body: 'Orders, redemptions and commission are tracked per code so finance can reconcile without chasing spreadsheets.',
+        },
+      ],
+    },
+    difference: {
+      eyebrow: 'Vendor or partner?',
+      title: 'The only difference is who creates and redeems the card.',
+      body: 'Both sell through Tazella. The difference is where the gift card lives.',
+      vendorTitle: 'Vendor',
+      vendorBody:
+        'We create the gift cards for you and track the spending. You accept them with our dashboard, plugin, API or SDK.',
+      vendorCta: 'I want Tazella to create my cards',
+      partnerTitle: 'Partner',
+      partnerBody:
+        'You bring your own codes and redeem them through your own systems. We list, sell, allocate and report.',
+      partnerCta: 'I already have my own codes',
+      current: 'You are here',
+    },
+    steps: {
+      eyebrow: 'How it works',
+      title: 'From application to live inventory.',
+      body: 'Partners are usually live once their products and codes are loaded.',
+      check1: 'Your own codes, imported and encrypted',
+      check2: 'Redemption stays in your systems',
+      check3: 'Marketplace, app and corporate distribution',
+      check4: 'Per-code settlement reporting',
+      timeline: [
+        {
+          title: 'Apply',
+          body: 'Create your partner account and tell us about your business and your codes.',
+        },
+        {
+          title: 'Set up products',
+          body: 'Define denominations, prices and validity, then import your codes.',
+        },
+        { title: 'Go live', body: 'Your products appear in the marketplace and app.' },
+        {
+          title: 'Allocate and reconcile',
+          body: 'Every sale allocates one code; redemption and settlement are reported in your portal.',
+        },
+      ],
+    },
+    cta: {
+      eyebrow: 'Already issuing gift cards?',
+      title: 'Join Tazella as a partner.',
+      body: 'Bring your catalogue and codes. We will set up your products, connect settlement and take you live.',
+      primary: 'Apply as a partner',
+      secondary: 'See the vendor option',
+    },
+  },
   download: {
     eyebrow: 'The Tazella app',
     title: 'Every gift, in one pocket.',
@@ -888,6 +1064,182 @@ const ar: SiteCopy = {
     bodyCta:
       'سجّل شركتك، واحصل على الموافقة، وافتح عروض الجملة من البائعين مع تسعير الشرائح وتتبع الطلبات والفواتير وتوزيع بطاقات الهدايا.',
     requestDemo: 'سجّل للشراء بالجملة',
+  },
+  vendorSignup: {
+    metaTitle: 'كن بائعاً',
+    metaDescription:
+      'بِع بطاقات هدايا Tazella لنشاطك. نُنشئ البطاقات ونتتبّع كل عملية استبدال، وتحوّل إضافتنا وصفحة الاستبدال والواجهة وحِزم SDK بطاقات الهدايا إلى طريقة دفع إضافية على موقعك وتطبيقك.',
+    hero: {
+      eyebrow: 'للبائعين',
+      title: 'بِع بطاقات الهدايا دون بناء نظام بطاقات من الصفر.',
+      lede:
+        'نُنشئ بطاقات الهدايا، ونستضيف الدفع، ونتتبّع كل عملية استبدال. تحصل على قناة إيراد جديدة، وعملاء يعودون، وتقارير واضحة — بلا رموز تختارها ولا جداول تُطابقها.',
+      primary: 'تقدّم كبائع',
+      secondary: 'اطّلع على التكاملات',
+      trustOne: 'نُنشئ البطاقات لك',
+      trustTwo: 'نتتبّع الإنفاق لك',
+      trustThree: 'يعمل مع موقعك وتطبيقك',
+    },
+    why: {
+      eyebrow: 'لماذا تنضم',
+      title: 'طريقة جديدة للبيع، بلا أعباء جديدة.',
+      body: 'تتولّى Tazella كل تفاصيل بطاقات الهدايا ليبقى فريقك مركّزاً على العملاء.',
+      cards: [
+        {
+          title: 'نُنشئ البطاقات',
+          body: 'الرموز والأرصدة وتواريخ الانتهاء والإنفاق الجزئي ومحافظ Apple وGoogle Wallet نُنشئها ونديرها في Tazella. لن تحتاج لطباعة رمز أو اختراعه.',
+        },
+        {
+          title: 'نتتبّع الإنفاق',
+          body: 'تُسجَّل كل عملية استبدال على البطاقة وتظهر في لوحتك: كم أُنفق، وأين، ومتى، وكم بقي.',
+        },
+        {
+          title: 'اوصل إلى عملاء جدد',
+          body: 'يظهر نشاطك في سوق Tazella وتطبيقها أمام من يبحث عن هدية في قطر.',
+        },
+        {
+          title: 'مدفوعات ومطابقة واضحة',
+          body: 'الطلبات والعمولة والمبالغ المستردة والتسويات في مكان واحد، جاهزة لفريق المالية.',
+        },
+      ],
+    },
+    integrations: {
+      eyebrow: 'طريقة دفع أخرى',
+      title: 'دع العملاء ينفقون بطاقات الهدايا على موقعك أو تطبيقك.',
+      body: 'إذا كنت تبيع عبر الإنترنت، تصبح بطاقات الهدايا طريقة دفع إضافية — دون بناء صفحة دفع جديدة من الصفر.',
+      cards: [
+        {
+          title: 'إضافة ووردبريس',
+          body: 'ثبّت إضافة Tazella على WooCommerce لتظهر بطاقات الهدايا كطريقة دفع عند إتمام الطلب. تحجز الإضافة الرصيد وتؤكّد الطلب وتحرّره إذا فشل.',
+        },
+        {
+          title: 'صفحة استبدال مستضافة',
+          body: 'أضف رابطاً أو WebView إلى أي متجر. تتولّى إدخال الرمز والاستبدال الجزئي والحجز، ثم تعيد النتيجة إلى صفحتك.',
+        },
+        {
+          title: 'واجهة REST',
+          body: 'تحقّق واحجز وأكّد وحرّر من خادمك بمفاتيح سرية ونداءات آمنة التكرار.',
+        },
+        {
+          title: 'حِزم SDK للجوال',
+          body: 'حِزم Flutter وReact Native وiOS وAndroid تفتح نفس نافذة الاستبدال داخل تطبيقك وتعيد نتيجة واحدة.',
+        },
+      ],
+      cta: 'اقرأ دليل التكامل',
+      note: 'كل الطرق تستخدم نفس السجل، فلا يمكن إنفاق البطاقة مرتين.',
+    },
+    steps: {
+      eyebrow: 'كيف تعمل',
+      title: 'من التقديم إلى أول استبدال.',
+      body: 'معظم البائعين يبدأون خلال خطوات قليلة. نراجع كل نشاط قبل ظهوره في السوق.',
+      check1: 'بطاقات هدايا تُنشأ وتُدار بواسطة Tazella',
+      check2: 'تتبّع الإنفاق لكل بطاقة ولكل طلب',
+      check3: 'إضافة وصفحة مستضافة وواجهة API وحِزم SDK',
+      check4: 'تقارير جاهزة للمالية',
+      timeline: [
+        { title: 'تقدّم', body: 'أنشئ حساب أعمالك وأخبرنا بما تبيعه.' },
+        {
+          title: 'نجهّز حسابك',
+          body: 'نراجع نشاطك ونتفق على الشروط التجارية ونجهّز صفحتك.',
+        },
+        { title: 'انطلق', body: 'تظهر بطاقات هداياك في السوق والتطبيق.' },
+        {
+          title: 'استبدل وتتبّع',
+          body: 'ينفق العملاء في المتجر أو عبر الإنترنت، وكل استبدال يصل إلى لوحتك.',
+        },
+      ],
+    },
+    cta: {
+      eyebrow: 'جاهز لبيع بطاقات الهدايا؟',
+      title: 'انضم إلى Tazella كبائع.',
+      body: 'تقدّم اليوم وسنرشدك خلال الإعداد والتسعير والتكاملات لموقعك أو تطبيقك.',
+      primary: 'تقدّم كبائع',
+      secondary: 'تحدّث معنا',
+    },
+  },
+  partnerSignup: {
+    metaTitle: 'كن شريكاً',
+    metaDescription:
+      'أحضر رموز بطاقات هداياك إلى Tazella. تبقى الإصدار والاستبدال في أنظمتك؛ ونحن نوفّر السوق والدفع والتسوية. مناسب للعلامات والمتاجر والفنادق ومزوّدي التجارب.',
+    hero: {
+      eyebrow: 'للشركاء',
+      title: 'أحضر رموزك. واحتفظ بأنظمتك.',
+      lede:
+        'هل تُصدر بطاقات هدايا أو قسائم بالفعل؟ تبقى الإصدار والاستبدال كما هي اليوم. وتصبح Tazella مكاناً إضافياً يكتشف فيه العملاء بطاقاتك ويشترونها — مع تسوية وتقارير واضحة.',
+      primary: 'تقدّم كشريك',
+      secondary: 'تحدّث معنا',
+      trustOne: 'رموزك وأنظمتك',
+      trustTwo: 'بلا إعادة إصدار أو ترحيل',
+      trustThree: 'تسوية وتقارير',
+    },
+    why: {
+      eyebrow: 'لماذا تنضم',
+      title: 'توزيع دون تغيير طريقة عملك.',
+      body: 'تبقى أنت المُصدر. ونضيف قناة بيع وسجل مطابقة واضح.',
+      cards: [
+        {
+          title: 'احتفظ برموزك',
+          body: 'استورد الرموز التي تُصدرها بالفعل. نشفّرها ونتحقّق من التكرار ونخصّص رمزاً لكل طلب. لا يُعاد إصدار شيء.',
+        },
+        {
+          title: 'استبدل في أنظمتك',
+          body: 'يستبدل العملاء عبر نقاط البيع أو المتجر الإلكتروني أو نظام الحجز لديك. تبقى قواعدك وأرصدتك وضوابطك هي المرجع.',
+        },
+        {
+          title: 'اوصل إلى مشتري الهدايا',
+          body: 'تظهر منتجاتك في سوق Tazella وتطبيقها ومسارات الهدايا المؤسسية، أمام عملاء يبحثون عن هدية بالفعل.',
+        },
+        {
+          title: 'تسوية واضحة',
+          body: 'تُتبَّع الطلبات والاستبدالات والعمولة لكل رمز ليطابق فريق المالية دون ملاحقة الجداول.',
+        },
+      ],
+    },
+    difference: {
+      eyebrow: 'بائع أم شريك؟',
+      title: 'الفرق الوحيد هو من يُنشئ البطاقة ومن يستبدلها.',
+      body: 'كلاهما يبيع عبر Tazella. والفرق في مكان وجود بطاقة الهدية.',
+      vendorTitle: 'بائع',
+      vendorBody:
+        'نُنشئ بطاقات الهدايا لك ونتتبّع الإنفاق. وتستخدم لوحتنا أو الإضافة أو الواجهة أو SDK لقبولها.',
+      vendorCta: 'أريد أن تُنشئ Tazella بطاقاتي',
+      partnerTitle: 'شريك',
+      partnerBody:
+        'تحضر رموزك وتستبدلها عبر أنظمتك. ونحن نعرض ونبيع ونخصّص ونقدّم التقارير.',
+      partnerCta: 'لديّ رموزي بالفعل',
+      current: 'أنت هنا',
+    },
+    steps: {
+      eyebrow: 'كيف تعمل',
+      title: 'من التقديم إلى مخزون جاهز.',
+      body: 'يبدأ الشركاء عادةً بعد تحميل منتجاتهم ورموزهم.',
+      check1: 'رموزك الخاصة، مستوردة ومشفّرة',
+      check2: 'الاستبدال يبقى في أنظمتك',
+      check3: 'السوق والتطبيق والتوزيع المؤسسي',
+      check4: 'تقارير تسوية لكل رمز',
+      timeline: [
+        {
+          title: 'تقدّم',
+          body: 'أنشئ حساب الشريك وأخبرنا عن نشاطك ورموزك.',
+        },
+        {
+          title: 'جهّز المنتجات',
+          body: 'حدّد الفئات والأسعار والصلاحية، ثم استورد رموزك.',
+        },
+        { title: 'انطلق', body: 'تظهر منتجاتك في السوق والتطبيق.' },
+        {
+          title: 'خصّص وطابق',
+          body: 'كل عملية بيع تخصّص رمزاً واحداً؛ والاستبدال والتسوية يظهران في بوابتك.',
+        },
+      ],
+    },
+    cta: {
+      eyebrow: 'هل تُصدر بطاقات هدايا بالفعل؟',
+      title: 'انضم إلى Tazella كشريك.',
+      body: 'أحضر كتالوجك ورموزك. سنجهّز منتجاتك ونربط التسوية وننطلق بك.',
+      primary: 'تقدّم كشريك',
+      secondary: 'اطّلع على خيار البائع',
+    },
   },
   download: {
     eyebrow: 'تطبيق Tazella',

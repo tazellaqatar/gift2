@@ -24,8 +24,8 @@ export function SiteFooter() {
     {
       title: t.forBusiness,
       links: [
-        { href: '/vendor/register', label: t.vendorSignUp },
-        { href: '/enterprise/register', label: t.partnerSignUp },
+        { href: '/become-a-vendor', label: t.vendorSignUp },
+        { href: '/become-a-partner', label: t.partnerSignUp },
         { href: '/plug-in-integrations', label: t.plugInIntegrations },
         { href: '/contact', label: t.contact },
         { href: '/terms', label: t.terms },

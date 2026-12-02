@@ -33,6 +33,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/plug-in-integrations', meta: { lastModified: now, changeFrequency: 'monthly', priority: 0.7 } },
     { path: '/vendors', meta: { lastModified: now, changeFrequency: 'daily', priority: 0.9 } },
     { path: '/corporate', meta: { lastModified: now, changeFrequency: 'monthly', priority: 0.8 } },
+    {
+      path: '/become-a-vendor',
+      meta: { lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    },
+    {
+      path: '/become-a-partner',
+      meta: { lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    },
     { path: '/download', meta: { lastModified: now, changeFrequency: 'monthly', priority: 0.7 } },
     { path: '/faq', meta: { lastModified: now, changeFrequency: 'monthly', priority: 0.6 } },
     { path: '/contact', meta: { lastModified: now, changeFrequency: 'yearly', priority: 0.6 } },

@@ -24,8 +24,8 @@ export function SiteHeader() {
   ];
 
   const businessLinks = [
-    { href: '/vendor/register', label: copy.nav.vendorSignUp },
-    { href: '/enterprise/register', label: copy.nav.partnerSignUp },
+    { href: '/become-a-vendor', label: copy.nav.vendorSignUp },
+    { href: '/become-a-partner', label: copy.nav.partnerSignUp },
     { href: '/corporate', label: copy.nav.businessOverview },
   ];
 
