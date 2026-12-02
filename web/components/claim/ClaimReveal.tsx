@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Gift, Smartphone } from 'lucide-react';
+import { Download, Gift, Smartphone } from 'lucide-react';
 
 /**
  * The fun part of opening a gift link: tap the envelope (a gift card) or the
@@ -28,7 +28,7 @@ export function ClaimReveal({
       {!opened ? (
         <>
           <div className="claim-sparks" aria-hidden="true">
-            <i /><i /><i /><i /><i />
+            <i /><i /><i /><i /><i /><i /><i /><i />
           </div>
           <button
             type="button"
@@ -61,14 +61,22 @@ export function ClaimReveal({
         </>
       ) : (
         <div className="claim-revealed">
-          <div className="claim-revealed-pop">{isBook ? '📖' : '✉️'}</div>
-          {children}
-          <a className="btn primary claim-cta" href={appUrl}>
-            <Smartphone size={16} /> Open in the Tazella app
-          </a>
-          <div className="btn-row" style={{ justifyContent: 'center', marginTop: 12 }}>
-            <Link className="btn ghost sm" href="/download">Get the app</Link>
+          <div className="claim-sparks claim-sparks-open" aria-hidden="true">
+            <i /><i /><i /><i /><i /><i />
           </div>
+          <div className="claim-revealed-pop">{isBook ? '📖' : '🎁'}</div>
+          {children}
+          <div className="claim-actions">
+            <Link className="btn primary claim-cta" href="/download">
+              <Download size={16} /> Download the app
+            </Link>
+            <a className="btn ghost sm" href={appUrl}>
+              <Smartphone size={16} /> I already have the app
+            </a>
+          </div>
+          <p className="small muted claim-app-note">
+            Download Tazella to save this gift, see your notes, and redeem it when you&apos;re ready.
+          </p>
         </div>
       )}
     </div>

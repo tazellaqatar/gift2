@@ -84,7 +84,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
               </p>
             ) : null}
             <p className="small muted" style={{ marginTop: 14 }}>
-              Open the app to claim the box and add its gift cards to your wallet.
+              Download the app to save this gift box, read the notes, and keep all its gift cards in your wallet.
             </p>
           </ClaimReveal>
         </div>
@@ -155,7 +155,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
             </p>
           ) : null}
           <p className="small muted" style={{ marginTop: 14 }}>
-            The gift is stored in the Tazella app, where it can be spent in parts and added to your wallet.
+            Download the app to save your gift, read your notes, and redeem it when you&apos;re ready.
           </p>
         </ClaimReveal>
       </div>

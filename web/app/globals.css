@@ -4834,6 +4834,10 @@ button[data-pending]::before {
 .claim-sparks i:nth-child(3) { top: 46%; left: 4%; animation-delay: 1s; background: var(--lavender); }
 .claim-sparks i:nth-child(4) { top: 52%; right: 4%; animation-delay: 1.4s; }
 .claim-sparks i:nth-child(5) { bottom: 14%; left: 26%; animation-delay: 1.9s; background: var(--coral); }
+.claim-sparks i:nth-child(6) { top: 18%; right: 14%; animation-delay: 0.8s; background: var(--pink, #F4C7D1); }
+.claim-sparks i:nth-child(7) { bottom: 22%; right: 18%; animation-delay: 1.6s; background: var(--teal, #2B8A7A); }
+.claim-sparks i:nth-child(8) { top: 34%; left: 10%; animation-delay: 2.1s; background: var(--gold); }
+.claim-sparks-open i { width: 10px; height: 10px; }
 
 @keyframes claim-twinkle {
   0%, 100% { opacity: 0; transform: scale(0.6) translateY(4px); }
@@ -4977,7 +4981,9 @@ button[data-pending]::before {
   animation: claim-fade 0.55s ease-out both;
 }
 .claim-revealed-pop { font-size: 40px; line-height: 1; margin-bottom: 6px; }
-.claim-revealed .claim-cta { margin-top: 22px; }
+.claim-revealed .claim-cta { margin-top: 0; }
+.claim-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 22px; }
+.claim-app-note { margin-top: 14px; max-width: 420px; margin-left: auto; margin-right: auto; }
 
 @keyframes claim-fade {
   from { opacity: 0; transform: translateY(18px) scale(0.97); }
