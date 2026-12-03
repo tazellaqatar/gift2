@@ -90,6 +90,13 @@ export interface ProductVariant {
   sort_order: number;
 }
 
+export type ProductKind =
+  | 'gift_card'
+  | 'bundle'
+  | 'experience'
+  | 'membership'
+  | 'store_credit';
+
 export interface Product {
   id: string;
   vendor_id: string | null;
@@ -104,6 +111,14 @@ export interface Product {
   terms_and_conditions: string | null;
   redemption_instructions: string | null;
   fulfilment_type: FulfilmentType;
+  /** Wallet-era product shape. Defaults to gift_card for older rows. */
+  product_kind?: ProductKind;
+  /** Prepaid bundle fields. Null unless product_kind is bundle. */
+  bundle_quantity?: number | null;
+  bundle_price_minor?: number | null;
+  unit_price_minor?: number | null;
+  savings_minor?: number | null;
+  savings_percent?: number | null;
   session_count: number | null;
   min_amount_minor: number;
   max_amount_minor: number;

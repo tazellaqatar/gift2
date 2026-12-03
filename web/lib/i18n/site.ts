@@ -23,10 +23,10 @@ const en = {
     closeMenu: 'Close the menu',
   },
   home: {
-    heroTitleLine1: 'Give a gift they\'ll',
-    heroTitleLine2: 'actually use',
+    heroTitleLine1: 'Your local favourites,',
+    heroTitleLine2: 'ready in your wallet',
     heroLede:
-      'The best independent cafés, salons, spas and adventures in Qatar, wrapped into one thoughtful gift. Send it in seconds, spend it in parts, keep it in your wallet.',
+      'The best independent cafés, salons, spas and experiences in Qatar — buy a card once, keep it in your wallet, and spend it in parts whenever you visit. Save more when you prepay.',
     browseBusinesses: 'Browse businesses',
     walletReady: 'Apple & Google Wallet ready',
     spendInParts: 'Spend in parts',
@@ -158,7 +158,7 @@ const en = {
         items: [
           {
             q: 'How do I claim my gift?',
-            a: 'Tap the link in the message you received. If you already have a Tazella account, sign in; if not, create one with the same email or phone number. The gift is added to My gifts automatically.',
+            a: 'Tap the link in the message you received. If you already have a Tazella account, sign in; if not, create one with the same email or phone number. The gift is added to My wallet automatically.',
           },
           {
             q: 'Can I spend only part of a gift card?',
@@ -166,7 +166,7 @@ const en = {
           },
           {
             q: 'How do I use an experience gift?',
-            a: 'Open the gift in My gifts and follow the vendor’s booking instructions. Some experiences need a booking; others can be used during opening hours. The card shows how many sessions remain.',
+            a: 'Open the gift in My wallet and follow the vendor’s booking instructions. Some experiences need a booking; others can be used during opening hours. The card shows how many sessions remain.',
           },
           {
             q: 'Do gifts expire?',
@@ -527,7 +527,7 @@ const en = {
     comingSoonOn: 'Coming soon on',
     testingNote:
       'The app is in final testing. Join the launch list and we will send one email when it is ready.',
-    myGifts: 'My gifts',
+    myGifts: 'My wallet',
     balanceRemaining: 'Balance remaining',
     sessionsUsed: '2 of 3 sessions',
     bookNextVisit: 'Book your next visit',
@@ -749,10 +749,10 @@ const ar: SiteCopy = {
     closeMenu: 'أغلق القائمة',
   },
   home: {
-    heroTitleLine1: 'امنحهم هدية',
-    heroTitleLine2: 'يستخدمونها فعلاً',
+    heroTitleLine1: 'مفضّلاتك المحلية،',
+    heroTitleLine2: 'جاهزة في محفظتك',
     heroLede:
-      'أفضل المقاهي وصالونات التجميل ومراكز السبا والمغامرات المستقلة في قطر، مجمّعة في هدية واحدة مميزة. أرسلها خلال ثوانٍ، وأنفقها على دفعات، واحتفظ بها في محفظتك.',
+      'أفضل المقاهي والصالونات ومراكز السبا والتجارب المستقلة في قطر — اشترِ البطاقة مرة، واحتفظ بها في محفظتك، وأنفقها على دفعات عند كل زيارة. وفّر أكثر عند الدفع المسبق.',
     browseBusinesses: 'تصفّح المتاجر',
     walletReady: 'متوافقة مع Apple وGoogle Wallet',
     spendInParts: 'أنفقها على دفعات',
@@ -883,7 +883,7 @@ const ar: SiteCopy = {
         items: [
           {
             q: 'كيف أستلم هديتي؟',
-            a: 'اضغط على الرابط الموجود في الرسالة التي وصلتتك. إذا كان لديك حساب على Tazella فسجّل الدخول، وإن لم يكن فأنشئ حساباً بالبريد الإلكتروني أو رقم الهاتف نفسه. تُضاف الهدية تلقائياً إلى «هداياي».',
+            a: 'اضغط على الرابط الموجود في الرسالة التي وصلتتك. إذا كان لديك حساب على Tazella فسجّل الدخول، وإن لم يكن فأنشئ حساباً بالبريد الإلكتروني أو رقم الهاتف نفسه. تُضاف الهدية تلقائياً إلى «محفظتي».',
           },
           {
             q: 'هل يمكنني إنفاق جزء فقط من بطاقة الهدايا؟',
@@ -891,7 +891,7 @@ const ar: SiteCopy = {
           },
           {
             q: 'كيف أستخدم هدية التجربة؟',
-            a: 'افتح الهدية من «هداياي» واتّبع تعليمات الحجز لدى المتجر. بعض التجارب تتطلّب حجزاً، وبعضها يمكن استخدامها خلال ساعات العمل. توضّح البطاقة كم جلسة متبقية.',
+            a: 'افتح الهدية من «محفظتي» واتّبع تعليمات الحجز لدى المتجر. بعض التجارب تتطلّب حجزاً، وبعضها يمكن استخدامها خلال ساعات العمل. توضّح البطاقة كم جلسة متبقية.',
           },
           {
             q: 'هل تنتهي صلاحية الهدايا؟',
@@ -1250,7 +1250,7 @@ const ar: SiteCopy = {
     comingSoonOn: 'قريباً على',
     testingNote:
       'التطبيق في مراحل الاختبار النهائية. انضم إلى قائمة الإطلاق وسنرسل لك رسالة واحدة عندما يكون جاهزاً.',
-    myGifts: 'هداياي',
+    myGifts: 'محفظتي',
     balanceRemaining: 'الرصيد المتبقي',
     sessionsUsed: '2 من 3 جلسات',
     bookNextVisit: 'احجز زيارتك القادمة',

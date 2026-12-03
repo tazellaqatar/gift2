@@ -114,6 +114,14 @@ export interface Offer {
   fulfilment_type?: FulfilmentType;
   /** Number of sessions included when `fulfilment_type` is `experience`. */
   session_count?: number;
+  /** Wallet-era product shape: gift card, bundle, experience, membership or credit. */
+  product_kind?: 'gift_card' | 'bundle' | 'experience' | 'membership' | 'store_credit';
+  /** Prepaid bundle pricing, used to show the saving before checkout. */
+  bundle_quantity?: number | null;
+  bundle_price_minor?: number | null;
+  unit_price_minor?: number | null;
+  savings_minor?: number | null;
+  savings_percent?: number | null;
 }
 
 /** A media item stored on a voucher after checkout. */

@@ -512,7 +512,7 @@ export async function listFavourites(options?: PageOptions): Promise<Offer[]> {
   const { data, error } = await getSupabase()
     .from('favourites')
     .select(
-      'product_id, vendor_id, product:products(id, vendor_id, partner_id, title, title_ar, description, image_url, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)), vendor:vendors(id, name, name_ar, logo_url, banner_url)',
+      'product_id, vendor_id, product:products(id, vendor_id, partner_id, title, title_ar, description, image_url, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, product_kind, bundle_quantity, bundle_price_minor, unit_price_minor, savings_minor, savings_percent, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)), vendor:vendors(id, name, name_ar, logo_url, banner_url)',
     )
     .order('created_at', { ascending: false })
     .range(page.from, page.to);
@@ -575,7 +575,7 @@ export async function listActiveOffers(options?: PageOptions): Promise<Offer[]> 
     const { data, error } = await getSupabase()
       .from('products')
       .select(
-        'id, vendor_id, partner_id, title, title_ar, description, image_url, terms_and_conditions, redemption_instructions, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)',
+        'id, vendor_id, partner_id, title, title_ar, description, image_url, terms_and_conditions, redemption_instructions, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, product_kind, bundle_quantity, bundle_price_minor, unit_price_minor, savings_minor, savings_percent, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)',
       )
       .eq('is_active', true)
       .eq('status', 'published')
@@ -602,7 +602,7 @@ export async function listOffersForBusiness(businessId: string): Promise<Offer[]
     const { data, error } = await getSupabase()
       .from('products')
       .select(
-        'id, vendor_id, partner_id, title, title_ar, description, image_url, terms_and_conditions, redemption_instructions, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)',
+        'id, vendor_id, partner_id, title, title_ar, description, image_url, terms_and_conditions, redemption_instructions, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, product_kind, bundle_quantity, bundle_price_minor, unit_price_minor, savings_minor, savings_percent, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)',
       )
       .eq('is_active', true)
       .eq('status', 'published')
@@ -622,7 +622,7 @@ export async function getOffer(id: string): Promise<Offer | null> {
     const { data, error } = await getSupabase()
       .from('products')
       .select(
-        'id, vendor_id, partner_id, title, title_ar, description, image_url, terms_and_conditions, redemption_instructions, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)',
+        'id, vendor_id, partner_id, title, title_ar, description, image_url, terms_and_conditions, redemption_instructions, min_amount_minor, max_amount_minor, preset_amounts_minor, valid_until, is_active, created_at, icon, tone, category_id, occasions, rating, location, fulfilment_type, session_count, product_kind, bundle_quantity, bundle_price_minor, unit_price_minor, savings_minor, savings_percent, vendor:vendors(id, name, name_ar, logo_url, banner_url), partner:enterprise_partners(id, name, logo_url, banner_url), category:categories(slug), variants:product_variants(id, product_id, kind, label, amount_minor, session_count, price_minor, currency, valid_until, active, sort_order)',
       )
       .eq('id', id)
       .maybeSingle();

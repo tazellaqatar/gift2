@@ -146,7 +146,7 @@ export default function GiftsScreen() {
           <PosterCard
             tone="teal"
             tag={t('gifts.title')}
-            icon="gift"
+            icon="wallet"
             artHeight={100}
             title={String(usableCards.length)}
             titleStyle={styles.summaryAmount}

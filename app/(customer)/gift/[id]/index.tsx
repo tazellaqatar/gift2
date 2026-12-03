@@ -15,6 +15,7 @@ import { Money } from '@/src/components/Money';
 import { Screen } from '@/src/components/Screen';
 import { GiftSkeleton } from '@/src/components/Skeleton';
 import { formatDate } from '@/src/lib/time';
+import { formatMoney } from '@/src/lib/money';
 import {
   offerBusinessId,
   offerBusinessName,
@@ -102,6 +103,11 @@ export default function GiftDetailScreen() {
   const tone = offerTone(offer) as AccentTone;
   const packages = offerPackages(offer);
   const isExperience = offer.fulfilment_type === 'experience';
+  const isBundle = offer.product_kind === 'bundle';
+  const bundleQuantity = offer.bundle_quantity ?? 0;
+  const bundlePrice = offer.bundle_price_minor ?? offerStartingPriceMinor(offer);
+  const regularTotal = (offer.unit_price_minor ?? 0) * bundleQuantity;
+  const lang = i18n.language === 'ar' ? 'ar' : 'en';
 
   function startGift() {
     if (!offer) return;
@@ -166,6 +172,23 @@ export default function GiftDetailScreen() {
           <Text style={styles.from}>{t('common.from')}</Text>
           <Money minor={offerStartingPriceMinor(offer)} style={styles.amount} />
         </View>
+        {isBundle && regularTotal > bundlePrice ? (
+          <View style={styles.bundleRow}>
+            <View style={styles.bundlePrices}>
+              <Text style={styles.bundleRegular}>{formatMoney(regularTotal, lang)}</Text>
+              <Money minor={bundlePrice} style={styles.bundlePrice} />
+            </View>
+            <Badge
+              label={t('gift.savePercent', { percent: offer.savings_percent ?? 0 })}
+              tone="success"
+            />
+          </View>
+        ) : null}
+        {isBundle ? (
+          <Text style={styles.bundleNote}>
+            {t('gift.bundleNote', { count: bundleQuantity })}
+          </Text>
+        ) : null}
         {isExperience && packages.length > 0 ? (
           <Text style={styles.packageCount}>
             {t('gift.packagesAvailable', { count: packages.length })}
@@ -269,6 +292,26 @@ const styles = themedStyles(() => ({
     lineHeight: 21,
   },
   amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: spacing.xs },
+  bundleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  bundlePrices: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  bundleRegular: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.md,
+    color: colors.textMuted,
+    textDecorationLine: 'line-through',
+  },
+  bundlePrice: { fontSize: fontSizes.xl, color: colors.text },
+  bundleNote: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.sm,
+    color: colors.textMuted,
+  },
   packageCount: {
     fontFamily: fonts.regular,
     fontSize: fontSizes.xs,

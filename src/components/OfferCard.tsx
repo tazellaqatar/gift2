@@ -16,6 +16,7 @@ import {
 import { businessHref, pushOnce } from '../lib/navigation';
 import type { AccentTone, Offer } from '../lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '../theme';
+import { Badge } from './Badge';
 import { Card } from './Card';
 import { IconTile, type IconTileTone } from './IconTile';
 import { Money } from './Money';
@@ -82,6 +83,14 @@ export function OfferCard({ offer, index = 0, onPress, vendorLink = true }: Offe
                 <Text style={styles.metaText}>{offer.location}</Text>
               </View>
             ) : null}
+            {offer.product_kind === 'bundle' && (offer.savings_percent ?? 0) > 0 ? (
+              <View style={styles.badgeRow}>
+                <Badge
+                  label={t('gift.savePercent', { percent: offer.savings_percent })}
+                  tone="success"
+                />
+              </View>
+            ) : null}
           </View>
           <View style={styles.right}>
             <Text style={styles.from}>{t('common.from')}</Text>
@@ -115,6 +124,7 @@ const styles = themedStyles(() => ({
     color: colors.textMuted,
   },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
+  badgeRow: { marginTop: 4 },
   metaText: {
     fontFamily: fonts.medium,
     fontSize: fontSizes.xs,

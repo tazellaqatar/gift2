@@ -283,15 +283,48 @@ export async function createProduct(formData: FormData) {
 
   const title = str(formData, 'title');
   if (!title) back('/vendor/products/new', 'Give the gift a title.');
-  const fulfilmentType = str(formData, 'fulfilment_type') === 'experience' ? 'experience' : 'monetary';
+  const rawKind = str(formData, 'product_kind');
+  const productKind = ['gift_card', 'store_credit', 'bundle', 'experience', 'membership'].includes(rawKind)
+    ? rawKind
+    : str(formData, 'fulfilment_type') === 'experience'
+      ? 'experience'
+      : 'gift_card';
+  const fulfilmentType =
+    productKind === 'gift_card' || productKind === 'store_credit' ? 'monetary' : 'experience';
   const status = str(formData, 'status') === 'published' ? 'published' : 'draft';
 
   let minMinor = moneyField(formData, 'min_amount');
   let maxMinor = moneyField(formData, 'max_amount');
   let presets: number[] = [];
   let packages: PackageDraft[] = [];
+  let bundleQuantity: number | null = null;
+  let bundlePrice: number | null = null;
+  let unitPrice: number | null = null;
+  let savingsMinor: number | null = null;
+  let savingsPercent: number | null = null;
 
-  if (fulfilmentType === 'experience') {
+  if (productKind === 'bundle') {
+    bundleQuantity = intField(formData, 'bundle_quantity');
+    bundlePrice = moneyField(formData, 'bundle_price');
+    unitPrice = moneyField(formData, 'unit_price');
+    if (!bundleQuantity || bundleQuantity <= 0) {
+      back('/vendor/products/new', 'Enter how many sessions or items the bundle includes.');
+    }
+    if (bundlePrice === null || bundlePrice <= 0) {
+      back('/vendor/products/new', 'Enter a valid bundle price.');
+    }
+    if (unitPrice === null || unitPrice <= 0) {
+      back('/vendor/products/new', 'Enter the normal price per session or item.');
+    }
+    if (bundlePrice >= unitPrice * bundleQuantity) {
+      back('/vendor/products/new', 'The bundle price must be lower than buying the same quantity one by one.');
+    }
+    savingsMinor = unitPrice * bundleQuantity - bundlePrice;
+    savingsPercent = Math.round((savingsMinor / (unitPrice * bundleQuantity)) * 10000) / 100;
+    minMinor = bundlePrice;
+    maxMinor = bundlePrice;
+    presets = [bundlePrice];
+  } else if (fulfilmentType === 'experience') {
     packages = parsePackages(str(formData, 'packages'));
     if (packages.length === 0) {
       back('/vendor/products/new', 'Add at least one package as â€œLabel | sessions | priceâ€.');
@@ -317,14 +350,22 @@ export async function createProduct(formData: FormData) {
       terms_and_conditions: optional(formData, 'terms_and_conditions'),
       redemption_instructions: optional(formData, 'redemption_instructions'),
       fulfilment_type: fulfilmentType,
+      product_kind: productKind,
+      bundle_quantity: bundleQuantity,
+      bundle_price_minor: bundlePrice,
+      unit_price_minor: unitPrice,
+      savings_minor: savingsMinor,
+      savings_percent: savingsPercent,
       category_id: optional(formData, 'category_id'),
       min_amount_minor: minMinor ?? 0,
       max_amount_minor: maxMinor ?? 0,
       preset_amounts_minor: presets,
       session_count:
-        fulfilmentType === 'experience'
-          ? Math.max(...packages.map((item) => item.sessionCount ?? 0)) || null
-          : intField(formData, 'session_count'),
+        productKind === 'bundle'
+          ? bundleQuantity
+          : fulfilmentType === 'experience'
+            ? Math.max(...packages.map((item) => item.sessionCount ?? 0)) || null
+            : intField(formData, 'session_count'),
       currency: 'QAR',
       expiry_days: intField(formData, 'expiry_days'),
       valid_until: optional(formData, 'valid_until'),
@@ -380,7 +421,7 @@ export async function updateProduct(formData: FormData) {
   const id = str(formData, 'product_id');
   const { data: product } = await ctx.supabase
     .from('products')
-    .select('id, vendor_id, fulfilment_type')
+    .select('id, vendor_id, fulfilment_type, product_kind')
     .eq('id', id)
     .maybeSingle();
   if (!product || product.vendor_id !== ctx.vendor.id) {
@@ -412,7 +453,39 @@ export async function updateProduct(formData: FormData) {
     updated_at: new Date().toISOString(),
   };
 
-  if (product.fulfilment_type === 'monetary') {
+  const rawKind = str(formData, 'product_kind');
+  const productKind = ['gift_card', 'store_credit', 'bundle', 'experience', 'membership'].includes(rawKind)
+    ? rawKind
+    : product.product_kind ?? (product.fulfilment_type === 'experience' ? 'experience' : 'gift_card');
+  patch.product_kind = productKind;
+
+  if (productKind === 'bundle') {
+    const bundleQuantity = intField(formData, 'bundle_quantity');
+    const bundlePrice = moneyField(formData, 'bundle_price');
+    const unitPrice = moneyField(formData, 'unit_price');
+    if (!bundleQuantity || bundleQuantity <= 0) {
+      back(`/vendor/products/${id}`, 'Enter how many sessions or items the bundle includes.');
+    }
+    if (bundlePrice === null || bundlePrice <= 0) {
+      back(`/vendor/products/${id}`, 'Enter a valid bundle price.');
+    }
+    if (unitPrice === null || unitPrice <= 0) {
+      back(`/vendor/products/${id}`, 'Enter the normal price per session or item.');
+    }
+    if (bundlePrice >= unitPrice * bundleQuantity) {
+      back(`/vendor/products/${id}`, 'The bundle price must be lower than buying the same quantity one by one.');
+    }
+    const savingsMinor = unitPrice * bundleQuantity - bundlePrice;
+    patch.bundle_quantity = bundleQuantity;
+    patch.bundle_price_minor = bundlePrice;
+    patch.unit_price_minor = unitPrice;
+    patch.savings_minor = savingsMinor;
+    patch.savings_percent = Math.round((savingsMinor / (unitPrice * bundleQuantity)) * 10000) / 100;
+    patch.min_amount_minor = bundlePrice;
+    patch.max_amount_minor = bundlePrice;
+    patch.preset_amounts_minor = [bundlePrice];
+    patch.session_count = bundleQuantity;
+  } else if (product.fulfilment_type === 'monetary') {
     const minMinor = moneyField(formData, 'min_amount');
     const maxMinor = moneyField(formData, 'max_amount');
     if (minMinor === null || maxMinor === null || minMinor <= 0 || maxMinor < minMinor) {
