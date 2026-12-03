@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import {
-  BadgeCheck,
+  Banknote,
   Gift,
   Globe2,
   Layers3,
   Plug,
-  ReceiptText,
+  Repeat,
   Smartphone,
   Store,
   Wallet,
@@ -43,14 +43,14 @@ export default async function BecomeVendorPage() {
         secondaryHref="/plug-in-integrations"
         trust={[t.hero.trustOne, t.hero.trustTwo, t.hero.trustThree]}
         tiles={[
-          { icon: Gift, title: t.why.cards[0].title, body: t.why.cards[0].body, tone: 'mint' },
+          { icon: Banknote, title: t.why.cards[0].title, body: t.why.cards[0].body, tone: 'mint' },
           {
-            icon: ReceiptText,
+            icon: Repeat,
             title: t.why.cards[1].title,
             body: t.why.cards[1].body,
             tone: 'lavender',
           },
-          { icon: Store, title: t.why.cards[2].title, body: t.why.cards[2].body, tone: 'coral' },
+          { icon: Gift, title: t.why.cards[2].title, body: t.why.cards[2].body, tone: 'coral' },
         ]}
       />
 
@@ -59,16 +59,16 @@ export default async function BecomeVendorPage() {
         title={t.why.title}
         body={t.why.body}
         cards={[
-          { icon: Gift, title: t.why.cards[0].title, body: t.why.cards[0].body },
+          { icon: Banknote, title: t.why.cards[0].title, body: t.why.cards[0].body },
           {
-            icon: ReceiptText,
+            icon: Repeat,
             title: t.why.cards[1].title,
             body: t.why.cards[1].body,
             tone: 'lavender',
           },
-          { icon: Store, title: t.why.cards[2].title, body: t.why.cards[2].body, tone: 'coral' },
+          { icon: Gift, title: t.why.cards[2].title, body: t.why.cards[2].body, tone: 'coral' },
           {
-            icon: BadgeCheck,
+            icon: Store,
             title: t.why.cards[3].title,
             body: t.why.cards[3].body,
             tone: 'gold',
