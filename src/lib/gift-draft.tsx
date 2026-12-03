@@ -55,7 +55,7 @@ export interface GiftDraft {
   deliveryMethod: DeliveryMethod;
   deliveryDate: string | null;
   message: string;
-  /** The buyer keeps the card: it is issued straight into My Gifts. */
+  /** The buyer keeps the card: it is issued straight into My Wallet. */
   buyForSelf: boolean;
   /** Card cover id from `src/lib/gift-covers.ts`. */
   cover: string;

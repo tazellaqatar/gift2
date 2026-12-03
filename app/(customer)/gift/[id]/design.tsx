@@ -251,7 +251,7 @@ export default function GiftComposeScreen() {
   }
 
   // `selfPurchase` skips the recipient fields: the buyer's own account is the
-  // recipient, and the card is issued already claimed in My Gifts.
+  // recipient, and the card is issued already claimed in My Wallet.
   function submit(selfPurchase = false) {
     const nextErrors: Record<string, string> = {};
     if (isExperience) {

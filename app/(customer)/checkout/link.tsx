@@ -90,7 +90,7 @@ export default function CheckoutLinkScreen() {
 
   function finish() {
     reset();
-    // The gift was sent to somebody else, so it will not appear in My Gifts.
+    // The gift was sent to somebody else, so it will not appear in My Wallet.
     router.replace('/(customer)/(tabs)');
   }
 

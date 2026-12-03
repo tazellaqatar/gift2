@@ -56,7 +56,7 @@ export default function CheckoutSuccessScreen() {
   }, [orderId, draft.amountMinor]);
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
-  // A self-purchase lands in the buyer's own My Gifts, so there is nobody to
+  // A self-purchase lands in the buyer's own My Wallet, so there is nobody to
   // send it to and the WhatsApp share step does not apply.
   const isSelf = Boolean(draft.buyForSelf);
   const wantsWhatsapp = !isSelf && draft.deliveryMethod === 'whatsapp';
