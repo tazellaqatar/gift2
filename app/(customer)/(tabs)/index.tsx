@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, Gift, Globe, Heart } from 'lucide-react-native';
+import { Bell, Gift, Globe, Heart, Wallet } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/src/components/Avatar';
@@ -53,6 +53,8 @@ import { businessHref, giftHref, pushOnce } from '@/src/lib/navigation';
 import { hasSeenTutorial } from '@/src/lib/tutorial';
 import { basketTotal, useBaskets } from '@/src/lib/baskets';
 import { useAuth } from '@/src/lib/auth';
+import { useCards } from '@/src/lib/cards';
+import { formatMoney } from '@/src/lib/money';
 import type { MarketplaceBusiness, Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
@@ -61,6 +63,7 @@ export default function ExploreHomeScreen() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { activeBasket, baskets } = useBaskets();
+  const { savedTotal } = useCards();
   const { config, refresh: refreshConfig } = useAppConfig();
   const [offers, setOffers] = useState<Offer[]>(() => peekOffers());
   const [businesses, setBusinesses] = useState<MarketplaceBusiness[]>(() => peekBusinesses());
@@ -151,6 +154,18 @@ export default function ExploreHomeScreen() {
   const homeCollections = useMemo(
     () => configuredCollections(config.collections, CURATED_COLLECTIONS),
     [config.collections],
+  );
+  const bundleOffers = useMemo(
+    () =>
+      offers
+        .filter(
+          (offer) =>
+            offer.product_kind === 'bundle' &&
+            (offer.savings_percent ?? 0) > 0 &&
+            (offer.bundle_price_minor ?? 0) > 0,
+        )
+        .slice(0, 8),
+    [offers],
   );
   const trending = useMemo(
     () => offersForCollection(offers, 'trending').slice(0, config.home.trendingLimit),
@@ -309,13 +324,20 @@ export default function ExploreHomeScreen() {
             <View style={styles.heroBoxFront}>
               <View style={styles.heroRibbonV} />
               <View style={styles.heroRibbonH} />
-              <Gift size={26} color={colors.ink} />
+              <Wallet size={26} color={colors.ink} />
             </View>
             <View style={styles.heroSparkle}>
               <Heart size={16} color={colors.ink} />
             </View>
           </View>
         </View>
+        {savedTotal > 0 ? (
+          <View style={styles.heroSavings}>
+            <Text style={styles.heroSavingsText}>
+              {t('discovery.savedSoFar', { amount: formatMoney(savedTotal, i18n.language === 'ar' ? 'ar' : 'en') })}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.heroActions}>
           <Button
             label={t('discovery.heroCta')}
@@ -328,7 +350,7 @@ export default function ExploreHomeScreen() {
             variant="secondary"
             fullWidth={false}
             style={styles.heroButton}
-            onPress={() => router.push('/(customer)/basket/create')}
+            onPress={() => router.push('/(customer)/collection/popular')}
           />
         </View>
       </Card>
@@ -388,6 +410,32 @@ export default function ExploreHomeScreen() {
         ) : null}
       </>
     ),
+    bundleSavings: bundleOffers.length > 0 ? (
+      <>
+        <SectionHeader
+          title={t('discovery.bundleSavings')}
+          actionLabel={t('common.seeAll')}
+          onAction={() => router.push('/(customer)/collection/trending')}
+        />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.hScrollOuter}
+          contentContainerStyle={styles.hScroll}
+        >
+          {bundleOffers.map((offer) => (
+            <TrendingGiftCard
+              key={offer.id}
+              offer={offer}
+              added={basketOfferIds.has(offer.id)}
+              onPress={() => router.push(giftHref(offer) as never)}
+              onAdd={() => quickAdd(offer)}
+              addLabel={t('discovery.quickAdd')}
+            />
+          ))}
+        </ScrollView>
+      </>
+    ) : null,
     sponsoredGifts: (
       <SponsoredStrip placementKey="homepage_featured_gift_card" variant="gift_card" limit={4} />
     ),
@@ -648,6 +696,20 @@ const styles = themedStyles(() => ({
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  heroSavings: {
+    alignSelf: 'flex-start',
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+  },
+  heroSavingsText: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.xs,
+    color: colors.text,
   },
   heroActions: { flexDirection: 'row', gap: spacing.sm },
   heroButton: { flex: 1 },

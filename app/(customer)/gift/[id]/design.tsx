@@ -84,6 +84,7 @@ export default function GiftComposeScreen() {
   const [modeEdit, setModeEdit] = useState<'now' | 'schedule' | null>(null);
   const [dateEdit, setDateEdit] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [forSelf, setForSelf] = useState(true);
 
   const recipientName = nameEdit ?? draft.recipient?.name ?? '';
   const recipientEmail = emailEdit ?? draft.recipient?.email ?? '';
@@ -433,146 +434,180 @@ export default function GiftComposeScreen() {
         </Card>
       )}
 
-      {/* Recipient */}
+      {/* Who is this for */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('send.recipientTitle')}</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.recipientRow}
-        >
-          {recipients.slice(0, 5).map((recipient) => {
-            const active = recipientEmail.trim().toLowerCase() === recipient.email.toLowerCase();
-            return (
-              <Chip
-                key={recipient.id}
-                label={recipient.name.split(' ')[0]}
-                active={active}
-                onPress={() => chooseRecipient(recipient.name, recipient.email, recipient.phone)}
-              />
-            );
-          })}
-        </ScrollView>
-        <TextField
-          label={t('send.recipientName')}
-          value={recipientName}
-          onChangeText={(value) => {
-            setNameEdit(value);
-            setErrors((prev) => ({ ...prev, recipientName: '' }));
-          }}
-          autoCapitalize="words"
-          error={errors.recipientName}
-        />
-        {draft.deliveryMethod === 'email' ? (
-          <TextField
-            label={t('send.recipientEmail')}
-            value={recipientEmail}
-            onChangeText={(value) => {
-              setEmailEdit(value);
-              setErrors((prev) => ({ ...prev, recipientEmail: '' }));
-            }}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={errors.recipientEmail}
-          />
-        ) : null}
-        {draft.deliveryMethod === 'sms' || draft.deliveryMethod === 'whatsapp' ? (
-          <TextField
-            label={t('send.recipientPhone')}
-            value={recipientPhone}
-            onChangeText={(value) => {
-              setPhoneEdit(value);
-              setErrors((prev) => ({ ...prev, recipientPhone: '' }));
-            }}
-            keyboardType="phone-pad"
-            error={errors.recipientPhone}
-          />
-        ) : null}
+        <Text style={styles.sectionTitle}>{t('gift.whoFor', { defaultValue: 'Who is this for?' })}</Text>
+        <View style={styles.optionGrid}>
+          <Pressable
+            onPress={() => setForSelf(true)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: forSelf }}
+            style={({ pressed }) => [styles.option, forSelf && styles.optionActive, pressed && styles.pressed]}
+          >
+            <View style={[styles.optionIcon, forSelf && styles.optionIconActive]}>
+              <Glyph name="wallet" size={20} color={forSelf ? colors.textOnInk : colors.text} />
+            </View>
+            <Text style={[styles.optionLabel, forSelf && styles.optionLabelActive]}>{t('gift.forMe')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setForSelf(false)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: !forSelf }}
+            style={({ pressed }) => [styles.option, !forSelf && styles.optionActive, pressed && styles.pressed]}
+          >
+            <View style={[styles.optionIcon, !forSelf && styles.optionIconActive]}>
+              <Glyph name="gift" size={20} color={!forSelf ? colors.textOnInk : colors.text} />
+            </View>
+            <Text style={[styles.optionLabel, !forSelf && styles.optionLabelActive]}>{t('gift.forSomeoneElse')}</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.sectionHint}>{forSelf ? t('gift.forMeHint') : t('gift.forSomeoneElseHint')}</Text>
       </Card>
 
-      {/* Delivery */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('send.deliveryTitle')}</Text>
-        <View style={styles.optionGrid}>
-          {DELIVERY_METHODS.map((method) => {
-            const active = draft.deliveryMethod === method;
-            const label =
-              method === 'email'
-                ? t('send.deliveryEmail')
-                : method === 'sms'
-                  ? t('send.deliverySms')
-                  : method === 'whatsapp'
-                    ? t('send.deliveryWhatsapp')
-                    : t('send.deliveryLink');
-            return (
+      {!forSelf ? (
+        <>
+          {/* Recipient */}
+          <Card style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('send.recipientTitle')}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.recipientRow}
+            >
+              {recipients.slice(0, 5).map((recipient) => {
+                const active = recipientEmail.trim().toLowerCase() === recipient.email.toLowerCase();
+                return (
+                  <Chip
+                    key={recipient.id}
+                    label={recipient.name.split(' ')[0]}
+                    active={active}
+                    onPress={() => chooseRecipient(recipient.name, recipient.email, recipient.phone)}
+                  />
+                );
+              })}
+            </ScrollView>
+            <TextField
+              label={t('send.recipientName')}
+              value={recipientName}
+              onChangeText={(value) => {
+                setNameEdit(value);
+                setErrors((prev) => ({ ...prev, recipientName: '' }));
+              }}
+              autoCapitalize="words"
+              error={errors.recipientName}
+            />
+            {draft.deliveryMethod === 'email' ? (
+              <TextField
+                label={t('send.recipientEmail')}
+                value={recipientEmail}
+                onChangeText={(value) => {
+                  setEmailEdit(value);
+                  setErrors((prev) => ({ ...prev, recipientEmail: '' }));
+                }}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                error={errors.recipientEmail}
+              />
+            ) : null}
+            {draft.deliveryMethod === 'sms' || draft.deliveryMethod === 'whatsapp' ? (
+              <TextField
+                label={t('send.recipientPhone')}
+                value={recipientPhone}
+                onChangeText={(value) => {
+                  setPhoneEdit(value);
+                  setErrors((prev) => ({ ...prev, recipientPhone: '' }));
+                }}
+                keyboardType="phone-pad"
+                error={errors.recipientPhone}
+              />
+            ) : null}
+          </Card>
+
+          {/* Delivery */}
+          <Card style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('send.deliveryTitle')}</Text>
+            <View style={styles.optionGrid}>
+              {DELIVERY_METHODS.map((method) => {
+                const active = draft.deliveryMethod === method;
+                const label =
+                  method === 'email'
+                    ? t('send.deliveryEmail')
+                    : method === 'sms'
+                      ? t('send.deliverySms')
+                      : method === 'whatsapp'
+                        ? t('send.deliveryWhatsapp')
+                        : t('send.deliveryLink');
+                return (
+                  <Pressable
+                    key={method}
+                    onPress={() => update({ deliveryMethod: method })}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      active && styles.optionActive,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={[styles.optionIcon, active && styles.optionIconActive]}>
+                      <Glyph name={DELIVERY_ICONS[method]} size={20} color={active ? colors.textOnInk : colors.text} />
+                    </View>
+                    <Text style={[styles.optionLabel, active && styles.optionLabelActive]}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {draft.deliveryMethod === 'whatsapp' ? (
+              <Text style={styles.deliveryHint}>{t('send.deliveryWhatsappBody')}</Text>
+            ) : null}
+            <View style={styles.optionGrid}>
               <Pressable
-                key={method}
-                onPress={() => update({ deliveryMethod: method })}
+                onPress={() => {
+                  setModeEdit('now');
+                  setErrors((prev) => ({ ...prev, date: '' }));
+                }}
                 accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.option,
-                  active && styles.optionActive,
-                  pressed && styles.pressed,
-                ]}
+                accessibilityState={{ selected: mode === 'now' }}
+                style={({ pressed }) => [styles.option, mode === 'now' && styles.optionActive, pressed && styles.pressed]}
               >
-                <View style={[styles.optionIcon, active && styles.optionIconActive]}>
-                  <Glyph name={DELIVERY_ICONS[method]} size={20} color={active ? colors.textOnInk : colors.text} />
+                <View style={[styles.optionIcon, mode === 'now' && styles.optionIconActive]}>
+                  <Glyph name="send" size={20} color={mode === 'now' ? colors.textOnInk : colors.text} />
                 </View>
-                <Text style={[styles.optionLabel, active && styles.optionLabelActive]}>
-                  {label}
+                <Text style={[styles.optionLabel, mode === 'now' && styles.optionLabelActive]} numberOfLines={1}>
+                  {t('send.deliveryNow')}
                 </Text>
               </Pressable>
-            );
-          })}
-        </View>
-        {draft.deliveryMethod === 'whatsapp' ? (
-          <Text style={styles.deliveryHint}>{t('send.deliveryWhatsappBody')}</Text>
-        ) : null}
-        <View style={styles.optionGrid}>
-          <Pressable
-            onPress={() => {
-              setModeEdit('now');
-              setErrors((prev) => ({ ...prev, date: '' }));
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mode === 'now' }}
-            style={({ pressed }) => [styles.option, mode === 'now' && styles.optionActive, pressed && styles.pressed]}
-          >
-            <View style={[styles.optionIcon, mode === 'now' && styles.optionIconActive]}>
-              <Glyph name="send" size={20} color={mode === 'now' ? colors.textOnInk : colors.text} />
+              <Pressable
+                onPress={() => setModeEdit('schedule')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: mode === 'schedule' }}
+                style={({ pressed }) => [styles.option, mode === 'schedule' && styles.optionActive, pressed && styles.pressed]}
+              >
+                <View style={[styles.optionIcon, mode === 'schedule' && styles.optionIconActive]}>
+                  <Glyph name="calendar" size={20} color={mode === 'schedule' ? colors.textOnInk : colors.text} />
+                </View>
+                <Text style={[styles.optionLabel, mode === 'schedule' && styles.optionLabelActive]} numberOfLines={1}>
+                  {t('send.deliverySchedule')}
+                </Text>
+              </Pressable>
             </View>
-            <Text style={[styles.optionLabel, mode === 'now' && styles.optionLabelActive]} numberOfLines={1}>
-              {t('send.deliveryNow')}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setModeEdit('schedule')}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mode === 'schedule' }}
-            style={({ pressed }) => [styles.option, mode === 'schedule' && styles.optionActive, pressed && styles.pressed]}
-          >
-            <View style={[styles.optionIcon, mode === 'schedule' && styles.optionIconActive]}>
-              <Glyph name="calendar" size={20} color={mode === 'schedule' ? colors.textOnInk : colors.text} />
-            </View>
-            <Text style={[styles.optionLabel, mode === 'schedule' && styles.optionLabelActive]} numberOfLines={1}>
-              {t('send.deliverySchedule')}
-            </Text>
-          </Pressable>
-        </View>
-        {mode === 'schedule' ? (
-          <TextField
-            label={t('send.deliveryDate')}
-            value={dateText}
-            onChangeText={(value) => {
-              setDateEdit(value);
-              setErrors((prev) => ({ ...prev, date: '' }));
-            }}
-            placeholder="2026-12-24"
-            error={errors.date}
-          />
-        ) : null}
-      </Card>
+            {mode === 'schedule' ? (
+              <TextField
+                label={t('send.deliveryDate')}
+                value={dateText}
+                onChangeText={(value) => {
+                  setDateEdit(value);
+                  setErrors((prev) => ({ ...prev, date: '' }));
+                }}
+                placeholder="2026-12-24"
+                error={errors.date}
+              />
+            ) : null}
+          </Card>
+        </>
+      ) : null}
 
       {/* The card is the last step before paying: choose a cover, then flip it
           to write or record on the beige back. */}
@@ -591,16 +626,18 @@ export default function GiftComposeScreen() {
       />
 
       <Button
-        label={t('gift.continueToPayment')}
-        onPress={() => submit(false)}
+        label={forSelf ? t('gift.buyForSelf') : t('gift.continueToPayment')}
+        onPress={() => submit(forSelf)}
         disabled={isExperience && packages.length === 0}
       />
-      <Button
-        label={t('gift.buyForSelf')}
-        variant="secondary"
-        onPress={() => submit(true)}
-        disabled={isExperience && packages.length === 0}
-      />
+      {!forSelf ? (
+        <Button
+          label={t('gift.buyForSelf')}
+          variant="secondary"
+          onPress={() => submit(true)}
+          disabled={isExperience && packages.length === 0}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -20,6 +20,7 @@ export const HOME_SECTION_KEYS = [
   'heroCard',
   'categories',
   'collections',
+  'bundleSavings',
   'sponsoredGifts',
   'trending',
   'recommended',

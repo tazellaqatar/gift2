@@ -1,4 +1,4 @@
-{
+﻿{
   "common": {
     "appName": "جيفتلي",
     "ok": "حسناً",
@@ -225,6 +225,9 @@
     "noResults": "لا توجد نتائج",
     "noResultsBody": "جرّب كلمة أخرى أو تصفح إحدى الفئات.",
     "clear": "مسح",
+    "filterAll": "الكل",
+    "filterBundles": "الباقات",
+    "filterStoreCredit": "رصيد المتجر",
     "browseBusinesses": "تصفح المتاجر"
   },
   "catalog": {
@@ -313,6 +316,9 @@
     "locations": "الفروع",
     "about": "نبذة",
     "giftCards": "بطاقات الهدايا",
+    "offers": "البطاقات والباقات",
+    "prepayTitle": "ادفع مقدماً ووفر",
+    "prepayBody": "اشترِ باقة مدفوعة مسبقاً أو رصيد متجر، واحتفظ بها في محفظتك، ووفر في زياراتك المتكررة.",
     "visit": "زيارة",
     "noLocations": "لا توجد فروع بعد",
     "location": "الموقع",
@@ -360,9 +366,17 @@
     "noExpiry": "بدون تاريخ انتهاء",
     "balance": "الرصيد",
     "buyNow": "اشترِ بطاقة الهدايا",
-    "buyForSelf": "اشترِ لنفسي",
+    "buyForSelf": "أضف إلى محفظتي",
+    "forMe": "لي",
+    "forSomeoneElse": "لشخص آخر",
+    "forMeHint": "تُضاف مباشرة إلى محفظتك وجاهزة للاستخدام.",
+    "forSomeoneElseHint": "أضف المستلم والرسالة وطريقة التسليم.",
+    "whoFor": "لمن هذه البطاقة؟",
     "bundleTitle": "باقة مدفوعة مسبقاً",
     "bundleNote": "تشمل {{count}} جلسة/عنصر",
+    "perUse": "حوالي {{amount}} لكل مرة",
+    "howItWorksTitle": "كيف تعمل",
+    "howItWorksBody": "ادفع الآن، واحتفظ بها في محفظتك، وامسح الرمز عند الصندوق، وأنفقها على دفعات عند كل زيارة.",
     "savePercent": "وفّر {{percent}}%",
     "designs": {
       "classic": "كلاسيكي",
@@ -372,7 +386,7 @@
     },
     "composeTitle": "أنشئ هديتك",
     "composeSubtitle": "المبلغ والتصميم والتسليم — في مكان واحد",
-    "continueToPayment": "المتابعة إلى الدفع"
+    "continueToPayment": "أرسل كهدية"
   },
   "send": {
     "title": "أرسل هدية",
@@ -688,6 +702,7 @@
     "readyToUse": "جاهزة للاستخدام",
     "received": "المستلمة",
     "sent": "المرسلة",
+    "bundles": "الباقات",
     "active": "النشطة",
     "scheduled": "المجدولة",
     "delivered": "المسلّمة",
@@ -727,6 +742,7 @@
     "transactionVoid": "أُلغيت البطاقة",
     "giftCardsCount": "بطاقات الهدايا",
     "activeGiftCardsCount": "البطاقات النشطة",
+    "availableInWallet": "متاح في محفظتك",
     "toUse": "قابلة للاستخدام",
     "used": "مستهلكة",
     "yourCards": "بطاقاتك",
@@ -1097,8 +1113,8 @@
     "heroBadge": "محفظتك المدفوعة مسبقاً",
     "heroTitle": "ادفع مقدماً. وفّر أكثر. استخدم في أي وقت.",
     "heroBody": "اشترِ بطاقات الهدايا والباقات المدفوعة مسبقاً ورصيد المتجر لنفسك أو كهدية. احتفظ بها في محفظتك وأنفقها على دفعات عند زيارتك.",
-    "heroCta": "استكشف العروض",
-    "heroSecondary": "ابدأ سلة",
+    "heroCta": "اشترِ لنفسك",
+    "heroSecondary": "أرسل كهدية",
     "featuredCategories": "فئات مميزة",
     "featuredCollections": "مجموعات مميزة",
     "featuredBusinesses": "متاجر مميزة",
@@ -1107,6 +1123,7 @@
     "sponsoredGiftCards": "بطاقات وعروض برعاية",
     "learnMore": "اعرف المزيد",
     "allBusinesses": "كل المتاجر",
+    "bundleSavings": "الباقات المدفوعة مسبقاً والتوفير",
     "trending": "بطاقات وباقات رائجة",
     "recommended": "مقترحة لك",
     "quickAdd": "أضف إلى السلة",
@@ -1118,6 +1135,7 @@
     "reasonLoved": "محبوبة من مجتمع Tazella",
     "reasonNearby": "رائجة في {{area}}",
     "reasonNew": "اختيار جديد #{{index}}",
+    "savedSoFar": "وفّرت {{amount}} مع الباقات المدفوعة مسبقاً",
     "footnote": "محفظتك اليومية المدفوعة مسبقاً لمفضّلاتك المحلية."
   },
   "basket": {

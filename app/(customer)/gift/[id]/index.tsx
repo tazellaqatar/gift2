@@ -189,6 +189,9 @@ export default function GiftDetailScreen() {
         {isBundle ? (
           <Text style={styles.bundleNote}>
             {t('gift.bundleNote', { count: bundleQuantity })}
+            {bundleQuantity > 0
+              ? ` · ${t('gift.perUse', { amount: formatMoney(Math.round(bundlePrice / bundleQuantity), lang) })}`
+              : ''}
           </Text>
         ) : null}
         {isExperience && packages.length > 0 ? (
@@ -214,6 +217,11 @@ export default function GiftDetailScreen() {
           }
           tone="success"
         />
+      </Card>
+
+      <Card style={styles.section}>
+        <Text style={styles.sectionTitle}>{t('gift.howItWorksTitle')}</Text>
+        <Text style={styles.body}>{t('gift.howItWorksBody')}</Text>
       </Card>
 
       {offer.redemption_instructions ? (

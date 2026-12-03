@@ -94,7 +94,14 @@ export default function BusinessScreen() {
   }, [id]);
 
   const businessId = business?.id ?? id ?? '';
-  const offersMatching = offers.filter((offer) => offerBusinessId(offer) === businessId);
+  const offersMatching = offers
+    .filter((offer) => offerBusinessId(offer) === businessId)
+    .sort((a, b) => {
+      const aBundle = a.product_kind === 'bundle' ? 1 : 0;
+      const bBundle = b.product_kind === 'bundle' ? 1 : 0;
+      return bBundle - aBundle;
+    });
+  const hasBundles = offersMatching.some((o) => o.product_kind === 'bundle');
   const page = usePaged(offersMatching, 6);
   const primary = offersMatching[0];
   const tone = primary ? (offerTone(primary) as AccentTone) : 'lavender';
@@ -194,7 +201,13 @@ export default function BusinessScreen() {
             </Card>
           ) : null}
 
-          <SectionHeader title={t('business.giftCards')} splash />
+          {hasBundles ? (
+            <Card tone="teal" style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('business.prepayTitle', { defaultValue: 'Prepay and save' })}</Text>
+              <Text style={styles.body}>{t('business.prepayBody', { defaultValue: 'Buy a prepaid bundle or store credit, keep it in your wallet, and save on repeat visits.' })}</Text>
+            </Card>
+          ) : null}
+          <SectionHeader title={t('business.offers', { defaultValue: t('business.giftCards') })} splash />
           {offersLoading && offersMatching.length === 0 ? (
             <SkeletonList rows={2} />
           ) : offersMatching.length === 0 ? (

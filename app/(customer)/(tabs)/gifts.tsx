@@ -28,9 +28,9 @@ import type { GiftCard } from '@/src/lib/types';
 import { CARD_STATUS_TONE } from '@/src/lib/status';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
-type Filter = 'all' | 'received' | 'sent';
+type Filter = 'all' | 'received' | 'sent' | 'bundles';
 
-const FILTERS: Filter[] = ['all', 'received', 'sent'];
+const FILTERS: Filter[] = ['all', 'received', 'sent', 'bundles'];
 
 export default function GiftsScreen() {
   useThemeRefresh();
@@ -58,6 +58,7 @@ export default function GiftsScreen() {
   const visible = useMemo(() => {
     if (filter === 'received') return receivedCards;
     if (filter === 'sent') return sentCards;
+    if (filter === 'bundles') return cards.filter((c) => c.product_kind === 'bundle');
     return cards;
   }, [cards, filter, receivedCards, sentCards]);
 
@@ -88,6 +89,13 @@ export default function GiftsScreen() {
   const waitingGifts = useMemo(() => usable.filter((card) => isGiftWaiting(card)), [usable]);
   const readyGifts = useMemo(() => usable.filter((card) => !isGiftWaiting(card)), [usable]);
   const readyCount = usableCards.filter((card) => !isGiftWaiting(card)).length;
+  const availableTotal = useMemo(
+    () =>
+      usableCards
+        .filter((card) => !isGiftWaiting(card) && !isSessionCard(card))
+        .reduce((sum, card) => sum + valueLeft(card), 0),
+    [usableCards, valueLeft],
+  );
 
   const waitingPage = usePaged(waitingGifts, 3);
   const readyPage = usePaged(readyGifts, 4);
@@ -149,9 +157,9 @@ export default function GiftsScreen() {
             tag={t('gifts.title')}
             icon="wallet"
             artHeight={100}
-            title={String(usableCards.length)}
+            title={availableTotal > 0 ? formatMoney(availableTotal, lang) : String(usableCards.length)}
             titleStyle={styles.summaryAmount}
-            subtitle={t('gifts.activeGiftCardsCount')}
+            subtitle={availableTotal > 0 ? t('gifts.availableInWallet') : t('gifts.activeGiftCardsCount')}
             footer={
               <View style={styles.summaryFooter}>
                 {savedTotal > 0 ? (
