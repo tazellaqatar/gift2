@@ -86,7 +86,9 @@ export function OfferCard({ offer, index = 0, onPress, vendorLink = true }: Offe
             {offer.product_kind === 'bundle' && (offer.savings_percent ?? 0) > 0 ? (
               <View style={styles.badgeRow}>
                 <Badge
-                  label={t('gift.savePercent', { percent: offer.savings_percent })}
+                  label={t('gift.savePercent', {
+                    percent: Math.round(offer.savings_percent ?? 0),
+                  })}
                   tone="success"
                 />
               </View>

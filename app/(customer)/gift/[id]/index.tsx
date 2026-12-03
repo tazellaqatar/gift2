@@ -179,7 +179,9 @@ export default function GiftDetailScreen() {
               <Money minor={bundlePrice} style={styles.bundlePrice} />
             </View>
             <Badge
-              label={t('gift.savePercent', { percent: offer.savings_percent ?? 0 })}
+              label={t('gift.savePercent', {
+                percent: Math.round(offer.savings_percent ?? 0),
+              })}
               tone="success"
             />
           </View>

@@ -1,6 +1,6 @@
 import type { Product, ProductVariant } from '@/lib/types';
 import { formatMoney } from '@/lib/money';
-import { fill, type Locale } from '@/lib/i18n';
+import { type Locale } from '@/lib/i18n';
 import { labelFor } from '@/lib/i18n/labels';
 
 export function activeVariants(product: Pick<Product, 'variants'>): ProductVariant[] {
@@ -52,12 +52,15 @@ export function bundleSaving(product: Product): BundleSaving | null {
   const bundle = product.bundle_price_minor ?? 0;
   const regular = unit * quantity;
   if (quantity <= 0 || bundle <= 0 || regular <= bundle) return null;
+  const stored = product.savings_percent;
   return {
     quantity,
     regularMinor: regular,
     bundleMinor: bundle,
     percent:
-      product.savings_percent ?? Math.round(((regular - bundle) / regular) * 100),
+      stored && Number.isFinite(stored)
+        ? Math.round(stored)
+        : Math.round(((regular - bundle) / regular) * 100),
   };
 }
 
