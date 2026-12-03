@@ -161,10 +161,47 @@ const en = {
       'create_payment_link',
       'get_payment_link',
       'send_payment_link',
+      'get_agent_catalogue',
+      'get_money_policy',
+      'verify_redemption',
+      'verify_delivery_receipt',
     ],
     note:
-      'The public catalogue tools work without a Tazella account. Preparing an order and creating a payment link require a signed-in Tazella customer; the assistant shares a secure MyFatoorah link in the chat. Payment happens through the Tazella checkout, and the gift card is issued after verified payment.',
+      'The public catalogue tools work without a Tazella account. Preparing an order and creating a payment link require a signed-in Tazella customer; the assistant shares a secure MyFatoorah link in the chat. Payment happens through the Tazella checkout, and the gift card is issued after verified payment. Agents can also read the machine-readable catalogue, inspect money policy, verify redemption, and verify signed delivery receipts.',
     docsCta: 'Connection details for platforms',
+  },
+  controls: {
+    eyebrow: 'Agent trust & money controls',
+    title: 'Built for agentic commerce, not blind automation.',
+    body:
+      'Tazella exposes a machine-readable catalogue and agent tools, but money movement stays behind explicit policy, real payment rails, and verifiable receipts.',
+    items: [
+      {
+        title: 'Machine-readable catalogue',
+        body:
+          'Agents can discover the live Tazella catalogue, tool inventory, supported rails, and policy through MCP and a machine-readable catalogue endpoint.',
+      },
+      {
+        title: 'Real commerce rails',
+        body:
+          'Tazella accepts agent traffic through supported rails, including Visa Intelligent Commerce Connect. We do not invent proprietary payment rails for agent traffic.',
+      },
+      {
+        title: 'Policy engine on the money',
+        body:
+          'Money-moving actions are gated by explicit limits, customer auth, idempotency keys, and rules that prevent agents from claiming payment, issuance, or delivery before verification.',
+      },
+      {
+        title: 'Redemption verification for agents',
+        body:
+          'Agents can verify redemption state with a dedicated verification tool, returning only the minimum data needed to confirm status.',
+      },
+      {
+        title: 'Signed delivery receipts',
+        body:
+          'Payment and delivery events can produce HMAC-SHA256 signed receipts so agents and partners can verify what Tazella actually observed.',
+      },
+    ],
   },
   faq: {
     eyebrow: 'Questions',
@@ -370,10 +407,47 @@ const ar: AiCopy = {
       'create_payment_link',
       'get_payment_link',
       'send_payment_link',
+      'get_agent_catalogue',
+      'get_money_policy',
+      'verify_redemption',
+      'verify_delivery_receipt',
     ],
     note:
-      'أدوات الكتالوج العامة تعمل دون حساب Tazella. تجهيز الطلب وإنشاء رابط الدفع يتطلبان عميلاً مسجّلاً في Tazella؛ ثم يشارك المساعد رابط MyFatoorah آمن في المحادثة. الدفع يتم عبر تجربة Tazella، ويُصدر بعد تأكيد الدفع.',
+      'أدوات الكتالوج العامة تعمل دون حساب Tazella. تجهيز الطلب وإنشاء رابط الدفع يتطلبان عميلاً مسجّلاً في Tazella؛ ثم يشارك المساعد رابط MyFatoorah آمن في المحادثة. الدفع يتم عبر تجربة Tazella، ويُصدر بعد تأكيد الدفع. كما يمكن للوكلاء قراءة الكتالوج المقروء آلياً، وفحص سياسة الأموال، والتحقق من الاستبدال، والتحقق من إيصالات التسليم الموقعة.',
     docsCta: 'تفاصيل الاتصال للمنصات',
+  },
+  controls: {
+    eyebrow: 'ضوابط الثقة والأموال للوكلاء',
+    title: 'مصممة للتجارة الوكيلة، لا للأتمتة العمياء.',
+    body:
+      'يوفر Tazella كتالوجاً مقروءاً آلياً وأدوات للوكلاء، لكن حركة الأموال تبقى خلف سياسة واضحة، ومسارات دفع حقيقية، وإيصالات قابلة للتحقق.',
+    items: [
+      {
+        title: 'كتالوج مقروء آلياً',
+        body:
+          'يمكن للوكلاء اكتشاف كتالوج Tazella الحي، وقائمة الأدوات، والمسارات المدعومة، والسياسة عبر MCP ونقطة كتالوج مقروءة آلياً.',
+      },
+      {
+        title: 'مسارات تجارة حقيقية',
+        body:
+          'يقبل Tazella حركة الوكلاء عبر مسارات مدعومة، بما في ذلك Visa Intelligent Commerce Connect. لا نخترع مسارات دفع خاصة بحركة الوكلاء.',
+      },
+      {
+        title: 'محرك سياسة للأموال',
+        body:
+          'الإجراءات المالية محكومة بحدود واضحة، ومصادقة العميل، ومفاتيح عدم التكرار، وقواعد تمنع الوكلاء من ادعاء الدفع أو الإصدار أو التسليم قبل التحقق.',
+      },
+      {
+        title: 'التحقق من الاستبدال للوكلاء',
+        body:
+          'يمكن للوكلاء التحقق من حالة الاستبدال عبر أداة مخصصة، مع إرجاع الحد الأدنى من البيانات اللازمة لتأكيد الحالة فقط.',
+      },
+      {
+        title: 'إيصالات تسليم موقعة',
+        body:
+          'يمكن لأحداث الدفع والتسليم إصدار إيصالات موقعة بـ HMAC-SHA256 حتى يتمكن الوكلاء والشركاء من التحقق مما رصده Tazella فعلياً.',
+      },
+    ],
   },
   faq: {
     eyebrow: 'أسئلة',

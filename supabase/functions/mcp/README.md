@@ -42,9 +42,13 @@ Payment links are created through MyFatoorah's v2 `SendPayment` endpoint using a
 | `get_gift_card_details` | Public | One gift card in full, including denominations, restrictions and buying guidance. |
 | `create_gift_card_order` | Customer JWT | Prepare a pending order. Server validates the catalogue and calculates the price. No payment. |
 | `check_order_status` | Customer JWT | Read one order belonging to the signed-in customer. |
-| `create_payment_link` | Customer JWT | Turn a pending order into a secure MyFatoorah link. Returns the URL, amount and expiry. Reuses an active link for the same idempotency key. |
-| `get_payment_link` | Customer JWT | Read link/order payment status (`active`, `paid`, `expired`, `cancelled`). |
-| `send_payment_link` | Customer JWT | Create a link and optionally ask MyFatoorah to email/SMS it. Default `link` just returns the URL for the assistant to share. |
+| `create_payment_link` | Customer JWT | Turn a pending order into a secure MyFatoorah link. Returns the URL, amount, expiry, and signed delivery receipt. |
+| `get_payment_link` | Customer JWT | Read link/order payment status (`active`, `paid`, `expired`, `cancelled`) with a signed delivery receipt. |
+| `send_payment_link` | Customer JWT | Create/send a payment link and return a signed delivery receipt. |
+| `get_agent_catalogue` | Public | Machine-readable catalogue, supported rails, policy, and live snapshot. |
+| `get_money_policy` | Public | Agent money policy, accepted rails, limits, and receipt/verification rules. |
+| `verify_redemption` | Public | Verify redemption/voucher state with minimum safe data. |
+| `verify_delivery_receipt` | Public | Verify a Tazella HMAC-SHA256 signed delivery receipt. |
 
 ### Customer authentication
 

@@ -31,23 +31,25 @@ import { ValidationError } from './validate.ts';
 const SERVER_INFO = {
   name: 'tazella-ai-gift-cards',
   title: 'Tazella AI Gift Cards',
-  version: '1.0.0',
+  version: '1.1.0',
 };
 
-const INSTRUCTIONS = `Tazella is a gift card marketplace in Qatar. Use these tools to help a customer discover local businesses and their gift cards, compare amounts or experience packages, and prepare a pending order.
+const INSTRUCTIONS = `Tazella is a gift card marketplace in Qatar. Use these tools to help a customer discover local businesses and their gift cards, compare amounts or experience packages, prepare a pending order, and verify redemption/delivery state.
 
 Rules:
-- Always start with search_businesses, then get_business_details or get_gift_cards, then get_gift_card_details before ordering.
-- Never invent a business, gift card, variant, amount or price. Use the IDs and prices returned by the tools.
-- Prices are in QAR and are stored in fils: 1 QAR = 100 fils.
-- Monetary gift cards are ordered with amount_minor. Experience gift cards are ordered with variant_id.
+- Start with get_agent_catalogue or get_money_policy when you need machine-readable capabilities, accepted rails, or money rules.
+- Always use search_businesses, then get_business_details or get_gift_cards, then get_gift_card_details before ordering.
+- Never invent a business, gift card, variant, amount, price, rail, or policy. Use live tool data.
+- Prices are in QAR and stored in fils: 1 QAR = 100 fils. Monetary gift cards use amount_minor; experience gift cards use variant_id.
 - create_gift_card_order only prepares a pending order. It does not take payment or issue a gift card.
-- After the customer confirms the prepared order, call create_payment_link (or send_payment_link) to get a secure MyFatoorah URL, then share that URL in the chat. The customer pays through the Tazella checkout; the gift card is issued only after verified payment.
-- Default channel is link: share the returned payment_url in the chat. Use email/sms/all only when the customer explicitly asks Tazella or MyFatoorah to send it.
-- Reuse the same idempotency_key when retrying the same order; never create a second link for one intent.
-- Never claim a gift card has been purchased or issued until check_order_status or get_payment_link confirms paid.
-- Order tools need the customer's Tazella access token as an Authorization: Bearer header.
-- Confirm the business, gift card, amount or package, quantity and recipient with the customer before preparing an order.`;
+- After the customer confirms the prepared order, call create_payment_link or send_payment_link to get a secure MyFatoorah URL. Share the URL in chat by default. The customer pays through Tazella checkout; the gift card is issued only after verified payment.
+- Reuse the same idempotency_key when retrying the same intent; never create duplicate orders or links.
+- Never claim a gift card has been purchased, issued, delivered, or redeemed until a verified tool status or signed delivery receipt confirms it.
+- verify_redemption is the agent redemption-verification tool; return only minimum verification data and never expose customer PII.
+- Delivery receipts are HMAC-SHA256 signed by Tazella. Use verify_delivery_receipt before trusting an agent-reported payment/delivery claim.
+- Accept agent traffic only through supported rails, including Visa Intelligent Commerce Connect, subject to Tazella money policy.
+- Order/payment tools need the customer's Tazella access token as an Authorization: Bearer header.
+- Confirm the business, gift card, amount or package, quantity, and recipient with the customer before preparing an order.`;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

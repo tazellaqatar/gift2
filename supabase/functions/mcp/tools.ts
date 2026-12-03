@@ -1,5 +1,6 @@
 // supabase/functions/mcp/tools.ts
-// The six Tazella MCP tools.
+// Tazella MCP tools for catalogue discovery, order preparation, payment links,
+// agent policy, redemption verification, and signed delivery receipts.
 //
 // Reads are public. Writes and order lookups need a Supabase customer JWT,
 // which the caller sends as `Authorization: Bearer <access_token>`. The
@@ -11,6 +12,8 @@ import { getPaymentStatus } from '../_shared/myfatoorah.ts';
 import { createInvoiceForOrder, InvoiceError } from '../_shared/invoices.ts';
 import { getPlatformPricingRates, priceOrderItem } from '../_shared/pricing.ts';
 import { ToolError } from './protocol.ts';
+import { getPolicyDocument } from './policy.ts';
+import { createDeliveryReceipt, verifyDeliveryReceipt } from './receipts.ts';
 import {
   asRecord,
   emailField,
@@ -474,6 +477,97 @@ export const TOOLS = [
       destructiveHint: false,
       idempotentHint: true,
       openWorldHint: true,
+    },
+  },
+  {
+    name: 'get_agent_catalogue',
+    title: 'Get machine-readable agent catalogue',
+    description:
+      'Return Tazella\'s machine-readable agent catalogue: MCP endpoint, supported rails (including Visa Intelligent Commerce Connect), money policy, tool inventory, and a live snapshot of published businesses/gift cards. Use this before making assumptions about capabilities or rails.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        include_products: {
+          type: 'boolean',
+          default: true,
+          description: 'Include a live snapshot of published businesses and gift cards.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
+  {
+    name: 'get_money_policy',
+    title: 'Get money policy',
+    description:
+      'Return Tazella\'s agent money policy: accepted rails, limits, auth/idempotency rules, and signed receipt guarantees. Agents must follow this policy before preparing orders or creating payment links.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
+  {
+    name: 'verify_redemption',
+    title: 'Verify redemption',
+    description:
+      'Verify whether a Tazella gift card/voucher redemption is valid. Accepts a redemption reference or voucher code. Returns only the minimum verification data needed by an agent: validity, status, fulfilment type, remaining value/sessions, and redemption timestamp when available. Does not expose customer PII.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        redemption_reference: {
+          type: 'string',
+          maxLength: 120,
+          description: 'Redemption reference, for example RDM-ABC123.',
+        },
+        voucher_code: {
+          type: 'string',
+          maxLength: 120,
+          description: 'Voucher/gift card code to verify current redemption state.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
+  {
+    name: 'verify_delivery_receipt',
+    title: 'Verify signed delivery receipt',
+    description:
+      'Verify a Tazella signed delivery receipt. Returns whether the HMAC-SHA256 signature is valid for the receipt payload. Use this before trusting an agent-reported payment or delivery claim.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        receipt: {
+          type: 'object',
+          description: 'The delivery receipt object returned by Tazella.',
+        },
+      },
+      required: ['receipt'],
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
   },
 ] as const;
@@ -1582,6 +1676,18 @@ async function createPaymentLink(ctx: ToolContext, args: Record<string, unknown>
     throw new ToolError('link_record_failed', 'The link was created but could not be saved. Retry with the same key.');
   }
 
+  const delivery_receipt = await createDeliveryReceipt({
+    type: 'payment_link_created',
+    orderRef: order.order_ref,
+    orderId: order.id,
+    paymentLinkId: link.id,
+    status: 'active',
+    amountMinor: link.amount_minor,
+    currency: link.currency,
+    rail: 'tazella_mcp_http',
+    payload: { channel: link.channel, sent_to: link.send_to_masked, existing: false },
+  });
+
   return {
     order_ref: order.order_ref,
     status: 'active',
@@ -1591,6 +1697,7 @@ async function createPaymentLink(ctx: ToolContext, args: Record<string, unknown>
     expires_at: link.expires_at,
     delivery: { channel: link.channel, sent_to: link.send_to_masked },
     existing: false,
+    delivery_receipt,
   };
 }
 
@@ -1627,6 +1734,18 @@ async function getPaymentLink(ctx: ToolContext, args: Record<string, unknown>) {
     }
   }
 
+  const delivery_receipt = await createDeliveryReceipt({
+    type: status === 'paid' ? 'payment_confirmed' : 'payment_link_created',
+    orderRef: order.order_ref,
+    orderId: order.id,
+    paymentLinkId: link.id,
+    status,
+    amountMinor: link.amount_minor,
+    currency: link.currency,
+    rail: 'tazella_mcp_http',
+    payload: { payment_status: order.payment_status },
+  });
+
   return {
     order_ref: order.order_ref,
     status,
@@ -1636,6 +1755,7 @@ async function getPaymentLink(ctx: ToolContext, args: Record<string, unknown>) {
     payment_url: status === 'active' ? link.payment_url : null,
     expires_at: link.expires_at,
     delivery: { channel: link.channel, sent_to: link.send_to_masked },
+    delivery_receipt,
     note:
       status === 'paid'
         ? 'Payment is confirmed by provider status. Gift card issuance follows the verified webhook.'
@@ -1644,14 +1764,170 @@ async function getPaymentLink(ctx: ToolContext, args: Record<string, unknown>) {
 }
 
 async function sendPaymentLink(ctx: ToolContext, args: Record<string, unknown>) {
-  const result = await createPaymentLink(ctx, args);
+  const result = await createPaymentLink(ctx, args) as any;
+  const delivery_receipt = await createDeliveryReceipt({
+    type: result.delivery?.channel === 'link' ? 'payment_link_created' : 'payment_link_sent',
+    orderRef: result.order_ref ?? null,
+    orderId: null,
+    paymentLinkId: result.delivery_receipt?.payment_link_id ?? null,
+    status: result.status ?? 'active',
+    amountMinor: result.amount_minor ?? null,
+    currency: result.currency ?? null,
+    rail: 'tazella_mcp_http',
+    payload: { channel: result.delivery?.channel ?? 'link', sent_to: result.delivery?.sent_to ?? null },
+  });
   return {
     ...result,
+    delivery_receipt,
     delivery_note:
-      result.delivery.channel === 'link'
+      result.delivery?.channel === 'link'
         ? 'Share this URL with the customer in the chat. The assistant must not claim the gift card is issued.'
         : 'MyFatoorah was asked to send the link. Confirm delivery with the customer.',
   };
+}
+
+async function getAgentCatalogue(ctx: ToolContext, args: Record<string, unknown>) {
+  const includeProducts = args.include_products !== false;
+
+  let businesses: unknown[] = [];
+  if (includeProducts) {
+    const { data: businessRows, error } = await ctx.admin
+      .from('marketplace_businesses')
+      .select(BUSINESS_FIELDS)
+      .eq('business_kind', 'vendor')
+      .gt('gift_count', 0)
+      .order('rating', { ascending: false })
+      .limit(50);
+    if (error) {
+      throw new ToolError('catalogue_unavailable', 'Could not load the agent catalogue right now.');
+    }
+    const rows = (businessRows ?? []) as BusinessRow[];
+    const products = await loadProducts(ctx.admin, rows.map((b) => b.id));
+    const byVendor = new Map<string, ProductRow[]>();
+    for (const product of products) {
+      if (!product.vendor_id) continue;
+      const list = byVendor.get(product.vendor_id) ?? [];
+      list.push(product);
+      byVendor.set(product.vendor_id, list);
+    }
+    businesses = rows.map((business) =>
+      serializeBusiness(business, byVendor.get(business.id) ?? []),
+    );
+  }
+
+  return {
+    catalogue_version: new Date().toISOString().slice(0, 10),
+    machine_readable: true,
+    name: 'Tazella Agent Catalogue',
+    description:
+      'Machine-readable catalogue for AI agents and agentic commerce rails. Use MCP tools for live queries and verified money actions.',
+    mcp_endpoint: `${Deno.env.get('SUPABASE_URL') ?? ''}/functions/v1/mcp`,
+    catalogue_endpoint: `${Deno.env.get('TAZELLA_SITE_URL') ?? 'https://tazella.com.qa'}/api/agent/catalogue`,
+    supported_rails: getPolicyDocument().rails,
+    policy: getPolicyDocument().policy,
+    capabilities: {
+      catalogue_search: true,
+      order_preparation: true,
+      payment_links: true,
+      redemption_verification: true,
+      signed_delivery_receipts: true,
+    },
+    tools: TOOLS.map((tool) => ({ name: tool.name, title: tool.title })),
+    businesses,
+  };
+}
+
+async function getMoneyPolicyTool() {
+  return getPolicyDocument();
+}
+
+async function verifyRedemption(ctx: ToolContext, args: Record<string, unknown>) {
+  const redemptionReference = stringField(args, 'redemption_reference', { max: 120 });
+  const voucherCode = stringField(args, 'voucher_code', { max: 120 });
+  if (!redemptionReference && !voucherCode) {
+    throw new ToolError(
+      'invalid_arguments',
+      'Provide redemption_reference or voucher_code.',
+    );
+  }
+
+  if (redemptionReference) {
+    const ref = redemptionReference.trim().toUpperCase();
+    const { data, error } = await ctx.admin
+      .from('redemptions')
+      .select('id, reference, kind, status, amount_minor, sessions, occurred_at, voucher_id, vendor_id')
+      .eq('reference', ref)
+      .maybeSingle();
+    if (error) {
+      throw new ToolError('verification_failed', 'Could not verify that redemption right now.');
+    }
+    if (!data) {
+      return {
+        verified: false,
+        reason: 'redemption_not_found',
+        redemption_reference: ref,
+      };
+    }
+    const row = data as any;
+    return {
+      verified: row.status === 'completed',
+      redemption_reference: row.reference,
+      redemption_id: row.id,
+      kind: row.kind,
+      status: row.status,
+      amount_minor: row.amount_minor,
+      sessions: row.sessions,
+      occurred_at: row.occurred_at,
+      voucher_id: row.voucher_id,
+      vendor_id: row.vendor_id,
+    };
+  }
+
+  const code = voucherCode!.trim().toUpperCase();
+  const codeHash = await sha256Hex(code);
+  const { data: voucher, error } = await ctx.admin
+    .from('vouchers')
+    .select('id, voucher_code, fulfilment_type, status, remaining_value_minor, total_sessions, remaining_sessions, expires_at, vendor_id')
+    .or(`voucher_code.eq.${code},card_code_hash.eq.${codeHash}`)
+    .maybeSingle();
+  if (error) {
+    throw new ToolError('verification_failed', 'Could not verify that voucher right now.');
+  }
+  if (!voucher) {
+    return {
+      verified: false,
+      reason: 'voucher_not_found',
+    };
+  }
+  const v = voucher as any;
+  const expired = v.expires_at ? Date.parse(v.expires_at) <= Date.now() : false;
+  const redeemable =
+    !expired &&
+    ['claimed', 'issued', 'active', 'partially_redeemed'].includes(v.status) &&
+    ((v.fulfilment_type === 'monetary' && Number(v.remaining_value_minor ?? 0) > 0) ||
+      (v.fulfilment_type === 'experience' && Number(v.remaining_sessions ?? 0) > 0));
+  return {
+    verified: true,
+    voucher_id: v.id,
+    fulfilment_type: v.fulfilment_type,
+    status: v.status,
+    expired,
+    redeemable,
+    remaining_value_minor: v.fulfilment_type === 'monetary' ? v.remaining_value_minor : null,
+    remaining_sessions: v.fulfilment_type === 'experience' ? v.remaining_sessions : null,
+    total_sessions: v.total_sessions,
+    expires_at: v.expires_at,
+    vendor_id: v.vendor_id,
+  };
+}
+
+async function verifyDeliveryReceiptTool(args: Record<string, unknown>) {
+  const receipt = args.receipt;
+  if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) {
+    throw new ToolError('invalid_arguments', 'receipt must be an object.');
+  }
+  const ok = await verifyDeliveryReceipt(receipt as any);
+  return { verified: ok, signature_alg: 'HMAC-SHA256' };
 }
 
 export async function callTool(
@@ -1683,6 +1959,14 @@ export async function callTool(
       return getPaymentLink(ctx, args);
     case 'send_payment_link':
       return sendPaymentLink(ctx, args);
+    case 'get_agent_catalogue':
+      return getAgentCatalogue(ctx, args);
+    case 'get_money_policy':
+      return getMoneyPolicyTool();
+    case 'verify_redemption':
+      return verifyRedemption(ctx, args);
+    case 'verify_delivery_receipt':
+      return verifyDeliveryReceiptTool(args);
     default:
       throw new ToolError('unknown_tool', `Unknown tool: ${name}`);
   }

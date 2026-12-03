@@ -75,6 +75,7 @@ export default async function AiGiftCardsPage() {
   const t = pick(aiGiftCards, locale);
   const isArabic = locale === 'ar';
   const canonical = pageUrl(locale);
+  const catalogueUrl = `${SITE_URL}/api/agent/catalogue`;
 
   const jsonLd = [
     {
@@ -377,6 +378,16 @@ export default async function AiGiftCardsPage() {
 
               <div>
                 <span className="small muted" style={{ fontWeight: 800 }}>
+                  {isArabic ? 'كتالوج مقروء آلياً' : 'Machine-readable catalogue'}
+                </span>
+                <div className="ai-endpoint">
+                  <Globe2 size={16} />
+                  <code>{catalogueUrl}</code>
+                </div>
+              </div>
+
+              <div>
+                <span className="small muted" style={{ fontWeight: 800 }}>
                   {t.mcp.toolsLabel}
                 </span>
                 <div className="ai-tool-list" style={{ marginTop: 10 }}>
@@ -402,6 +413,31 @@ export default async function AiGiftCardsPage() {
             </div>
           </details>
           ) : null}
+        </div>
+      </section>
+
+      <section className="container section tight">
+        <div className="section-head">
+          <div className="copy">
+            <span className="eyebrow mint">{t.controls.eyebrow}</span>
+            <h2>{t.controls.title}</h2>
+            <p className="lede">{t.controls.body}</p>
+          </div>
+        </div>
+        <div className="grid-2">
+          {t.controls.items.map((item) => (
+            <article className="card ai-benefit" key={item.title}>
+              <span className="icon-tile">
+                <ShieldCheck size={22} />
+              </span>
+              <div>
+                <h3>{item.title}</h3>
+                <p className="small" style={{ marginTop: 6 }}>
+                  {item.body}
+                </p>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
