@@ -16,10 +16,11 @@ import {
   Wallet,
 } from 'lucide-react';
 import { OptimizedImage } from '@/components/OptimizedImage';
+import { BundlePrice } from '@/components/BundlePrice';
 import { getMarketplaceSnapshot } from '@/lib/public-cache';
 import { formatMoney } from '@/lib/money';
 import { initials } from '@/lib/format';
-import { fulfilmentLabel, priceLabel, productTone } from '@/lib/catalog';
+import { fulfilmentLabel, bundleSaving, priceLabel, productTone } from '@/lib/catalog';
 import { site } from '@/lib/i18n/site';
 import { common } from '@/lib/i18n/common';
 import { pick } from '@/lib/i18n';
@@ -263,28 +264,37 @@ export default async function HomePage() {
           </div>
         ) : (
           <div className="offer-grid">
-            {offers.map((offer) => (
-              <Link
-                className="offer-card"
-                key={offer.id}
-                href={`/vendors/${offer.partner?.slug ?? offer.vendors?.slug ?? offer.vendor_id ?? offer.partner_id ?? ''}`}
-              >
-                <div className={`offer-art ${productTone(offer)}`}>
-                  <span className="tag">{fulfilmentLabel(offer.fulfilment_type, locale)}</span>
-                  <Gift size={34} />
-                </div>
-                <div className="offer-body">
-                  <span className="small muted">
-                    {offer.partner?.name ?? offer.vendors?.name ?? t.tazellaPartner}
-                  </span>
-                  <h3>{offer.title}</h3>
-                  <div className="offer-meta">
-                    <strong>{priceLabel(offer, locale)}</strong>
-                    <span className="small muted">{offer.location ?? t.qatar}</span>
+            {offers.map((offer) => {
+              const saving = bundleSaving(offer);
+              return (
+                <Link
+                  className="offer-card"
+                  key={offer.id}
+                  href={`/vendors/${offer.partner?.slug ?? offer.vendors?.slug ?? offer.vendor_id ?? offer.partner_id ?? ''}`}
+                >
+                  <div className={`offer-art ${productTone(offer)}`}>
+                    <span className="tag">
+                      {saving ? c.bundle.label : fulfilmentLabel(offer.fulfilment_type, locale)}
+                    </span>
+                    <Gift size={34} />
                   </div>
-                </div>
-              </Link>
-            ))}
+                  <div className="offer-body">
+                    <span className="small muted">
+                      {offer.partner?.name ?? offer.vendors?.name ?? t.tazellaPartner}
+                    </span>
+                    <h3>{offer.title}</h3>
+                    <div className="offer-meta">
+                      {saving ? (
+                        <BundlePrice product={offer} locale={locale} />
+                      ) : (
+                        <strong>{priceLabel(offer, locale)}</strong>
+                      )}
+                      <span className="small muted">{offer.location ?? t.qatar}</span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </section>

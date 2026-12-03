@@ -59,6 +59,10 @@ interface VoucherProduct {
   image_url: string | null;
   terms_and_conditions: string | null;
   redemption_instructions: string | null;
+  product_kind: string | null;
+  bundle_quantity: number | null;
+  savings_minor: number | null;
+  savings_percent: number | null;
   partner?:
     | { name: string | null; logo_url: string | null }
     | { name: string | null; logo_url: string | null }[]
@@ -155,6 +159,10 @@ export function mapVoucher(row: VoucherRow): GiftCard {
     voucher_code: row.voucher_code ?? null,
     redemption_instructions: product?.redemption_instructions ?? null,
     terms_and_conditions: product?.terms_and_conditions ?? null,
+    product_kind: (product?.product_kind as GiftCard['product_kind']) ?? undefined,
+    bundle_quantity: product?.bundle_quantity ?? null,
+    savings_minor: product?.savings_minor ?? null,
+    savings_percent: product?.savings_percent ?? null,
   };
 }
 
@@ -204,7 +212,7 @@ export async function listMyVouchers(options?: PageOptions): Promise<GiftCard[]>
   const { data, error } = await getSupabase()
     .from('vouchers')
     .select(
-      'id, voucher_code, product_id, vendor_id, buyer_id, claimed_by, recipient_name, recipient_email, fulfilment_type, status, initial_value_minor, remaining_value_minor, total_sessions, remaining_sessions, used_sessions, currency, delivery_status, scheduled_for, gift_message, gift_cover_id, gift_wrapping, gift_media, expires_at, created_at, product:products(title, icon, tone, image_url, terms_and_conditions, redemption_instructions, partner:enterprise_partners(name, logo_url)), vendor:vendors(name, logo_url)',
+      'id, voucher_code, product_id, vendor_id, buyer_id, claimed_by, recipient_name, recipient_email, fulfilment_type, status, initial_value_minor, remaining_value_minor, total_sessions, remaining_sessions, used_sessions, currency, delivery_status, scheduled_for, gift_message, gift_cover_id, gift_wrapping, gift_media, expires_at, created_at, product:products(title, icon, tone, image_url, terms_and_conditions, redemption_instructions, product_kind, bundle_quantity, savings_minor, savings_percent, partner:enterprise_partners(name, logo_url)), vendor:vendors(name, logo_url)',
     )
     .order('created_at', { ascending: false })
     .range(page.from, page.to);

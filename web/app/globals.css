@@ -2702,6 +2702,29 @@ table.data .sub {
   letter-spacing: -0.01em;
 }
 
+.bundle-price {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bundle-price .was {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-decoration: line-through;
+}
+
+.bundle-price .tag {
+  font-size: 0.66rem;
+}
+
+.bundle-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .package-list {
   border: 2px solid var(--ink);
   border-radius: var(--radius-sm);

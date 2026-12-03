@@ -34,6 +34,33 @@ export function fulfilmentLabel(type: string, locale: Locale = 'en'): string {
   return labelFor(type, locale);
 }
 
+export interface BundleSaving {
+  quantity: number;
+  regularMinor: number;
+  bundleMinor: number;
+  percent: number;
+}
+
+/**
+ * The saving on a prepaid bundle: what the same quantity costs one by one
+ * versus the bundle price. Returns null for every other product kind.
+ */
+export function bundleSaving(product: Product): BundleSaving | null {
+  if (product.product_kind !== 'bundle') return null;
+  const quantity = product.bundle_quantity ?? 0;
+  const unit = product.unit_price_minor ?? 0;
+  const bundle = product.bundle_price_minor ?? 0;
+  const regular = unit * quantity;
+  if (quantity <= 0 || bundle <= 0 || regular <= bundle) return null;
+  return {
+    quantity,
+    regularMinor: regular,
+    bundleMinor: bundle,
+    percent:
+      product.savings_percent ?? Math.round(((regular - bundle) / regular) * 100),
+  };
+}
+
 /**
  * The tones the platform stores. The mobile app paints these five, so the
  * dashboard writes the same names and nothing else can reach the database.

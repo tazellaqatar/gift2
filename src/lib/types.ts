@@ -177,6 +177,11 @@ export interface GiftCard {
   /** Copied from the product so the card can say how it is redeemed. */
   redemption_instructions?: string | null;
   terms_and_conditions?: string | null;
+  /** Product shape and prepaid bundle saving, copied from the product. */
+  product_kind?: 'gift_card' | 'bundle' | 'experience' | 'membership' | 'store_credit';
+  bundle_quantity?: number | null;
+  savings_minor?: number | null;
+  savings_percent?: number | null;
 }
 
 /** One redemption against a gift card. */

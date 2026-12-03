@@ -45,6 +45,8 @@ export interface CardsContextValue {
   sentCards: GiftCard[];
   /** Vouchers the customer can still use. */
   usableCards: GiftCard[];
+  /** Money saved on prepaid bundles the customer holds, in fils. */
+  savedTotal: number;
   getCard: (id: string) => GiftCard | null;
   cardsForVendor: (vendorId: string) => GiftCard[];
   entriesFor: (cardId: string) => RedemptionEntry[];
@@ -256,6 +258,20 @@ export function CardProvider({ children }: { children: React.ReactNode }) {
     [receivedCards],
   );
 
+  // Prepaid bundles carry the saving the customer made when they bought them.
+  // Expired or voided cards never delivered the value, so they do not count.
+  const savedTotal = useMemo(
+    () =>
+      receivedCards.reduce(
+        (sum, card) =>
+          card.status === 'expired' || card.status === 'voided'
+            ? sum
+            : sum + (card.savings_minor ?? 0),
+        0,
+      ),
+    [receivedCards],
+  );
+
   const value = useMemo<CardsContextValue>(
     () => ({
       ready,
@@ -265,6 +281,7 @@ export function CardProvider({ children }: { children: React.ReactNode }) {
       receivedCards,
       sentCards,
       usableCards,
+      savedTotal,
       getCard,
       cardsForVendor,
       entriesFor,
@@ -283,6 +300,7 @@ export function CardProvider({ children }: { children: React.ReactNode }) {
       receivedCards,
       sentCards,
       usableCards,
+      savedTotal,
       getCard,
       cardsForVendor,
       entriesFor,

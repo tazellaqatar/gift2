@@ -131,6 +131,11 @@ const en = {
     gift_card: 'Gift card',
     monetary: 'Money',
   },
+  bundle: {
+    label: 'Prepaid bundle',
+    save: 'Save {percent}%',
+    includes: '{count} sessions/items included',
+  },
   delivery: {
     email: 'Email',
     link: 'Link',
@@ -289,6 +294,11 @@ const ar: CopyShape = {
     experience: 'تجربة',
     gift_card: 'بطاقة هدايا',
     monetary: 'مبلغ',
+  },
+  bundle: {
+    label: 'باقة مدفوعة مسبقاً',
+    save: 'وفّر {percent}%',
+    includes: 'تشمل {count} جلسة/عنصر',
   },
   delivery: {
     email: 'بريد إلكتروني',

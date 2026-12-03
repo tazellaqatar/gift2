@@ -18,9 +18,10 @@ import {
   getCachedBusinessCatalog,
   getCachedBusinessDirectory,
 } from '@/lib/public-cache';
-import { activeVariants, fulfilmentLabel, priceLabel, productTone } from '@/lib/catalog';
+import { activeVariants, bundleSaving, fulfilmentLabel, priceLabel, productTone } from '@/lib/catalog';
 import { formatMoney } from '@/lib/money';
 import { initials } from '@/lib/format';
+import { BundlePrice } from '@/components/BundlePrice';
 import { site } from '@/lib/i18n/site';
 import { common } from '@/lib/i18n/common';
 import { pick, fill } from '@/lib/i18n';
@@ -128,10 +129,13 @@ export default async function BusinessDetailPage({ params }: PageProps) {
           <div className="offer-grid">
             {products.map((product) => {
               const variants = activeVariants(product);
+              const saving = bundleSaving(product);
               return (
                 <article className="offer-card static" key={product.id}>
                   <div className={`offer-art ${productTone(product)}`}>
-                    <span className="tag">{fulfilmentLabel(product.fulfilment_type, locale)}</span>
+                    <span className="tag">
+                      {saving ? c.bundle.label : fulfilmentLabel(product.fulfilment_type, locale)}
+                    </span>
                     {product.fulfilment_type === 'experience' ? (
                       <CalendarHeart size={34} />
                     ) : (
@@ -144,6 +148,11 @@ export default async function BusinessDetailPage({ params }: PageProps) {
                       <p className="small" style={{ marginTop: 6 }}>
                         {product.description ?? t.thoughtfulGift}
                       </p>
+                      {saving ? (
+                        <p className="bundle-note" style={{ marginTop: 6 }}>
+                          {fill(c.bundle.includes, { count: saving.quantity })}
+                        </p>
+                      ) : null}
                     </div>
                     {product.fulfilment_type === 'experience' && variants.length > 0 ? (
                       <div className="package-list">
@@ -163,7 +172,11 @@ export default async function BusinessDetailPage({ params }: PageProps) {
                       </div>
                     ) : null}
                     <div className="offer-meta">
-                      <strong>{priceLabel(product, locale)}</strong>
+                      {saving ? (
+                        <BundlePrice product={product} locale={locale} />
+                      ) : (
+                        <strong>{priceLabel(product, locale)}</strong>
+                      )}
                       <span className="small muted">
                         <Clock size={12} style={{ display: 'inline', verticalAlign: '-2px' }} />{' '}
                         {product.expiry_days

@@ -46,7 +46,7 @@ export default async function VendorAnalyticsPage({
   const [itemsResult, salesTotals, voucherTotals, redemptionTotals] = await Promise.all([
     supabase
       .from('order_items')
-      .select('id, total_minor, service_fee_minor, commission_minor, vendor_share_minor, created_at, products(title, fulfilment_type), orders(order_ref, status, created_at)')
+      .select('id, total_minor, service_fee_minor, commission_minor, vendor_share_minor, buy_for_self, created_at, products(title, fulfilment_type, product_kind), orders(order_ref, status, created_at)')
       .eq('vendor_id', vendor.id)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
@@ -82,6 +82,17 @@ export default async function VendorAnalyticsPage({
   }
   const topProducts = [...byProduct.entries()].sort((a, b) => b[1].gross - a[1].gross).slice(0, 8);
   const topMax = topProducts[0]?.[1].gross ?? 1;
+
+  // A card bought for the buyer's own wallet versus one sent as a gift.
+  const faceOf = (item: (typeof paidItems)[number]) =>
+    Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0);
+  const walletItems = paidItems.filter((item) => item.buy_for_self === true);
+  const giftItems = paidItems.filter((item) => item.buy_for_self !== true);
+  const walletGross = walletItems.reduce((sum, item) => sum + faceOf(item), 0);
+  const giftGross = giftItems.reduce((sum, item) => sum + faceOf(item), 0);
+  const splitTotal = walletGross + giftGross;
+  const splitMax = Math.max(walletGross, giftGross, 1);
+  const walletPercent = splitTotal > 0 ? Math.round((walletGross / splitTotal) * 100) : 0;
 
   const monthly = new Map<string, number>();
   for (let index = 5; index >= 0; index -= 1) {
@@ -218,6 +229,42 @@ export default async function VendorAnalyticsPage({
           </div>
         </section>
       </div>
+
+      <section className="panel">
+        <div className="panel-head">
+          <h3>{t.walletVsGifts}</h3>
+          <span className="tag mint">{fill(t.walletShare, { percent: walletPercent })}</span>
+        </div>
+        <div className="panel-body">
+          <div style={{ display: 'grid', gap: 14 }}>
+            <div style={{ display: 'grid', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <span className="strong">{t.walletPurchases}</span>
+                <span>
+                  {formatMoney(walletGross)} · {fill(t.itemsCount, { count: walletItems.length })}
+                </span>
+              </div>
+              <div className="progress">
+                <span style={{ width: `${Math.max(walletGross > 0 ? 4 : 0, (walletGross / splitMax) * 100)}%` }} />
+              </div>
+            </div>
+            <div style={{ display: 'grid', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <span className="strong">{t.giftPurchases}</span>
+                <span>
+                  {formatMoney(giftGross)} · {fill(t.itemsCount, { count: giftItems.length })}
+                </span>
+              </div>
+              <div className="progress">
+                <span style={{ width: `${Math.max(giftGross > 0 ? 4 : 0, (giftGross / splitMax) * 100)}%` }} />
+              </div>
+            </div>
+          </div>
+          <div className="callout info" style={{ marginTop: 14 }}>
+            {t.walletVsGiftsNote}
+          </div>
+        </div>
+      </section>
 
       <section className="panel">
         <div className="panel-head">

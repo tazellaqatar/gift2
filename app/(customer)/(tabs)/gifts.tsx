@@ -19,6 +19,7 @@ import { useCards } from '@/src/lib/cards';
 import { useBaskets } from '@/src/lib/baskets';
 import { isGiftWaiting } from '@/src/lib/delivery';
 import { cardHref } from '@/src/lib/navigation';
+import { formatMoney } from '@/src/lib/money';
 import { useAuth } from '@/src/lib/auth';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { formatDate } from '@/src/lib/time';
@@ -34,7 +35,7 @@ const FILTERS: Filter[] = ['all', 'received', 'sent'];
 export default function GiftsScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
-  const { ready, cards, receivedCards, sentCards, usableCards, entries, sessionsLeft, valueLeft, reload } =
+  const { ready, cards, receivedCards, sentCards, usableCards, entries, sessionsLeft, valueLeft, savedTotal, reload } =
     useCards();
   const { claimedBaskets, reload: reloadBaskets } = useBaskets();
   const { user } = useAuth();
@@ -152,20 +153,29 @@ export default function GiftsScreen() {
             titleStyle={styles.summaryAmount}
             subtitle={t('gifts.activeGiftCardsCount')}
             footer={
-              <View style={styles.summaryStats}>
-                <View style={styles.stat}>
-                  <Text style={styles.statValue}>{readyCount}</Text>
-                  <Text style={styles.statLabel}>{t('gifts.toUse')}</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.stat}>
-                  <Text style={styles.statValue}>{sentCards.length}</Text>
-                  <Text style={styles.statLabel}>{t('gifts.sent')}</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.stat}>
-                  <Text style={styles.statValue}>{usedCards.length}</Text>
-                  <Text style={styles.statLabel}>{t('gifts.used')}</Text>
+              <View style={styles.summaryFooter}>
+                {savedTotal > 0 ? (
+                  <View style={styles.savingsPill}>
+                    <Text style={styles.savingsPillText}>
+                      {t('gifts.savedSoFar', { amount: formatMoney(savedTotal, lang) })}
+                    </Text>
+                  </View>
+                ) : null}
+                <View style={styles.summaryStats}>
+                  <View style={styles.stat}>
+                    <Text style={styles.statValue}>{readyCount}</Text>
+                    <Text style={styles.statLabel}>{t('gifts.toUse')}</Text>
+                  </View>
+                  <View style={styles.statDivider} />
+                  <View style={styles.stat}>
+                    <Text style={styles.statValue}>{sentCards.length}</Text>
+                    <Text style={styles.statLabel}>{t('gifts.sent')}</Text>
+                  </View>
+                  <View style={styles.statDivider} />
+                  <View style={styles.stat}>
+                    <Text style={styles.statValue}>{usedCards.length}</Text>
+                    <Text style={styles.statLabel}>{t('gifts.used')}</Text>
+                  </View>
                 </View>
               </View>
             }
@@ -307,6 +317,21 @@ const styles = themedStyles(() => ({
   summaryAmount: {
     fontFamily: fonts.extrabold,
     fontSize: fontSizes.hero,
+    color: colors.text,
+  },
+  summaryFooter: { gap: spacing.sm },
+  savingsPill: {
+    alignSelf: 'flex-start',
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.tealTint,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+  },
+  savingsPillText: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.xs,
     color: colors.text,
   },
   summaryStats: {
