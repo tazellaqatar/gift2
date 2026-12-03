@@ -131,7 +131,7 @@ export default async function VendorOverviewPage() {
     },
     {
       key: 'gifts',
-      label: 'Set up your gift card offerings',
+      label: 'Set up your products (gift cards, bundles, store credit)',
       done: publishedCount > 0,
       href: '/vendor/products/new',
       action: 'Create',
