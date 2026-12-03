@@ -114,11 +114,11 @@ export default async function AiGiftCardsPage() {
       about: {
         '@type': 'Service',
         name: isArabic
-          ? 'تسوّق بطاقات الهدايا بالذكاء الاصطناعي'
-          : 'AI gift card shopping',
+          ? 'تسوّق بطاقات الهدايا والقيمة المدفوعة مسبقاً بالذكاء الاصطناعي'
+          : 'AI shopping for gift cards and prepaid value',
         serviceType: isArabic
-          ? 'اكتشاف بطاقات الهدايا وتجهيز الطلبات عبر مساعدات الذكاء الاصطناعي'
-          : 'Gift card discovery and order preparation through AI assistants',
+          ? 'اكتشاف بطاقات الهدايا والباقات المدفوعة مسبقاً وتجهيز الطلبات عبر مساعدات الذكاء الاصطناعي'
+          : 'Gift card and prepaid bundle discovery and order preparation through AI assistants',
         areaServed: 'Qatar',
         provider: {
           '@type': 'Organization',

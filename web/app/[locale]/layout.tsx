@@ -40,20 +40,20 @@ export async function generateMetadata({ params }: PublicLayoutProps): Promise<M
     },
     title: {
       default: isArabic
-        ? 'Tazella — بطاقات هدايا وتجارب ومكافآت مؤسسية في قطر'
-        : 'Tazella — Gift cards, experiences and corporate rewards in Qatar',
+        ? 'Tazella — محفظتك المدفوعة مسبقاً للأنشطة المحلية في قطر'
+        : 'Tazella — The everyday prepaid wallet for local businesses in Qatar',
       template: '%s · Tazella',
     },
     description: isArabic
-      ? 'Tazella هو سوق بطاقات الهدايا في قطر. أرسل بطاقة هدية، أو احجز تجربة، أو كافئ فريقاً بالكامل.'
-      : 'Tazella is Qatar’s gift card marketplace. Send a gift card, book an experience, or reward a whole team — all in one place.',
+      ? 'اشترِ بطاقات الهدايا والباقات المدفوعة مسبقاً ورصيد المتجر من أنشطتك المحلية المفضلة في قطر. احتفظ بها في محفظتك، واستخدمها على دفعات، أو أهدها لمن تحب.'
+      : 'Buy gift cards, prepaid bundles and store credit from local businesses in Qatar. Keep them in your wallet, spend in parts, save on bundles, or send them as a gift.',
     openGraph: {
       title: isArabic
-        ? 'Tazella — اصنع هدية يحبّونها فعلاً'
-        : 'Tazella — Give a gift they will actually use',
+        ? 'Tazella — ادفع مقدماً، وفّر، واستخدم في أي وقت'
+        : 'Tazella — Pay ahead, save, and spend at local favourites',
       description: isArabic
-        ? 'بطاقات هدايا وتجارب ومكافآت مؤسسية من أفضل الأنشطة المستقلة في قطر.'
-        : 'Gift cards, experiences and corporate rewards from the best independent businesses in Qatar.',
+        ? 'بطاقات هدايا وباقات مدفوعة مسبقاً ورصيد محفظة من أفضل الأنشطة المستقلة في قطر — لنفسك أو كهدية.'
+        : 'Gift cards, prepaid bundles and wallet credit from the best independent businesses in Qatar — for yourself or as a gift.',
       type: 'website',
       locale: isArabic ? 'ar_QA' : 'en_US',
     },

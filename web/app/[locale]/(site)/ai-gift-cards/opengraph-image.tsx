@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const alt =
-  'Tazella — AI gift card shopping in Qatar';
+  'Tazella — AI shopping for gift cards and prepaid value in Qatar';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -57,7 +57,7 @@ export default async function Image() {
               color: '#1c1c1c',
             }}
           >
-            AI gift card shopping · Qatar
+            AI shopping for prepaid value · Qatar
           </div>
         </div>
 
@@ -71,7 +71,7 @@ export default async function Image() {
               color: '#1c1c1c',
             }}
           >
-            AI gift card shopping in Qatar
+            AI shopping for gift cards and prepaid value in Qatar
           </div>
           <div style={{ fontSize: 28, color: '#4b4b4b' }}>
             Discover local businesses, compare gift cards and prepare an order

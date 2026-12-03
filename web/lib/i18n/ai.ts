@@ -16,20 +16,20 @@ const mcpEndpoint = supabaseUrl ? `${supabaseUrl}/functions/v1/mcp` : '';
 
 const en = {
   meta: {
-    title: 'AI Gift Card Shopping in Qatar | Tazella',
+    title: 'AI Shopping for Gift Cards & Prepaid Value in Qatar | Tazella',
     description:
-      "Discover Qatari businesses and gift cards with AI assistants. Compare amounts, check details, and pay through a secure Tazella payment link sent in the conversation.",
-    ogTitle: 'AI gift card shopping in Qatar',
+      "Discover Qatari businesses, gift cards and prepaid bundles with AI assistants. Buy for yourself or as a gift, compare options, and pay through a secure Tazella payment link sent in the conversation.",
+    ogTitle: 'AI shopping for gift cards and prepaid value in Qatar',
     ogDescription:
-      'Discover local businesses, compare gift cards, and pay through a secure Tazella payment link from the AI conversation to the issued gift card.',
+      'Discover local businesses, compare gift cards and prepaid bundles, and pay through a secure Tazella payment link — for yourself or as a gift.',
   },
   hero: {
-    eyebrow: 'AI gift card shopping in Qatar',
-    titleLine1: 'AI gift card shopping',
-    titleLine2: 'in Qatar',
+    eyebrow: 'AI shopping for local prepaid value in Qatar',
+    titleLine1: 'AI shopping for cards',
+    titleLine2: 'and prepaid value in Qatar',
     lede:
-      "Discover Qatar's local businesses, compare gift cards and prepare a gift in one conversation. Tazella's AI assistant prepares the order, sends you a secure payment link in the chat, and you pay through the Tazella checkout — the gift card is then issued.",
-    primaryCta: 'Browse gift cards',
+      "Discover Qatar's local businesses, compare gift cards and prepaid bundles, and buy for yourself or as a gift in one conversation. Tazella's AI assistant prepares the order, sends you a secure payment link in the chat, and you pay through the Tazella checkout — the card is then issued to your wallet.",
+    primaryCta: 'Browse businesses',
     secondaryCta: 'See how it works',
     trustLocal: 'Qatari local businesses',
     trustMcp: 'MCP-compatible',
@@ -262,20 +262,20 @@ type AiCopy = typeof en;
 
 const ar: AiCopy = {
   meta: {
-    title: 'تسوّق بطاقات الهدايا بالذكاء الاصطناعي في قطر | Tazella',
+    title: 'تسوّق بطاقات الهدايا والقيمة المدفوعة مسبقاً بالذكاء الاصطناعي في قطر | Tazella',
     description:
-      'اكتشف متاجر قطر واستكشف بطاقات الهدايا عبر مساعدي الذكاء الاصطناعي. قارن المبالغ، واطّلع على التفاصيل، وادفع عبر رابط دفع آمن يرسله المساعد في المحادثة ثم تصدر البطاقة بعد الدفع.',
-    ogTitle: 'تسوّق بطاقات الهدايا بالذكاء الاصطناعي في قطر',
+      'اكتشف متاجر قطر وبطاقات الهدايا والباقات المدفوعة مسبقاً عبر مساعدي الذكاء الاصطناعي. اشترِ لنفسك أو كهدية، وقارن الخيارات، وادفع عبر رابط دفع آمن في المحادثة.',
+    ogTitle: 'تسوّق بطاقات الهدايا والقيمة المدفوعة مسبقاً بالذكاء الاصطناعي في قطر',
     ogDescription:
-      'اكتشف المتاجر المحلية، وقارن بطاقات الهدايا، وادفع عبر رابط دفع آمن من محادثة المساعد إلى البطاقة المصدرة.',
+      'اكتشف المتاجر المحلية، وقارن بطاقات الهدايا والباقات المدفوعة مسبقاً، وادفع عبر رابط دفع آمن — لنفسك أو كهدية.',
   },
   hero: {
-    eyebrow: 'تسوّق بطاقات الهدايا بالذكاء الاصطناعي في قطر',
-    titleLine1: 'تسوّق بطاقات الهدايا',
-    titleLine2: 'بالذكاء الاصطناعي في قطر',
+    eyebrow: 'تسوّق القيمة المدفوعة مسبقاً محلياً بالذكاء الاصطناعي في قطر',
+    titleLine1: 'تسوّق البطاقات والقيمة',
+    titleLine2: 'المدفوعة مسبقاً بالذكاء الاصطناعي في قطر',
     lede:
-      'اكتشف متاجر قطر المحلية، وقارن بطاقات الهدايا، وجهّز هديتك في محادثة واحدة. يعد المساعد الذكاء الاصطناعي الطلب، ويرسل رابط دفع آمن في المحادثة، وتدفع عبر تجربة Tazella — ثم تُصدر البطاقة بعد الدفع.',
-    primaryCta: 'تصفّح بطاقات الهدايا',
+      'اكتشف متاجر قطر المحلية، وقارن بطاقات الهدايا والباقات المدفوعة مسبقاً، واشترِ لنفسك أو كهدية في محادثة واحدة. يجهّز المساعد الطلب، ويرسل رابط دفع آمن في المحادثة، وتدفع عبر تجربة Tazella — ثم تُصدر البطاقة إلى محفظتك.',
+    primaryCta: 'تصفّح المتاجر',
     secondaryCta: 'كيف يعمل',
     trustLocal: 'متاجر قطرية محلية',
     trustMcp: 'متوافق مع MCP',
