@@ -17,7 +17,13 @@ import { Screen } from '@/src/components/Screen';
 import { ShowMore, usePaged } from '@/src/components/ShowMore';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { BusinessSkeleton, SkeletonList } from '@/src/components/Skeleton';
-import { offerBusinessId, offerTone } from '@/src/lib/catalog';
+import {
+  offerBusinessId,
+  offerPerUseMinor,
+  offerSavingPercent,
+  offerTone,
+} from '@/src/lib/catalog';
+import { formatMoney } from '@/src/lib/money';
 import { useThemeRefresh } from '@/src/lib/theme';
 import {
   getBusiness,
@@ -32,7 +38,7 @@ import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
 
 export default function BusinessScreen() {
   useThemeRefresh();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id, name: paramName, logo } = useLocalSearchParams<{
     id: string;
     name?: string;
@@ -101,7 +107,12 @@ export default function BusinessScreen() {
       const bBundle = b.product_kind === 'bundle' ? 1 : 0;
       return bBundle - aBundle;
     });
-  const hasBundles = offersMatching.some((o) => o.product_kind === 'bundle');
+  const bestBundle =
+    offersMatching
+      .filter((offer) => offer.product_kind === 'bundle' && offerSavingPercent(offer) > 0)
+      .sort((a, b) => offerSavingPercent(b) - offerSavingPercent(a))[0] ?? null;
+  const bestSavingPercent = bestBundle ? offerSavingPercent(bestBundle) : 0;
+  const bestPerUse = bestBundle ? offerPerUseMinor(bestBundle) : null;
   const page = usePaged(offersMatching, 6);
   const primary = offersMatching[0];
   const tone = primary ? (offerTone(primary) as AccentTone) : 'lavender';
@@ -201,10 +212,19 @@ export default function BusinessScreen() {
             </Card>
           ) : null}
 
-          {hasBundles ? (
+          {bestBundle && bestSavingPercent > 0 ? (
             <Card tone="teal" style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('business.prepayTitle', { defaultValue: 'Prepay and save' })}</Text>
-              <Text style={styles.body}>{t('business.prepayBody', { defaultValue: 'Buy a prepaid bundle or store credit, keep it in your wallet, and save on repeat visits.' })}</Text>
+              <Text style={styles.sectionTitle}>{t('business.youSave')}</Text>
+              <Text style={styles.body}>
+                {t('business.saveBest', { percent: bestSavingPercent })}
+              </Text>
+              {bestPerUse !== null ? (
+                <Text style={styles.body}>
+                  {t('discovery.perUse', {
+                    amount: formatMoney(bestPerUse, i18n.language === 'ar' ? 'ar' : 'en'),
+                  })}
+                </Text>
+              ) : null}
             </Card>
           ) : null}
           <SectionHeader title={t('business.offers', { defaultValue: t('business.giftCards') })} splash />

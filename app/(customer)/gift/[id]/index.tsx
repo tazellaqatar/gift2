@@ -22,8 +22,10 @@ import {
   offerIcon,
   offerImage,
   offerIsFixedAmount,
+  offerKindLabelKey,
   offerPackages,
   offerStartingPriceMinor,
+  offerSavingMinor,
   offerTitle,
   offerTone,
 } from '@/src/lib/catalog';
@@ -104,12 +106,17 @@ export default function GiftDetailScreen() {
   const packages = offerPackages(offer);
   const isExperience = offer.fulfilment_type === 'experience';
   const isBundle = offer.product_kind === 'bundle';
+  const kindLabel = t(offerKindLabelKey(offer));
+  const savingMinor = offerSavingMinor(offer);
   const bundleQuantity = offer.bundle_quantity ?? 0;
   const bundlePrice = offer.bundle_price_minor ?? offerStartingPriceMinor(offer);
   const regularTotal = (offer.unit_price_minor ?? 0) * bundleQuantity;
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
 
-  function startGift() {
+  // Self-purchase is a first-class choice, not a toggle buried inside the
+  // design step: the card opens straight into the buyer's wallet when that is
+  // what they asked for.
+  function startGift(forSelf = false) {
     if (!offer) return;
     if (!user) {
       router.push('/(auth)/login');
@@ -118,6 +125,7 @@ export default function GiftDetailScreen() {
     beginCompose({
       offerId: offer.id,
       variantId: null,
+      buyForSelf: forSelf,
       amountMinor: isExperience
         ? 0
         : offerIsFixedAmount(offer)
@@ -178,12 +186,19 @@ export default function GiftDetailScreen() {
               <Text style={styles.bundleRegular}>{formatMoney(regularTotal, lang)}</Text>
               <Money minor={bundlePrice} style={styles.bundlePrice} />
             </View>
-            <Badge
-              label={t('gift.savePercent', {
-                percent: Math.round(offer.savings_percent ?? 0),
-              })}
-              tone="success"
-            />
+            <View style={styles.savingStack}>
+              <Badge
+                label={t('gift.savePercent', {
+                  percent: Math.round(offer.savings_percent ?? 0),
+                })}
+                tone="success"
+              />
+              {savingMinor > 0 ? (
+                <Text style={styles.savingAmount}>
+                  {t('gift.bundleSavingsLine', { amount: formatMoney(savingMinor, lang) })}
+                </Text>
+              ) : null}
+            </View>
           </View>
         ) : null}
         {isBundle ? (
@@ -254,7 +269,17 @@ export default function GiftDetailScreen() {
         />
       </Card>
 
-      <Button label={t('gift.buyNow')} onPress={startGift} />
+      <Card tone="lavender" style={styles.kindCard}>
+        <Text style={styles.kindLabel}>{kindLabel}</Text>
+        <Text style={styles.body}>{t('gift.selfHint')}</Text>
+      </Card>
+
+      <Button label={t('gift.buyForMyself')} onPress={() => startGift(true)} />
+      <Button
+        label={t('gift.sendAsGift')}
+        variant="secondary"
+        onPress={() => startGift(false)}
+      />
     </Screen>
   );
 }
@@ -302,6 +327,18 @@ const styles = themedStyles(() => ({
     lineHeight: 21,
   },
   amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: spacing.xs },
+  savingStack: { alignItems: 'flex-end', gap: 4 },
+  savingAmount: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.xs,
+    color: colors.text,
+  },
+  kindCard: { gap: spacing.xs },
+  kindLabel: {
+    fontFamily: fonts.extrabold,
+    fontSize: fontSizes.sm,
+    color: colors.text,
+  },
   bundleRow: {
     flexDirection: 'row',
     alignItems: 'center',

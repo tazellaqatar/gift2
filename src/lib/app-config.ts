@@ -16,23 +16,103 @@ import type { MarketplaceBusiness } from './types';
 export const HOME_SECTION_KEYS = [
   'heroCarousel',
   'featuredBusinesses',
+  'saveAtBusinesses',
+  'popularPrepaid',
+  'categories',
+  'newBusinesses',
   'activeBasket',
   'heroCard',
-  'categories',
   'collections',
-  'bundleSavings',
   'sponsoredGifts',
   'trending',
   'recommended',
+  'giftingBand',
 ] as const;
 
 export type HomeSectionKey = (typeof HOME_SECTION_KEYS)[number];
+
+/**
+ * The customer app has two scrolling pages fed by one shelf list: the personal
+ * home and the marketplace. A shelf belongs to exactly one of them.
+ */
+export type HomePage = 'home' | 'market';
+
+/**
+ * The page each shelf belongs to. It lives in code rather than in the saved
+ * configuration, so an older saved row keeps working and the admin still owns
+ * what is visible and in which order on its page.
+ */
+export const SECTION_PAGE: Record<HomeSectionKey, HomePage> = {
+  heroCard: 'home',
+  activeBasket: 'home',
+  giftingBand: 'home',
+  heroCarousel: 'market',
+  saveAtBusinesses: 'market',
+  popularPrepaid: 'market',
+  categories: 'market',
+  newBusinesses: 'market',
+  sponsoredGifts: 'market',
+  trending: 'market',
+  recommended: 'market',
+  featuredBusinesses: 'market',
+  collections: 'market',
+};
 
 export interface HomeSectionSetting {
   key: HomeSectionKey;
   visible: boolean;
   order: number;
 }
+
+/** The shelves one page shows, visible only and in the admin's order. */
+export function sectionsForPage(config: AppConfig, page: HomePage): HomeSectionSetting[] {
+  return config.home.sections
+    .filter((section) => SECTION_PAGE[section.key] === page && section.visible)
+    .sort((a, b) => a.order - b.order);
+}
+
+/**
+ * Where each shelf sits when the saved configuration does not mention it.
+ * Existing rows in `system_settings` only name the shelves that existed when
+ * they were saved, so a new shelf must not fall back to "append at the end of
+ * the list index" — that would push it below the footer sections.
+ */
+const DEFAULT_SECTION_ORDER: Record<HomeSectionKey, number> = {
+  heroCarousel: 10,
+  saveAtBusinesses: 30,
+  popularPrepaid: 40,
+  categories: 50,
+  newBusinesses: 60,
+  sponsoredGifts: 70,
+  trending: 80,
+  recommended: 90,
+  heroCard: 100,
+  featuredBusinesses: 110,
+  collections: 130,
+  activeBasket: 140,
+  giftingBand: 150,
+};
+
+/**
+ * Shelves that are shown by default. Gifting-era shelves are kept available to
+ * the admin but are off until they are deliberately turned back on, so the
+ * wallet is the first thing a customer sees.
+ */
+const DEFAULT_SECTION_VISIBLE: Record<HomeSectionKey, boolean> = {
+  heroCarousel: true,
+  saveAtBusinesses: true,
+  popularPrepaid: true,
+  categories: true,
+  newBusinesses: true,
+  sponsoredGifts: true,
+  trending: true,
+  recommended: true,
+  heroCard: true,
+  featuredBusinesses: true,
+  collections: false,
+  activeBasket: false,
+  giftingBand: true,
+};
 
 export type FeaturedMode = 'auto' | 'manual' | 'mixed';
 export type FeaturedSort = 'gift_count' | 'rating';
@@ -167,14 +247,14 @@ function asStringList(value: unknown, limit: number): string[] {
 
 function parseSections(value: unknown): HomeSectionSetting[] {
   const raw = Array.isArray(value) ? value : [];
-  return HOME_SECTION_KEYS.map((key, index) => {
+  return HOME_SECTION_KEYS.map((key) => {
     const entry = raw
       .map(asObject)
       .find((row) => asText(row.key) === key);
     return {
       key,
-      visible: asBool(entry?.visible, true),
-      order: asInt(entry?.order, (index + 1) * 10, 0, 10_000),
+      visible: asBool(entry?.visible, DEFAULT_SECTION_VISIBLE[key]),
+      order: asInt(entry?.order, DEFAULT_SECTION_ORDER[key], 0, 10_000),
     };
   });
 }

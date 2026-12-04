@@ -10,6 +10,7 @@ import { FlowHeader } from '@/src/components/FlowHeader';
 import { Glyph } from '@/src/components/Glyph';
 import { Money } from '@/src/components/Money';
 import { QRCode } from '@/src/components/QRCode';
+import { EmptyState } from '@/src/components/EmptyState';
 import { Screen } from '@/src/components/Screen';
 import { SessionMeter } from '@/src/components/SessionMeter';
 import { GiftSkeleton } from '@/src/components/Skeleton';
@@ -145,11 +146,18 @@ export default function CardDetailScreen() {
     );
   }
 
+  // A wallet reminder can outlive its card: the balance was spent at the
+  // counter or the card was removed, so the tap lands here with nothing to
+  // show. Say so plainly instead of a generic error.
   if (!card) {
     return (
       <Screen>
         <FlowHeader title={cardName} onBack={() => router.back()} />
-        <Text style={styles.title}>{t('common.errorGeneric')}</Text>
+        <EmptyState title={t('cards.goneTitle')} body={t('cards.goneBody')} />
+        <Button
+          label={t('cards.goneBack')}
+          onPress={() => router.replace('/(customer)/(tabs)/gifts')}
+        />
       </Screen>
     );
   }
@@ -160,7 +168,7 @@ export default function CardDetailScreen() {
 
       <Card style={styles.hero}>
         <View style={styles.heroTop}>
-          <Text style={styles.vendor}>{card.partner_name ?? card.vendor_name ?? card.offer_title ?? 'Gift card'}</Text>
+          <Text style={styles.vendor}>{card.partner_name ?? card.vendor_name ?? card.offer_title ?? t('cards.details')}</Text>
           {isSent ? (
             <Badge label={t('gifts.sent')} tone="primary" />
           ) : waiting ? (
@@ -355,7 +363,6 @@ function Row({ label, value }: { label: string; value: string }) {
 
 const styles = themedStyles(() => ({
   loader: { marginTop: spacing.xxl },
-  title: { fontSize: fontSizes.xxl, fontWeight: '700', color: colors.text },
   hero: { gap: spacing.xs, alignItems: 'center' },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', alignSelf: 'stretch' },
   vendor: { fontSize: fontSizes.md, fontWeight: '700', color: colors.text, flex: 1 },

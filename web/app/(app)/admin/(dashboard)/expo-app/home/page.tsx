@@ -1,7 +1,8 @@
 import { requireAdmin } from '@/lib/auth';
 import { adminSaveExpoHome } from '@/lib/actions/expo-app';
 import { Notice, PageHead } from '@/components/ui';
-import { HOME_SECTION_LABELS, readExpoConfig } from '@/lib/expo-app-config';
+import { HOME_SECTION_LABELS, SECTION_PAGE, readExpoConfig } from '@/lib/expo-app-config';
+import type { HomeSectionSetting } from '@/lib/expo-app-config';
 import { adminCopy } from '@/lib/i18n/admin';
 import { pick } from '@/lib/i18n';
 import { getUserLocale } from '@/lib/i18n/server';
@@ -28,48 +29,11 @@ export default async function AdminExpoHomePage({
       <Notice error={params.error} success={params.saved === '1' ? 'Home settings saved.' : null} />
 
       <form action={adminSaveExpoHome} style={{ display: 'grid', gap: 16 }}>
-        <section className="panel">
-          <div className="panel-head">
-            <h3>Home sections</h3>
-            <span className="small muted">Lower order numbers appear first</span>
-          </div>
-          <div className="panel-body">
-            <div className="table-wrap">
-              <table className="data">
-                <thead>
-                  <tr><th>Section</th><th>Visible</th><th>Order</th></tr>
-                </thead>
-                <tbody>
-                  {sections.map((section) => (
-                    <tr key={section.key}>
-                      <td>{HOME_SECTION_LABELS[section.key]}</td>
-                      <td>
-                        <label className="checkbox-row">
-                          <input
-                            type="checkbox"
-                            name={`visible_${section.key}`}
-                            defaultChecked={section.visible}
-                          />
-                          Show
-                        </label>
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          name={`order_${section.key}`}
-                          min={0}
-                          max={10000}
-                          defaultValue={section.order}
-                          style={{ width: 90 }}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
+        <SectionTable title="Home page shelves" rows={sections.filter((s) => SECTION_PAGE[s.key] === 'home')} />
+        <SectionTable
+          title="Marketplace shelves"
+          rows={sections.filter((s) => SECTION_PAGE[s.key] === 'market')}
+        />
 
         <section className="panel">
           <div className="panel-head"><h3>Shelf sizes</h3></div>
@@ -106,5 +70,57 @@ export default async function AdminExpoHomePage({
         </div>
       </form>
     </div>
+  );
+}
+
+/**
+ * One shelf table. The home and the marketplace each own half of the list,
+ * and the page a shelf belongs to is fixed, so the two tables never share a
+ * row.
+ */
+function SectionTable({ title, rows }: { title: string; rows: HomeSectionSetting[] }) {
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h3>{title}</h3>
+        <span className="small muted">Lower order numbers appear first</span>
+      </div>
+      <div className="panel-body">
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr><th>Section</th><th>Visible</th><th>Order</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((section) => (
+                <tr key={section.key}>
+                  <td>{HOME_SECTION_LABELS[section.key]}</td>
+                  <td>
+                    <label className="checkbox-row">
+                      <input
+                        type="checkbox"
+                        name={`visible_${section.key}`}
+                        defaultChecked={section.visible}
+                      />
+                      Show
+                    </label>
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      name={`order_${section.key}`}
+                      min={0}
+                      max={10000}
+                      defaultValue={section.order}
+                      style={{ width: 90 }}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -11,7 +11,15 @@ import { IconTile } from '@/src/components/IconTile';
 import { Money } from '@/src/components/Money';
 import { Screen } from '@/src/components/Screen';
 import { TextField } from '@/src/components/TextField';
-import { offerBusinessName, offerIcon, offerImage, offerTitle, offerTone } from '@/src/lib/catalog';
+import {
+  offerBusinessName,
+  offerIcon,
+  offerImage,
+  offerKindLabelKey,
+  offerSavingMinor,
+  offerTitle,
+  offerTone,
+} from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { getOffer, validatePromoCode } from '@/src/lib/data';
 import { useGiftDraft } from '@/src/lib/gift-draft';
@@ -69,6 +77,14 @@ export default function CheckoutSummaryScreen() {
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const feeMinor = serviceFeeMinor(draft.amountMinor);
   const total = draft.amountMinor + feeMinor;
+  // The saving promised on the product page has to survive the checkout, or the
+  // customer is asked to pay without seeing why the price is lower.
+  const savingMinor = offerSavingMinor(offer);
+  const bundleQuantity = offer.bundle_quantity ?? 0;
+  const perUseMinor =
+    savingMinor > 0 && bundleQuantity > 0
+      ? Math.round((offer.bundle_price_minor ?? 0) / bundleQuantity)
+      : null;
 
   async function applyPromo() {
     if (!promo.trim()) {
@@ -96,17 +112,33 @@ export default function CheckoutSummaryScreen() {
           <IconTile icon={offerIcon(offer)} imageUrl={offerImage(offer)} size={56} tone={tone === 'sky' ? 'sky' : tone} />
           <View style={styles.offerCopy}>
             <Text style={styles.offerTitle}>{offerTitle(offer, i18n.language)}</Text>
-            <Text style={styles.offerVendor}>{offerBusinessName(offer)}</Text>
+            <Text style={styles.offerVendor}>
+              {t(offerKindLabelKey(offer))} · {offerBusinessName(offer)}
+            </Text>
           </View>
         </View>
       </Card>
 
       <Card style={styles.lines}>
         <Row label={t('checkout.giftCard')} value={t('checkout.amount')} />
+        {bundleQuantity > 0 ? (
+          <>
+            <Row label={t('checkout.quantity')} value={String(bundleQuantity)} />
+            {perUseMinor !== null ? (
+              <Row
+                label={t('checkout.perUse')}
+                value={formatMoney(perUseMinor, lang)}
+              />
+            ) : null}
+          </>
+        ) : null}
         <Row
           label={t('checkout.feePercent', { percent: SERVICE_FEE_PERCENT })}
           value={formatMoney(feeMinor, lang)}
         />
+        {savingMinor > 0 ? (
+          <Row label={t('checkout.youSave')} value={formatMoney(savingMinor, lang)} />
+        ) : null}
         <View style={styles.divider} />
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t('checkout.total')}</Text>

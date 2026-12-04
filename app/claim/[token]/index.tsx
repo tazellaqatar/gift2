@@ -193,7 +193,7 @@ export default function ClaimLandingScreen() {
                   {basket?.note || t('basket.claimBody', { defaultValue: 'Open your gift book to see what’s inside.' })}
                 </Text>
                 <Text style={styles.expires}>
-                  {basket?.itemCount ?? 0} {(basket?.itemCount ?? 0) === 1 ? 'gift card' : 'gift cards'}
+                  {basket?.itemCount ?? 0} {(basket?.itemCount ?? 0) === 1 ? 'card' : 'cards'}
                 </Text>
               </View>
             ) : (

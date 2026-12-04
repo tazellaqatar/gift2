@@ -12,6 +12,7 @@ import { ShowMore, usePaged } from '@/src/components/ShowMore';
 import { SearchBar } from '@/src/components/SearchBar';
 import { Chip } from '@/src/components/Chip';
 import { SponsoredStrip } from '@/src/components/SponsoredCarousel';
+import { offerSavingPercent } from '@/src/lib/catalog';
 import { searchOffers } from '@/src/lib/search';
 import { listActiveOffers } from '@/src/lib/data';
 import { useThemeRefresh } from '@/src/lib/theme';
@@ -19,6 +20,9 @@ import type { Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
 
 type Filter = 'all' | 'bundles' | 'store_credit';
+type Sort = 'relevance' | 'saving' | 'newest';
+
+const SORTS: Sort[] = ['relevance', 'saving', 'newest'];
 
 export default function SearchScreen() {
   useThemeRefresh();
@@ -26,6 +30,7 @@ export default function SearchScreen() {
   const params = useLocalSearchParams<{ q?: string }>();
   const [query, setQuery] = useState(params.q ?? '');
   const [filter, setFilter] = useState<Filter>('all');
+  const [sort, setSort] = useState<Sort>('relevance');
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,16 +47,30 @@ export default function SearchScreen() {
 
   const results = useMemo(() => {
     const searched = searchOffers(offers, query, i18n.language);
-    if (filter === 'bundles') return searched.filter((o) => o.product_kind === 'bundle');
-    if (filter === 'store_credit') return searched.filter((o) => o.product_kind === 'store_credit');
-    return searched;
-  }, [offers, query, i18n.language, filter]);
+    const filtered =
+      filter === 'bundles'
+        ? searched.filter((o) => o.product_kind === 'bundle')
+        : filter === 'store_credit'
+          ? searched.filter((o) => o.product_kind === 'store_credit')
+          : searched;
+    if (sort === 'saving') {
+      return [...filtered].sort(
+        (a, b) => offerSavingPercent(b) - offerSavingPercent(a),
+      );
+    }
+    if (sort === 'newest') {
+      return [...filtered].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+    }
+    return filtered;
+  }, [offers, query, i18n.language, filter, sort]);
   const page = usePaged(results, 6);
   const { reset } = page;
   // A new query/filter is a new list, so start from the top again.
   useEffect(() => {
     reset();
-  }, [query, filter, reset]);
+  }, [query, filter, sort, reset]);
 
   return (
     <Screen>
@@ -71,6 +90,15 @@ export default function SearchScreen() {
             label={t(item === 'all' ? 'explore.filterAll' : item === 'bundles' ? 'explore.filterBundles' : 'explore.filterStoreCredit')}
             active={filter === item}
             onPress={() => setFilter(item)}
+          />
+        ))}
+        <View style={styles.filterDivider} />
+        {SORTS.filter((item) => item !== 'relevance').map((item) => (
+          <Chip
+            key={item}
+            label={t(item === 'saving' ? 'explore.sortSaving' : 'explore.sortNewest')}
+            active={sort === item}
+            onPress={() => setSort(sort === item ? 'relevance' : item)}
           />
         ))}
       </ScrollView>
@@ -110,6 +138,12 @@ export default function SearchScreen() {
 const styles = themedStyles(() => ({
   loader: { marginTop: spacing.xxl },
   filters: { gap: spacing.xs, paddingVertical: spacing.xs },
+  filterDivider: {
+    width: 1,
+    alignSelf: 'stretch',
+    marginVertical: 6,
+    backgroundColor: colors.borderSoft,
+  },
   count: { fontFamily: fonts.medium, fontSize: fontSizes.sm, color: colors.textMuted },
   list: { gap: spacing.sm },
 }));

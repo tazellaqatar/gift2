@@ -381,7 +381,7 @@ export function GiftBox3D({
               />
               <View style={styles.flyingCopy}>
                 <Text style={styles.flyingTitle} numberOfLines={1}>
-                  {latest?.title ?? 'Gift card'}
+                  {latest?.title ?? 'Card'}
                 </Text>
                 <Money minor={latest?.amount_minor ?? 0} style={styles.flyingAmount} />
               </View>

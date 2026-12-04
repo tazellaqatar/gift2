@@ -130,6 +130,9 @@ const en = {
     experience: 'Experience',
     gift_card: 'Gift card',
     monetary: 'Money',
+    bundle: 'Prepaid bundle',
+    membership: 'Membership',
+    store_credit: 'Store credit',
   },
   bundle: {
     label: 'Prepaid bundle',
@@ -294,6 +297,9 @@ const ar: CopyShape = {
     experience: 'تجربة',
     gift_card: 'بطاقة هدايا',
     monetary: 'مبلغ',
+    bundle: 'باقة مدفوعة مسبقاً',
+    membership: 'عضوية',
+    store_credit: 'رصيد متجر',
   },
   bundle: {
     label: 'باقة مدفوعة مسبقاً',

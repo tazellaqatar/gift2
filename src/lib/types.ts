@@ -301,6 +301,9 @@ export interface BusinessLocation {
   area: string;
   address: string;
   hours: string;
+  /** Present on branches that were mapped, so they can be ranked by distance. */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 /** A business in the public directory: a vendor or an enterprise partner. */
@@ -318,6 +321,8 @@ export interface MarketplaceBusiness {
   status: string;
   is_featured: boolean;
   gift_count: number;
+  /** Only present once the directory view exposes it. */
+  created_at?: string | null;
 }
 
 export type BasketStatus = 'open' | 'ready' | 'completed';

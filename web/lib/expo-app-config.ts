@@ -10,26 +10,87 @@ type AdminClient = Awaited<ReturnType<typeof requireAdmin>>['supabase'];
 export const HOME_SECTION_KEYS = [
   'heroCarousel',
   'featuredBusinesses',
+  'saveAtBusinesses',
+  'popularPrepaid',
+  'categories',
+  'newBusinesses',
   'activeBasket',
   'heroCard',
-  'categories',
   'collections',
   'sponsoredGifts',
   'trending',
   'recommended',
+  'giftingBand',
 ] as const;
 export type HomeSectionKey = (typeof HOME_SECTION_KEYS)[number];
 
-export const HOME_SECTION_LABELS: Record<HomeSectionKey, string> = {
+export const DEFAULT_ORDER: Record<HomeSectionKey, number> = {
+  heroCarousel: 10,
+  saveAtBusinesses: 30,
+  popularPrepaid: 40,
+  categories: 50,
+  newBusinesses: 60,
+  sponsoredGifts: 70,
+  trending: 80,
+  recommended: 90,
+  heroCard: 100,
+  featuredBusinesses: 110,
+  collections: 130,
+  activeBasket: 140,
+  giftingBand: 150,
+};
+
+const DEFAULT_VISIBLE: Record<HomeSectionKey, boolean> = {
+  heroCarousel: true,
+  featuredBusinesses: true,
+  saveAtBusinesses: true,
+  popularPrepaid: true,
+  categories: true,
+  newBusinesses: true,
+  activeBasket: false,
+  heroCard: true,
+  collections: false,
+  sponsoredGifts: true,
+  trending: true,
+  recommended: true,
+  giftingBand: true,
+};
+
+/**
+ * The page each shelf belongs to. It mirrors `src/lib/app-config.ts`: the
+ * customer app has a personal home and a marketplace, and a shelf lives on
+ * exactly one of them.
+ */
+export const SECTION_PAGE: Record<HomeSectionKey, 'home' | 'market'> = {
+  heroCard: 'home',
+  activeBasket: 'home',
+  giftingBand: 'home',
+  heroCarousel: 'market',
+  saveAtBusinesses: 'market',
+  popularPrepaid: 'market',
+  categories: 'market',
+  newBusinesses: 'market',
+  sponsoredGifts: 'market',
+  trending: 'market',
+  recommended: 'market',
+  featuredBusinesses: 'market',
+  collections: 'market',
+};
+
+export const HOME_SECTION_LABELS: Record<string, string> = {
   heroCarousel: 'Sponsored hero carousel',
   featuredBusinesses: 'Featured businesses',
-  activeBasket: 'Active basket strip',
-  heroCard: 'Promo hero card',
+  saveAtBusinesses: 'Businesses you save at',
+  popularPrepaid: 'Popular prepaid offers',
   categories: 'Categories',
-  collections: 'Collections',
+  newBusinesses: 'Recently added businesses',
+  activeBasket: 'Active group gift (legacy)',
+  heroCard: 'Promo hero card',
+  collections: 'Gift collections (legacy)',
   sponsoredGifts: 'Sponsored gift cards',
-  trending: 'Trending gifts',
-  recommended: 'Recommended gifts',
+  trending: 'Popular this week',
+  recommended: 'Recommended products',
+  giftingBand: 'Gifting band',
 };
 
 export const COLLECTION_TILES: { slug: string; label: string }[] = [
@@ -86,10 +147,10 @@ export interface ExpoConfig {
 export function defaultExpoConfig(): ExpoConfig {
   return {
     home: {
-      sections: HOME_SECTION_KEYS.map((key, index) => ({
+      sections: HOME_SECTION_KEYS.map((key) => ({
         key,
-        visible: true,
-        order: (index + 1) * 10,
+        visible: DEFAULT_VISIBLE[key],
+        order: DEFAULT_ORDER[key],
       })),
       trendingLimit: 8,
       recommendedLimit: 3,
@@ -166,14 +227,14 @@ export function parseExpoConfig(rows: { key: string; value: unknown }[]): ExpoCo
 
   return {
     home: {
-      sections: HOME_SECTION_KEYS.map((key, index) => {
+      sections: HOME_SECTION_KEYS.map((key) => {
         const entry = sectionRows
           .map(obj)
           .find((row) => text(row.key) === key);
         return {
           key,
-          visible: bool(entry?.visible, true),
-          order: int(entry?.order, (index + 1) * 10, 0, 10_000),
+          visible: bool(entry?.visible, DEFAULT_VISIBLE[key]),
+          order: int(entry?.order, DEFAULT_ORDER[key], 0, 10_000),
         };
       }),
       trendingLimit: int(home.trendingLimit, defaults.home.trendingLimit, 1, 24),

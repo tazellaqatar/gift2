@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { requireAdmin } from '@/lib/auth';
-import { HOME_SECTION_KEYS } from '@/lib/expo-app-config';
+import { DEFAULT_ORDER, HOME_SECTION_KEYS } from '@/lib/expo-app-config';
 
 function saved(path: string): never {
   redirect(`${path}?saved=1`);
@@ -57,10 +57,10 @@ export async function adminSaveExpoHome(formData: FormData) {
     back(path, 'Recommended limit must be 1–12.');
   }
 
-  const sections = HOME_SECTION_KEYS.map((key, index) => ({
+  const sections = HOME_SECTION_KEYS.map((key) => ({
     key,
     visible: checkbox(formData, `visible_${key}`),
-    order: intField(formData, `order_${key}`) ?? (index + 1) * 10,
+    order: intField(formData, `order_${key}`) ?? DEFAULT_ORDER[key],
   }));
 
   const error = await saveSetting(

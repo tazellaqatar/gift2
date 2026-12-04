@@ -279,19 +279,32 @@ export async function listVendorLocations(vendorId: string): Promise<BusinessLoc
   return cached(`locations:${vendorId}`, 5 * 60_000, async () => {
     const { data, error } = await getSupabase()
       .from('vendor_locations')
-      .select('id, area, address, hours')
+      .select('id, area, address, hours, latitude, longitude')
       .eq('vendor_id', vendorId)
       .order('is_primary', { ascending: false });
     if (error) throw error;
-    return ((data ?? []) as { id: string; area: string | null; address: string | null; hours: string | null }[]).map(
-      (row) => ({
-        id: row.id,
-        vendorId,
-        area: row.area ?? '',
-        address: row.address ?? '',
-        hours: row.hours ?? '',
-      }),
-    );
+    // `numeric` arrives as a string over PostgREST, so a mapped branch is
+    // converted here and an unmapped one stays null instead of becoming 0,0.
+    const coordinate = (value: number | string | null): number | null =>
+      value === null || value === undefined || value === '' ? null : Number(value);
+    return (
+      (data ?? []) as {
+        id: string;
+        area: string | null;
+        address: string | null;
+        hours: string | null;
+        latitude: number | string | null;
+        longitude: number | string | null;
+      }[]
+    ).map((row) => ({
+      id: row.id,
+      vendorId,
+      area: row.area ?? '',
+      address: row.address ?? '',
+      hours: row.hours ?? '',
+      latitude: coordinate(row.latitude),
+      longitude: coordinate(row.longitude),
+    }));
   });
 }
 
@@ -594,6 +607,107 @@ export async function listActiveOffers(options?: PageOptions): Promise<Offer[]> 
     primeOffers(rows);
     return rows;
   });
+}
+
+/**
+ * Offers ranked by what customers actually do with them (paid orders and
+ * redemptions). The ranking is computed in the database; when the view has not
+ * been applied yet, or the request fails, the caller falls back to the normal
+ * catalogue order instead of showing an empty shelf.
+ */
+export async function listPopularOffers(limit = 12): Promise<Offer[]> {
+  if (!hasSupabaseConfig) return [];
+  const safeLimit = Math.min(24, Math.max(1, Math.round(limit)));
+  return cached(`offers:popular:${safeLimit}`, 15 * 60_000, async () => {
+    try {
+      const { data, error } = await getSupabase().rpc('popular_offer_ids', {
+        p_limit: safeLimit,
+      });
+      if (error) return [];
+      const resultRows = (data ?? []) as ({ offer_id?: string } | string)[];
+      const ids = resultRows
+        .map((row: { offer_id?: string } | string) =>
+          typeof row === 'string' ? row : row.offer_id ?? '',
+        )
+        .filter(Boolean);
+      if (ids.length === 0) return [];
+      const rows = await listActiveOffers();
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return ids
+        .map((id) => byId.get(id))
+        .filter((row): row is Offer => Boolean(row));
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * The newest approved businesses. The directory view keeps `created_at` in its
+ * own column so this query can be added without changing the main directory
+ * select; a view that predates the column simply returns an empty shelf.
+ */
+export async function listNewBusinesses(limit = 6): Promise<MarketplaceBusiness[]> {
+  if (!hasSupabaseConfig) return [];
+  const safeLimit = Math.min(12, Math.max(1, Math.round(limit)));
+  return cached(`businesses:new:${safeLimit}`, 15 * 60_000, async () => {
+    try {
+      const { data, error } = await getSupabase()
+        .from('marketplace_businesses')
+        .select(`${BUSINESS_COLUMNS}, created_at`)
+        .order('created_at', { ascending: false })
+        .limit(safeLimit);
+      if (error) return [];
+      return (data ?? []) as MarketplaceBusiness[];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** Categories the customer chose while onboarding, used to personalise home. */
+export async function listMyInterests(): Promise<string[]> {
+  if (!hasSupabaseConfig) return [];
+  try {
+    const supabase = getSupabase();
+    const { data: auth } = await supabase.auth.getUser();
+    const userId = auth.user?.id;
+    if (!userId) return [];
+    const { data, error } = await supabase
+      .from('customer_interests')
+      .select('category_slug')
+      .eq('user_id', userId);
+    if (error) return [];
+    return (data ?? [])
+      .map((row: { category_slug: string }) => row.category_slug)
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** Replaces the customer's saved interests. Returns false when it cannot save. */
+export async function saveMyInterests(slugs: string[]): Promise<boolean> {
+  if (!hasSupabaseConfig) return false;
+  try {
+    const supabase = getSupabase();
+    const { data: auth } = await supabase.auth.getUser();
+    const userId = auth.user?.id;
+    if (!userId) return false;
+    const clean = [...new Set(slugs.map((slug) => slug.trim()).filter(Boolean))].slice(0, 12);
+    const { error: deleteError } = await supabase
+      .from('customer_interests')
+      .delete()
+      .eq('user_id', userId);
+    if (deleteError) return false;
+    if (clean.length === 0) return true;
+    const { error: insertError } = await supabase
+      .from('customer_interests')
+      .insert(clean.map((slug) => ({ user_id: userId, category_slug: slug })));
+    return !insertError;
+  } catch {
+    return false;
+  }
 }
 
 /**

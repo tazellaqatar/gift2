@@ -3,12 +3,26 @@ import { Eye, Pencil, Plus, Search } from 'lucide-react';
 import { requireVendor } from '@/lib/auth';
 import { mapProducts } from '@/lib/data';
 import { formatDate } from '@/lib/format';
-import { fulfilmentLabel, priceLabel } from '@/lib/catalog';
+import { formatMoney } from '@/lib/money';
+import { bundleSaving, priceLabel } from '@/lib/catalog';
+import { labelFor } from '@/lib/i18n/labels';
+import type { Product } from '@/lib/types';
+
+/**
+ * The wallet-era shape of a product. Older rows wrote the experience kind in
+ * `fulfilment_type`, so that fallback is kept until they are re-saved.
+ */
+function kindOf(product: Product): string {
+  if (product.product_kind) return product.product_kind;
+  return product.fulfilment_type === 'experience' ? 'experience' : 'gift_card';
+}
+
+const KINDS = ['gift_card', 'store_credit', 'bundle', 'experience', 'membership'] as const;
 import { EmptyState, Notice, PageHead, StatusTag } from '@/components/ui';
 import { Pager } from '@/components/Pager';
 import { pageBounds, parsePage } from '@/lib/pagination';
 import { setProductStatus } from '@/lib/actions/vendor';
-import { pick } from '@/lib/i18n';
+import { fill, pick } from '@/lib/i18n';
 import { common } from '@/lib/i18n/common';
 import { getLocale } from '@/lib/i18n/server';
 import { vendorCopy } from '@/lib/i18n/vendor';
@@ -19,6 +33,7 @@ export default async function VendorProductsPage({
   searchParams: Promise<{
     q?: string;
     type?: string;
+    kind?: string;
     status?: string;
     page?: string;
     saved?: string;
@@ -29,6 +44,7 @@ export default async function VendorProductsPage({
   const ctx = await requireVendor();
   const q = (params.q ?? '').trim();
   const type = params.type ?? '';
+  const kind = params.kind ?? '';
   const status = params.status ?? '';
   const locale = await getLocale();
   const t = pick(vendorCopy, locale).products;
@@ -44,7 +60,10 @@ export default async function VendorProductsPage({
     .order('id', { ascending: true });
 
   if (q) query = query.ilike('title', `%${q}%`);
-  if (type) query = query.eq('fulfilment_type', type);
+  // Filter by what the product is (bundle, store credit, …) — the old
+  // monetary/experience filter filed every wallet product as a gift card.
+  if (kind) query = query.eq('product_kind', kind);
+  else if (type) query = query.eq('fulfilment_type', type);
   if (status) query = query.eq('status', status);
 
   const { data, error, count } = await query.range(from, to);
@@ -75,10 +94,13 @@ export default async function VendorProductsPage({
             aria-label={t.searchLabel}
           />
         </div>
-        <select name="type" defaultValue={type} aria-label={t.typeLabel}>
+        <select name="kind" defaultValue={kind} aria-label={t.typeLabel}>
           <option value="">{t.allTypes}</option>
-          <option value="monetary">{t.giftCards}</option>
-          <option value="experience">{t.experiences}</option>
+          {KINDS.map((value) => (
+            <option key={value} value={value}>
+              {labelFor(value, locale)}
+            </option>
+          ))}
         </select>
         <select name="status" defaultValue={status} aria-label={t.statusLabel}>
           <option value="">{t.allStatuses}</option>
@@ -89,7 +111,7 @@ export default async function VendorProductsPage({
         <button className="btn sm" type="submit">
           {c.actions.filter}
         </button>
-        {q || type || status ? (
+        {q || type || kind || status ? (
           <Link className="btn sm ghost" href="/vendor/products">
             {c.actions.clear}
           </Link>
@@ -128,21 +150,32 @@ export default async function VendorProductsPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {products.map((product) => (
+                  {products.map((product) => {
+                    const saving = bundleSaving(product);
+                    return (
                     <tr key={product.id}>
                       <td>
                         <span className="strong">{product.title}</span>
                         <br />
                         <span className="sub">
-                          {product.fulfilment_type === 'experience'
-                            ? `${product.variants?.length ?? 0} ${(product.variants?.length ?? 0) === 1 ? t.activePackage : t.activePackages}`
-                            : `QAR ${(product.min_amount_minor / 100).toFixed(0)} – ${(product.max_amount_minor / 100).toFixed(0)}`}
+                          {kindOf(product) === 'bundle' && saving
+                            ? `${fill(t.bundleUses, { count: saving.quantity })} · ${formatMoney(saving.bundleMinor)}`
+                            : product.fulfilment_type === 'experience'
+                              ? `${product.variants?.length ?? 0} ${(product.variants?.length ?? 0) === 1 ? t.activePackage : t.activePackages}`
+                              : `QAR ${(product.min_amount_minor / 100).toFixed(0)} – ${(product.max_amount_minor / 100).toFixed(0)}`}
                         </span>
                       </td>
                       <td>
-                        <span className="tag">{fulfilmentLabel(product.fulfilment_type, locale)}</span>
+                        <span className="tag">{labelFor(kindOf(product), locale)}</span>
                       </td>
-                      <td>{priceLabel(product, locale)}</td>
+                      <td>
+                        {priceLabel(product, locale)}
+                        {saving ? (
+                          <span className="tag success" style={{ marginInlineStart: 6 }}>
+                            {c.bundle.save.replace('{percent}', String(saving.percent))}
+                          </span>
+                        ) : null}
+                      </td>
                       <td>
                         <StatusTag status={product.status} />
                       </td>
@@ -184,7 +217,8 @@ export default async function VendorProductsPage({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -192,7 +226,7 @@ export default async function VendorProductsPage({
               page={page}
               total={count ?? 0}
               basePath="/vendor/products"
-              params={{ q: params.q, type, status }}
+              params={{ q: params.q, type, kind, status }}
             />
           </div>
         </section>

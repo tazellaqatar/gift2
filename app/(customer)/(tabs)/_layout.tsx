@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Compass, Gift, User, Wallet, type LucideIcon } from 'lucide-react-native';
+import { Compass, Gift, ShoppingBag, User, Wallet, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { colors, edges, fonts, fontSizes, radii, themedStyles } from '@/src/theme';
@@ -11,6 +11,7 @@ import { colors, edges, fonts, fontSizes, radii, themedStyles } from '@/src/them
 const TAB_ICONS = {
   explore: Compass,
   gift: Gift,
+  market: ShoppingBag,
   wallet: Wallet,
   user: User,
 } as const;
@@ -29,12 +30,28 @@ function renderTabIcon(icon: LucideIcon) {
   return render;
 }
 
+/**
+ * The marketplace is the middle tab, so it is drawn as a raised button that
+ * breaks out of the bar: the one destination the thumb lands on without
+ * aiming, with the other four arranged around it.
+ */
+function renderMarketIcon(icon: LucideIcon) {
+  const Icon = icon;
+  const render = ({ focused }: { focused: boolean; color: ColorValue; size: number }): React.ReactElement => (
+    <View style={[styles.marketButton, focused && styles.marketButtonActive]}>
+      <Icon size={26} color={colors.ink} strokeWidth={2.4} />
+    </View>
+  );
+  return render;
+}
+
 export default function CustomerTabsLayout() {
   useThemeRefresh();
   const { t } = useTranslation();
 
   const exploreIcon = renderTabIcon(TAB_ICONS.explore);
   const giftIcon = renderTabIcon(TAB_ICONS.gift);
+  const marketIcon = renderMarketIcon(TAB_ICONS.market);
   const walletIcon = renderTabIcon(TAB_ICONS.wallet);
   const userIcon = renderTabIcon(TAB_ICONS.user);
 
@@ -62,6 +79,14 @@ export default function CustomerTabsLayout() {
         options={{
           title: t('basket.tab'),
           tabBarIcon: giftIcon,
+        }}
+      />
+      <Tabs.Screen
+        name="market"
+        options={{
+          title: t('nav.market'),
+          tabBarIcon: marketIcon,
+          tabBarLabelStyle: styles.marketLabel,
         }}
       />
       <Tabs.Screen
@@ -112,7 +137,12 @@ const styles = themedStyles(() => ({
   },
   tabLabel: {
     fontFamily: fonts.extrabold,
-    fontSize: fontSizes.xs - 1,
+    // Five tabs share the bar, so the labels are a point smaller than before.
+    fontSize: fontSizes.xs - 2,
+  },
+  marketLabel: {
+    fontFamily: fonts.extrabold,
+    fontSize: fontSizes.xs - 2,
   },
   iconWrap: {
     width: 46,
@@ -127,6 +157,25 @@ const styles = themedStyles(() => ({
     borderWidth: 2,
     borderColor: colors.border,
     borderBottomWidth: 4,
+    borderBottomColor: edges.teal,
+  },
+  // The raised marketplace button: bigger than a tab icon and lifted out of
+  // the bar, in the same sticker language (outline plus hard bottom edge).
+  marketButton: {
+    width: 58,
+    height: 58,
+    marginTop: -30,
+    borderRadius: 29,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderBottomWidth: 5,
+    borderBottomColor: edges.ink,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  marketButtonActive: {
+    backgroundColor: colors.teal,
     borderBottomColor: edges.teal,
   },
 }));

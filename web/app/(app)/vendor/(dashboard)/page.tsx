@@ -202,9 +202,9 @@ export default async function VendorOverviewPage() {
 
       <div className="kpi-grid">
         <Kpi
-          label={t.grossSales}
+          label={t.paidUpfront}
           value={formatMoney(salesTotals.grossMinor)}
-          hint={`${salesTotals.paidOrders} ${salesTotals.paidOrders === 1 ? t.paidOrder : t.paidOrders}`}
+          hint={`${t.paidUpfrontHint} · ${salesTotals.paidOrders} ${salesTotals.paidOrders === 1 ? t.paidOrder : t.paidOrders}`}
           icon={<Banknote size={17} />}
           tone="mint"
         />
@@ -224,7 +224,7 @@ export default async function VendorOverviewPage() {
         <Kpi
           label={t.outstandingLiability}
           value={formatMoney(outstanding)}
-          hint={fill(t.redemptionsRecorded, { count: redemptionCount.count ?? 0 })}
+          hint={`${t.outstandingHint} · ${fill(t.redemptionsRecorded, { count: redemptionCount.count ?? 0 })}`}
           icon={<ScanLine size={17} />}
           tone="coral"
         />

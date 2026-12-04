@@ -11,16 +11,20 @@ import { ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react-native';
 import {
   offerBusinessName,
   offerImage,
+  offerPerUseMinor,
+  offerSavingPercent,
   offerStartingPriceMinor,
   offerTitle,
   offerTone,
 } from '../lib/catalog';
+import { formatMoney } from '../lib/money';
 import type { AccentTone, MarketplaceBusiness, Offer } from '../lib/types';
 import { colors, edges, fonts, fontSizes, radii, spacing, themedStyles } from '../theme';
 import { Card } from './Card';
 import { IconTile, type IconTileTone } from './IconTile';
 import { Money } from './Money';
 import { PosterCard } from './PosterCard';
+import { SectionHeader } from './SectionHeader';
 
 const EDGES: Record<AccentTone, string> = {
   get teal() { return edges.teal; },
@@ -228,6 +232,156 @@ export function TrendingGiftCard({
   );
 }
 
+interface PrepaidOfferCardProps {
+  offer: Offer;
+  onPress: () => void;
+}
+
+/**
+ * A prepaid bundle or pass. It leads with the saving and the price per visit,
+ * not with a gift amount, so the card explains itself before it is opened.
+ */
+export function PrepaidOfferCard({ offer, onPress }: PrepaidOfferCardProps) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'ar' ? 'ar' : 'en';
+  const tone = offerTone(offer) as AccentTone;
+  const title = offerTitle(offer, i18n.language);
+  const percent = offerSavingPercent(offer);
+  const perUse = offerPerUseMinor(offer);
+  const uses = offer.bundle_quantity ?? 0;
+
+  return (
+    <PosterCard
+      tone={tone}
+      icon={offer.icon}
+      iconNode={
+        offerImage(offer) ? (
+          <View style={styles.artLogo}>
+            <Image source={offerImage(offer)} style={styles.artLogoImage} contentFit="contain" cachePolicy="memory-disk" />
+          </View>
+        ) : undefined
+      }
+      title={title}
+      subtitle={offerBusinessName(offer, title)}
+      width={206}
+      artHeight={106}
+      tag={
+        percent > 0 ? (
+          <Text style={styles.prepaidSaving}>{t('discovery.saveAtBadge', { percent })}</Text>
+        ) : undefined
+      }
+      metaLeft={
+        <View style={styles.trendingPrice}>
+          <Money minor={offerStartingPriceMinor(offer)} style={styles.trendingAmount} />
+          {uses > 0 ? (
+            <Text style={styles.prepaidUses}>{t('discovery.usesIncluded', { count: uses })}</Text>
+          ) : null}
+        </View>
+      }
+      metaRight={
+        perUse !== null ? (
+          <Text style={styles.prepaidPerUse}>{t('discovery.perUse', { amount: formatMoney(perUse, lang) })}</Text>
+        ) : undefined
+      }
+      onPress={onPress}
+      accessibilityLabel={title}
+    />
+  );
+}
+
+interface MerchantSavingsCardProps {
+  business: MarketplaceBusiness;
+  offer: Offer | null;
+  onPress: () => void;
+}
+
+/**
+ * A business you can save at, with its best prepaid offer. This is the shelf
+ * that answers “where should I prepay next?” rather than “what gift do I send?”.
+ */
+export function MerchantSavingsCard({ business, offer, onPress }: MerchantSavingsCardProps) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'ar' ? 'ar' : 'en';
+  const percent = offer ? offerSavingPercent(offer) : 0;
+  const perUse = offer ? offerPerUseMinor(offer) : null;
+  const location = business.area ?? business.city;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={business.name}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      <Card>
+        <View style={styles.merchantRow}>
+          <IconTile icon="store" imageUrl={business.logo_url} size={54} tone="teal" />
+          <View style={styles.merchantBody}>
+            <Text style={styles.merchantName} numberOfLines={1}>
+              {business.name}
+            </Text>
+            {location ? <Text style={styles.merchantMeta}>{location}</Text> : null}
+            {offer ? (
+              <Text style={styles.merchantOffer} numberOfLines={1}>
+                {offerTitle(offer, i18n.language)}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.merchantRight}>
+            {percent > 0 ? (
+              <View style={styles.savingPill}>
+                <Text style={styles.savingPillText}>{t('discovery.saveAtBadge', { percent })}</Text>
+              </View>
+            ) : null}
+            {perUse !== null ? (
+              <Text style={styles.merchantAmount}>{formatMoney(perUse, lang)}</Text>
+            ) : offer ? (
+              <Money minor={offerStartingPriceMinor(offer)} style={styles.merchantAmount} />
+            ) : null}
+          </View>
+        </View>
+      </Card>
+    </Pressable>
+  );
+}
+
+interface GiftingBandProps {
+  onGiftIdeas: () => void;
+  onGroupGift: () => void;
+}
+
+/** Gifting, demoted to one compact band below the wallet shelves. */
+export function GiftingBand({ onGiftIdeas, onGroupGift }: GiftingBandProps) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <SectionHeader title={t('discovery.giftingTitle')} splash />
+      <Text style={styles.giftingBody}>{t('discovery.giftingBody')}</Text>
+      <View style={styles.giftingRow}>
+        <Pressable
+          onPress={onGiftIdeas}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.giftingCard, pressed && styles.pressed]}
+        >
+          <Card tone="pink" style={styles.giftingCardInner}>
+            <Text style={styles.giftingLabel}>{t('discovery.giftingCta')}</Text>
+          </Card>
+        </Pressable>
+        <Pressable
+          onPress={onGroupGift}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.giftingCard, pressed && styles.pressed]}
+        >
+          <Card tone="lavender" style={styles.giftingCardInner}>
+            <Text style={styles.giftingLabel}>{t('discovery.giftingGroup')}</Text>
+          </Card>
+        </Pressable>
+      </View>
+    </>
+  );
+}
+
 interface RecommendationRowProps {
   offer: Offer;
   reason: string;
@@ -399,6 +553,44 @@ const styles = themedStyles(() => ({
     fontSize: fontSizes.xs,
     color: colors.textMuted,
   },
+  prepaidSaving: { fontFamily: fonts.extrabold, fontSize: fontSizes.xs, color: colors.ink },
+  prepaidUses: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.xs,
+    color: colors.textMuted,
+  },
+  prepaidPerUse: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.xs,
+    color: colors.tealDark,
+    textAlign: 'right',
+  },
+  merchantRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  merchantBody: { flex: 1, gap: 1 },
+  merchantName: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
+  merchantMeta: { fontFamily: fonts.medium, fontSize: fontSizes.xs, color: colors.textMuted },
+  merchantOffer: { fontFamily: fonts.regular, fontSize: fontSizes.xs, color: colors.textMuted },
+  merchantRight: { alignItems: 'flex-end', gap: 4 },
+  merchantAmount: { fontFamily: fonts.extrabold, fontSize: fontSizes.md, color: colors.text },
+  savingPill: {
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.tealTint,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 1,
+  },
+  savingPillText: { fontFamily: fonts.bold, fontSize: fontSizes.xs, color: colors.ink },
+  giftingBody: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.sm,
+    color: colors.textMuted,
+    marginTop: -spacing.xs,
+  },
+  giftingRow: { flexDirection: 'row', gap: spacing.sm },
+  giftingCard: { flex: 1 },
+  giftingCardInner: { alignItems: 'center', paddingVertical: spacing.sm, gap: 2 },
+  giftingLabel: { fontFamily: fonts.bold, fontSize: fontSizes.sm, color: colors.text },
   recommendAmount: { fontSize: fontSizes.md, color: colors.text },
   chevron: {
     marginTop: 2,

@@ -10,6 +10,7 @@ const en = {
   nav: {
     main: 'Main',
     vendors: 'Vendors',
+    offers: 'Offers & bundles',
     aiGiftCards: 'AI gift cards',
     business: 'For business',
     businessOverview: 'Business gifts',
@@ -62,6 +63,16 @@ const en = {
       'Buy codes in bulk, distribute them to your team, and see exactly what has been redeemed. Built for HR and finance.',
     tagBulkCodes: 'Bulk codes',
     tagReports: 'Reports',
+    eyebrowCorporate: 'For companies',
+    titleCorporate: 'Buy ahead for your whole team.',
+    bodyCorporate:
+      'Prepaid bundles, store credit and bulk codes for staff and clients — one invoice, one dashboard, every redemption tracked.',
+    corporateCta: 'Explore business purchases',
+    offersTitle: 'Offers and prepaid bundles',
+    offersLede:
+      'Every live offer from approved businesses. Prepay for yourself, send one as a gift, or buy for your team.',
+    offersEmpty: 'No live offers yet',
+    offersEmptyBody: 'Businesses publish new offers often — check back soon.',
     eyebrowLocal: 'Local favourites',
     titleLocal: 'Independent businesses doing lovely things.',
     bodyLocal:
@@ -736,6 +747,7 @@ const ar: SiteCopy = {
   nav: {
     main: 'القائمة الرئيسية',
     vendors: 'المتاجر',
+    offers: 'العروض والباقات',
     aiGiftCards: 'بطاقات AI',
     business: 'للأعمال',
     businessOverview: 'هدايا للشركات',
@@ -788,6 +800,16 @@ const ar: SiteCopy = {
       'اشترِ الرموز بالجملة، ووزّعها على فريقك، وتابع بدقة ما تم استبداله. مصمّمة لفرق الموارد البشرية والمالية.',
     tagBulkCodes: 'رموز بالجملة',
     tagReports: 'تقارير',
+    eyebrowCorporate: 'للشركات',
+    titleCorporate: 'اشترِ مقدماً لفريقك بالكامل.',
+    bodyCorporate:
+      'باقات مدفوعة مسبقاً ورصيد متجر ورموز بالجملة للموظفين والعملاء — فاتورة واحدة ولوحة واحدة وتتبّع لكل استخدام.',
+    corporateCta: 'استكشف مشتريات الأعمال',
+    offersTitle: 'العروض والباقات المدفوعة مسبقاً',
+    offersLede:
+      'كل عرض متاح من المتاجر المعتمدة. ادفع مقدماً لنفسك أو أرسل هدية أو اشترِ لفريقك.',
+    offersEmpty: 'لا توجد عروض متاحة بعد',
+    offersEmptyBody: 'تنشر المتاجر عروضاً جديدة باستمرار — عُد قريباً.',
     eyebrowLocal: 'المفضّلة محلياً',
     titleLocal: 'متاجر مستقلة تقدّم أشياء جميلة.',
     bodyLocal:

@@ -331,6 +331,25 @@ export default async function HomePage() {
       </section>
 
       <section className="container section">
+        <div className="card lavender" style={{ display: 'grid', gap: 12 }}>
+          <span className="icon-tile ink">
+            <Building2 size={22} />
+          </span>
+          <span className="eyebrow lavender">{t.eyebrowCorporate}</span>
+          <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.titleCorporate}</h2>
+          <p style={{ margin: 0, maxWidth: 640 }}>{t.bodyCorporate}</p>
+          <div className="btn-row">
+            <Link className="btn primary sm" href="/corporate">
+              {t.corporateCta} <ArrowRight size={16} />
+            </Link>
+            <Link className="btn sm" href="/business/login">
+              {copy.nav.business}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="container section">
         <div className="cta-band">
           <span className="eyebrow gold">{t.eyebrowForVendors}</span>
           <h2>{t.titleForVendors}</h2>

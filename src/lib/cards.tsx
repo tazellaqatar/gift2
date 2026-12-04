@@ -24,12 +24,14 @@ import {
   listRedemptionsFor,
   revealEnterpriseCode,
 } from './data';
+import { pruneExpiryReminders } from './push';
 import {
   canRedeemSession,
   isSessionCard,
   sessionsRemaining,
   valueRemaining,
 } from './sessions';
+import { isUsableCard } from './wallet';
 import type { GiftCard, RedemptionEntry } from './types';
 
 export interface CardsContextValue {
@@ -66,6 +68,15 @@ const CardsContext = createContext<CardsContextValue | null>(null);
 /** Stable empties so a signed-out render does not allocate new arrays. */
 const NO_CARDS: GiftCard[] = [];
 const NO_ENTRIES: RedemptionEntry[] = [];
+
+/**
+ * Drops reminders for cards a wallet read no longer lists, so a reminder never
+ * opens a card that was spent at the counter, redeemed or removed. Only called
+ * after a successful read: a failed one did not see the real wallet.
+ */
+function pruneWalletReminders(cards: GiftCard[]) {
+  void pruneExpiryReminders(cards.filter(isUsableCard).map((card) => card.id));
+}
 
 export function CardProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -112,6 +123,7 @@ export function CardProvider({ children }: { children: React.ReactNode }) {
       } else {
         setEntries(await listRedemptionsFor(rows.map((row) => row.id)));
       }
+      pruneWalletReminders(rows);
     } catch {
       walletRef.current = { scope: target, cards: [] };
       setCards(NO_CARDS);
@@ -151,6 +163,7 @@ export function CardProvider({ children }: { children: React.ReactNode }) {
           const entries = await listRedemptionsFor(rows.map((row) => row.id));
           if (active) setEntries(entries);
         }
+        if (active) pruneWalletReminders(rows);
       } catch {
         if (!active) return;
         walletRef.current = { scope: target, cards: [] };
@@ -248,13 +261,7 @@ export function CardProvider({ children }: { children: React.ReactNode }) {
   // Only cards the customer actually owns can be spent. Sent cards stay in
   // the list for history, but never become "to use" or show a redeem code.
   const usableCards = useMemo(
-    () =>
-      receivedCards.filter(
-        (card) =>
-          card.status !== 'redeemed' &&
-          card.status !== 'expired' &&
-          card.status !== 'voided',
-      ),
+    () => receivedCards.filter(isUsableCard),
     [receivedCards],
   );
 

@@ -1,77 +1,46 @@
+// app/(customer)/(tabs)/index.tsx
+// The personal home.
+//
+// The marketplace has its own tab, so this page is only about what the customer
+// already has: the wallet balance, the saving they have built up, their group
+// gift if one is open, and the way to send a gift. Everything for sale lives on
+// the Marketplace tab, so this page never reads like a shop.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Bell, Gift, Globe, Heart, Wallet } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Avatar } from '@/src/components/Avatar';
 import { AnnouncementBanner } from '@/src/components/AnnouncementBanner';
+import { Avatar } from '@/src/components/Avatar';
 import { Badge } from '@/src/components/Badge';
-import { BasketPickerModal } from '@/src/components/BasketPickerModal';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
-import { EmptyState } from '@/src/components/EmptyState';
+import { GiftingBand } from '@/src/components/DiscoveryCards';
 import { Money } from '@/src/components/Money';
 import { Screen } from '@/src/components/Screen';
-import { SearchBar } from '@/src/components/SearchBar';
-import { SectionHeader } from '@/src/components/SectionHeader';
-import { SponsoredCarousel, SponsoredStrip } from '@/src/components/SponsoredCarousel';
 import { SplashText } from '@/src/components/SplashText';
-import {
-  CategoryShortcut,
-  CuratedCollectionCard,
-  FeaturedBusinessCard,
-  RecommendationRow,
-  TrendingGiftCard,
-} from '@/src/components/DiscoveryCards';
-import {
-  configuredCollections,
-  selectFeaturedBusinesses,
-  useAppConfig,
-  type HomeSectionKey,
-} from '@/src/lib/app-config';
-import {
-  CURATED_COLLECTIONS,
-  offerStartingPriceMinor,
-  offerTitle,
-  offersForCollection,
-} from '@/src/lib/catalog';
+import { sectionsForPage, useAppConfig, type HomeSectionKey } from '@/src/lib/app-config';
 import { useThemeRefresh } from '@/src/lib/theme';
-import {
-  categoryLabel,
-  countUnreadNotifications,
-  listActiveOffers,
-  listAppCategories,
-  listBusinessesByIds,
-  listMarketplaceBusinesses,
-  peekAppCategories,
-  peekBusinesses,
-  peekOffers,
-  type AppCategory,
-} from '@/src/lib/data';
-import { businessHref, giftHref, pushOnce } from '@/src/lib/navigation';
-import { hasSeenTutorial } from '@/src/lib/tutorial';
+import { countUnreadNotifications } from '@/src/lib/data';
 import { basketTotal, useBaskets } from '@/src/lib/baskets';
 import { useAuth } from '@/src/lib/auth';
 import { useCards } from '@/src/lib/cards';
+import { isGiftWaiting } from '@/src/lib/delivery';
+import { isSessionCard } from '@/src/lib/sessions';
+import { countExpiringSoon } from '@/src/lib/wallet';
+import { hasSeenTutorial } from '@/src/lib/tutorial';
 import { formatMoney } from '@/src/lib/money';
-import type { MarketplaceBusiness, Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
-export default function ExploreHomeScreen() {
+export default function HomeScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const { activeBasket, baskets } = useBaskets();
-  const { savedTotal } = useCards();
+  const { activeBasket } = useBaskets();
+  const { usableCards, savedTotal, valueLeft } = useCards();
   const { config, refresh: refreshConfig } = useAppConfig();
-  const [offers, setOffers] = useState<Offer[]>(() => peekOffers());
-  const [businesses, setBusinesses] = useState<MarketplaceBusiness[]>(() => peekBusinesses());
-  const [manualBusinesses, setManualBusinesses] = useState<MarketplaceBusiness[]>([]);
-  const [categories, setCategories] = useState<AppCategory[]>(() => peekAppCategories());
-  const [loading, setLoading] = useState(offers.length === 0 && businesses.length === 0);
-  const [error, setError] = useState(false);
-  const [pickerOffer, setPickerOffer] = useState<Offer | null>(null);
+  const [unread, setUnread] = useState(0);
   const tutorialPrompted = useRef(false);
 
   // A first-time customer gets the tour once, just like a new dashboard
@@ -88,44 +57,7 @@ export default function ExploreHomeScreen() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([listActiveOffers(), listMarketplaceBusinesses(), listAppCategories()])
-      .then(([offerRows, businessRows, categoryRows]) => {
-        if (!active) return;
-        setOffers(offerRows);
-        setBusinesses(businessRows);
-        setCategories(categoryRows);
-      })
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Manually featured businesses are loaded by id, so an admin's picks work
-  // even when a business would not rank in the automatic shelf.
-  const manualIds = config.featured.businessIds.join(',');
-  useEffect(() => {
-    let active = true;
-    const ids = manualIds ? manualIds.split(',') : [];
-    const task =
-      ids.length > 0 && config.featured.mode !== 'auto'
-        ? listBusinessesByIds(ids)
-        : Promise.resolve([] as MarketplaceBusiness[]);
-    task
-      .then((rows) => {
-        if (active) setManualBusinesses(rows);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [config.featured.mode, manualIds]);
-
   const name = (user?.user_metadata?.full_name as string | undefined)?.split(' ')[0];
-  const [unread, setUnread] = useState(0);
 
   // The badge follows the real notification count, so it stays in step with
   // anything marked as read in the notification centre.
@@ -143,148 +75,19 @@ export default function ExploreHomeScreen() {
     }, [refreshConfig, user]),
   );
 
-  const featuredBusinesses = useMemo(
-    () => selectFeaturedBusinesses(businesses, manualBusinesses, config.featured),
-    [businesses, manualBusinesses, config.featured],
+  const walletReady = useMemo(
+    () => usableCards.filter((card) => !isGiftWaiting(card) && !isSessionCard(card)),
+    [usableCards],
   );
-  const homeCategories = useMemo(
-    () => categories.filter((row) => row.showOnHome).slice(0, config.categories.homeLimit),
-    [categories, config.categories.homeLimit],
+  const availableTotal = useMemo(
+    () => walletReady.reduce((sum, card) => sum + valueLeft(card), 0),
+    [valueLeft, walletReady],
   );
-  const homeCollections = useMemo(
-    () => configuredCollections(config.collections, CURATED_COLLECTIONS),
-    [config.collections],
-  );
-  const bundleOffers = useMemo(
-    () =>
-      offers
-        .filter(
-          (offer) =>
-            offer.product_kind === 'bundle' &&
-            (offer.savings_percent ?? 0) > 0 &&
-            (offer.bundle_price_minor ?? 0) > 0,
-        )
-        .slice(0, 8),
-    [offers],
-  );
-  const trending = useMemo(
-    () => offersForCollection(offers, 'trending').slice(0, config.home.trendingLimit),
-    [offers, config.home.trendingLimit],
-  );
-  const recommended = useMemo(
-    () =>
-      offers
-        .filter((offer) => !trending.slice(0, 4).some((item) => item.id === offer.id))
-        .slice(0, config.home.recommendedLimit),
-    [offers, trending, config.home.recommendedLimit],
-  );
+  const expiringSoon = useMemo(() => countExpiringSoon(walletReady), [walletReady]);
 
-  const basketOfferIds = useMemo(
-    () =>
-      new Set(
-        baskets
-          .filter((basket) => basket.status !== 'completed')
-          .flatMap((basket) => basket.items.map((item) => item.offer_id)),
-      ),
-    [baskets],
-  );
-
-  function quickAdd(offer: Offer) {
-    // Guests can browse and open gift details, but baskets need an account.
-    if (!user) {
-      router.push('/(auth)/login');
-      return;
-    }
-    // The customer picks the gift box the card should join before paying.
-    setPickerOffer(offer);
-  }
-
-  function contributeTo(basketId: string) {
-    const offer = pickerOffer;
-    if (!offer) return;
-    const amountMinor = offerStartingPriceMinor(offer);
-    setPickerOffer(null);
-    router.push({
-      pathname: '/(customer)/basket/contribute',
-      params: {
-        basketId,
-        items: JSON.stringify([{ offerId: offer.id, amountMinor }]),
-      },
-    });
-  }
-
-  function startNewBasket() {
-    if (!user) {
-      router.push('/(auth)/login');
-      return;
-    }
-    const offer = pickerOffer;
-    setPickerOffer(null);
-    // The card is carried into the new box so it is not lost.
-    router.push({
-      pathname: '/(customer)/basket/create',
-      params: offer ? { preset: offer.id } : undefined,
-    });
-  }
-
-  function reasonFor(offer: Offer, index: number): string {
-    if (offer.category === 'coffee' || offer.category === 'desserts') {
-      return t('discovery.reasonTreat');
-    }
-   
-    if (offer.location) return t('discovery.reasonNearby', { area: offer.location });
-    return t('discovery.reasonNew', { index: index + 1 });
-  }
-
-  // Every home section is a node so the admin can hide or reorder shelves
-  // without a new build. Header, search and footer stay fixed.
-  const sectionNodes: Record<HomeSectionKey, React.ReactNode> = {
-    heroCarousel: <SponsoredCarousel placementKey="homepage_hero_carousel" limit={8} />,
-    featuredBusinesses: (
-      <>
-        <SectionHeader
-          title={t('discovery.featuredBusinesses')}
-          actionLabel={t('common.seeAll')}
-          onAction={() => router.push('/(customer)/businesses')}
-        />
-        {loading ? (
-          <ActivityIndicator color={colors.teal} style={styles.loader} />
-        ) : error ? (
-          <Card tone="pink" style={styles.errorCard}>
-            <EmptyState
-              title={t('states.error.title')}
-              body={t('states.error.body')}
-              icon="warning"
-              tone="pink"
-            />
-            <Button label={t('common.retry')} onPress={() => router.replace('/(customer)/(tabs)')} />
-          </Card>
-        ) : featuredBusinesses.length === 0 ? (
-          <EmptyState
-            title={t('home.noOffers')}
-            body={t('home.noOffersBody')}
-            icon="warning"
-            tone="lavender"
-          />
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.hScrollOuter}
-            contentContainerStyle={styles.hScrollFeatured}
-          >
-            {featuredBusinesses.map((business, index) => (
-              <FeaturedBusinessCard
-                key={business.id}
-                business={business}
-                index={index}
-                onPress={() => pushOnce(businessHref(business))}
-              />
-            ))}
-          </ScrollView>
-        )}
-      </>
-    ),
+  // Only the shelves that belong to this page are rendered, so the marketplace
+  // never appears twice and this page stays short.
+  const sectionNodes: Partial<Record<HomeSectionKey, React.ReactNode>> = {
     activeBasket: activeBasket ? (
       <Pressable
         onPress={() => router.push(`/(customer)/basket/${activeBasket.id}`)}
@@ -355,219 +158,91 @@ export default function ExploreHomeScreen() {
         </View>
       </Card>
     ),
-    categories: (
-      <>
-        <SectionHeader
-          title={t('discovery.featuredCategories')}
-          actionLabel={t('common.seeAll')}
-          onAction={() => router.push('/(customer)/categories')}
-        />
-        {homeCategories.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.hScrollOuter}
-            contentContainerStyle={styles.hScroll}
-          >
-            {homeCategories.map((category) => (
-              <CategoryShortcut
-                key={category.slug}
-                label={categoryLabel(
-                  category,
-                  i18n.language,
-                  category.titleKey ? t(category.titleKey) : '',
-                )}
-                icon={category.icon}
-                tone={category.tone}
-                onPress={() => router.push(`/(customer)/category/${category.slug}`)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-      </>
-    ),
-    collections: (
-      <>
-        <SectionHeader title={t('discovery.featuredCollections')} />
-        {homeCollections.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.hScrollOuter}
-            contentContainerStyle={styles.hScroll}
-          >
-            {homeCollections.map((collection) => (
-              <CuratedCollectionCard
-                key={collection.slug}
-                label={t(collection.titleKey)}
-                subtitle={t(collection.subtitleKey)}
-                icon={collection.icon}
-                tone={collection.tone}
-                onPress={() => router.push(`/(customer)/collection/${collection.slug}`)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-      </>
-    ),
-    bundleSavings: bundleOffers.length > 0 ? (
-      <>
-        <SectionHeader
-          title={t('discovery.bundleSavings')}
-          actionLabel={t('common.seeAll')}
-          onAction={() => router.push('/(customer)/collection/trending')}
-        />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.hScrollOuter}
-          contentContainerStyle={styles.hScroll}
-        >
-          {bundleOffers.map((offer) => (
-            <TrendingGiftCard
-              key={offer.id}
-              offer={offer}
-              added={basketOfferIds.has(offer.id)}
-              onPress={() => router.push(giftHref(offer) as never)}
-              onAdd={() => quickAdd(offer)}
-              addLabel={t('discovery.quickAdd')}
-            />
-          ))}
-        </ScrollView>
-      </>
-    ) : null,
-    sponsoredGifts: (
-      <SponsoredStrip placementKey="homepage_featured_gift_card" variant="gift_card" limit={4} />
-    ),
-    trending: (
-      <>
-        <SectionHeader
-          title={t('discovery.trending')}
-          actionLabel={t('common.seeAll')}
-          onAction={() => router.push('/(customer)/collection/trending')}
-        />
-        {loading ? (
-          <ActivityIndicator color={colors.teal} style={styles.loader} />
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.hScrollOuter}
-            contentContainerStyle={styles.hScroll}
-          >
-            {trending.map((offer) => (
-              <TrendingGiftCard
-                key={offer.id}
-                offer={offer}
-                added={basketOfferIds.has(offer.id)}
-                onPress={() => router.push(giftHref(offer) as never)}
-                onAdd={() => quickAdd(offer)}
-                addLabel={t('discovery.quickAdd')}
-              />
-            ))}
-          </ScrollView>
-        )}
-      </>
-    ),
-    recommended: (
-      <>
-        <SectionHeader
-          title={t('discovery.recommended')}
-          actionLabel={t('common.seeAll')}
-          onAction={() => router.push('/(customer)/collection/popular')}
-          splash
-        />
-        <View style={styles.list}>
-          {recommended.map((offer, index) => (
-            <RecommendationRow
-              key={offer.id}
-              offer={offer}
-              reason={reasonFor(offer, index)}
-              onPress={() => router.push(giftHref(offer) as never)}
-            />
-          ))}
-        </View>
-      </>
+    giftingBand: (
+      <GiftingBand
+        onGiftIdeas={() => router.push('/(customer)/collection/birthday')}
+        onGroupGift={() => router.push('/(customer)/(tabs)/baskets')}
+      />
     ),
   };
 
-  const orderedSections = config.home.sections
-    .filter((section) => section.visible)
-    .sort((a, b) => a.order - b.order)
-    .map((section) => (
-      <React.Fragment key={section.key}>{sectionNodes[section.key]}</React.Fragment>
-    ));
+  const orderedSections = sectionsForPage(config, 'home').map((section) => (
+    <React.Fragment key={section.key}>{sectionNodes[section.key] ?? null}</React.Fragment>
+  ));
 
   return (
-    <View style={styles.root}>
-      <Screen tabbed>
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.greetingWrap}>
-            <SplashText fontSize={fontSizes.xxl} style={styles.greeting}>
-              {name ? t('discovery.greeting', { name }) : t('discovery.greetingGeneric')}
-            </SplashText>
-            <Text style={styles.subtitle}>{t('discovery.subtitle')}</Text>
-          </View>
-          <Pressable
-            onPress={() => router.push('/(customer)/profile/language')}
-            accessibilityRole="button"
-            accessibilityLabel={t('profile.language')}
-            style={styles.iconButton}
-          >
-            <Globe size={21} color={colors.ink} />
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              router.push(user ? '/(customer)/notifications' : '/(auth)/login')
-            }
-            accessibilityRole="button"
-            accessibilityLabel={t('notifications.title')}
-            style={styles.iconButton}
-          >
-            <Bell size={21} color={colors.ink} />
-            {unread > 0 ? <View style={styles.unreadDot} /> : null}
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/(customer)/(tabs)/profile')}
-            accessibilityRole="button"
-            accessibilityLabel={t('profile.title')}
-          >
-            <Avatar name={name ?? t('common.appName')} size={48} tone="pink" />
-          </Pressable>
+    <Screen tabbed>
+      <View style={styles.headerRow}>
+        <View style={styles.greetingWrap}>
+          <SplashText fontSize={fontSizes.xxl} style={styles.greeting}>
+            {name ? t('discovery.greeting', { name }) : t('discovery.greetingGeneric')}
+          </SplashText>
+          <Text style={styles.subtitle}>{t('discovery.subtitle')}</Text>
         </View>
+        <Pressable
+          onPress={() => router.push('/(customer)/profile/language')}
+          accessibilityRole="button"
+          accessibilityLabel={t('profile.language')}
+          style={styles.iconButton}
+        >
+          <Globe size={21} color={colors.ink} />
+        </Pressable>
+        <Pressable
+          onPress={() => router.push(user ? '/(customer)/notifications' : '/(auth)/login')}
+          accessibilityRole="button"
+          accessibilityLabel={t('notifications.title')}
+          style={styles.iconButton}
+        >
+          <Bell size={21} color={colors.ink} />
+          {unread > 0 ? <View style={styles.unreadDot} /> : null}
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/(customer)/(tabs)/profile')}
+          accessibilityRole="button"
+          accessibilityLabel={t('profile.title')}
+        >
+          <Avatar name={name ?? t('common.appName')} size={48} tone="pink" />
+        </Pressable>
+      </View>
 
-        <SearchBar
-          value=""
-          onChangeText={() => undefined}
-          onPress={() => router.push('/(customer)/search')}
-          placeholder={t('discovery.searchPlaceholder')}
-          accessibilityLabel={t('common.search')}
-          style={styles.search}
-        />
+      {/* The wallet balance is the first thing on this page: a returning
+          customer sees what they already have before anything else. */}
+      {user ? (
+        <Pressable
+          onPress={() => router.push('/(customer)/(tabs)/gifts')}
+          accessibilityRole="button"
+          accessibilityLabel={t('gifts.title')}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <Card tone="teal" style={styles.balanceStrip}>
+            <View style={styles.balanceCopy}>
+              <Text style={styles.balanceLabel}>{t('discovery.walletReadyTitle')}</Text>
+              <Money minor={availableTotal} style={styles.balanceAmount} />
+              {expiringSoon > 0 ? (
+                <Text style={styles.balanceMeta}>
+                  {t('discovery.walletExpiring', { count: expiringSoon })}
+                </Text>
+              ) : savedTotal > 0 ? (
+                <Text style={styles.balanceMeta}>
+                  {t('discovery.walletSaved')} · {formatMoney(savedTotal, i18n.language === 'ar' ? 'ar' : 'en')}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.balanceAction}>
+              <Wallet size={20} color={colors.ink} />
+            </View>
+          </Card>
+        </Pressable>
+      ) : null}
 
-        <AnnouncementBanner announcement={config.controls.announcement} />
+      <AnnouncementBanner announcement={config.controls.announcement} />
 
-        {orderedSections}
-
-        <Text style={styles.footnote}>{t('discovery.footnote', { language: i18n.language })}</Text>
-      </Screen>
-
-      <BasketPickerModal
-        visible={pickerOffer !== null}
-        itemTitle={pickerOffer ? offerTitle(pickerOffer, i18n.language) : undefined}
-        baskets={baskets}
-        selectedId={activeBasket?.id ?? null}
-        onClose={() => setPickerOffer(null)}
-        onSelect={contributeTo}
-        onCreateNew={startNewBasket}
-      />
-    </View>
+      {orderedSections}
+    </Screen>
   );
 }
 
 const styles = themedStyles(() => ({
-  root: { flex: 1 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   greetingWrap: { flex: 1, gap: 2 },
   greeting: {
@@ -598,7 +273,33 @@ const styles = themedStyles(() => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  search: { marginTop: spacing.xs },
+  balanceStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  balanceCopy: { flex: 1, gap: 1 },
+  balanceLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.xs,
+    color: colors.text,
+  },
+  balanceAmount: { fontSize: fontSizes.xxl, color: colors.text },
+  balanceMeta: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.xs,
+    color: colors.text,
+  },
+  balanceAction: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   activeStrip: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm + 2 },
   activeIcon: {
     width: 44,
@@ -713,25 +414,5 @@ const styles = themedStyles(() => ({
   },
   heroActions: { flexDirection: 'row', gap: spacing.sm },
   heroButton: { flex: 1 },
-  // The rows break out of the page gutter so cards can scroll to the screen
-  // edges. The gutter is re-applied inside the content container so the first
-  // and last card still line up with the page margin.
-  hScrollOuter: { marginHorizontal: -spacing.gutter },
-  hScroll: { gap: spacing.sm, paddingHorizontal: spacing.gutter },
-  hScrollFeatured: {
-    gap: spacing.sm,
-    paddingHorizontal: spacing.gutter,
-    justifyContent: 'flex-end',
-  },
-  loader: { marginVertical: spacing.lg },
-  list: { gap: spacing.sm },
-  errorCard: { gap: spacing.sm },
-  footnote: {
-    marginTop: spacing.sm,
-    fontFamily: fonts.regular,
-    fontSize: fontSizes.xs,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
   pressed: { opacity: 0.9, transform: [{ translateY: 2 }] },
 }));

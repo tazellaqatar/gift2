@@ -9,7 +9,7 @@ import {
 import { formatDate } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import { EmptyState, Kpi, PageHead } from '@/components/ui';
-import { fulfilmentLabel } from '@/lib/catalog';
+import { labelFor } from '@/lib/i18n/labels';
 import { fill, pick } from '@/lib/i18n';
 import { common } from '@/lib/i18n/common';
 import { getLocale } from '@/lib/i18n/server';
@@ -74,7 +74,7 @@ export default async function VendorAnalyticsPage({
     const current = byProduct.get(name) ?? {
       gross: 0,
       units: 0,
-      type: product?.fulfilment_type ?? 'monetary',
+      type: product?.product_kind ?? product?.fulfilment_type ?? 'monetary',
     };
     current.gross += Number(item.total_minor ?? 0) - Number(item.service_fee_minor ?? 0);
     current.units += 1;
@@ -291,7 +291,7 @@ export default async function VendorAnalyticsPage({
                     <tr key={name}>
                       <td className="strong">{name}</td>
                       <td>
-                        <span className="tag">{fulfilmentLabel(value.type, locale)}</span>
+                        <span className="tag">{labelFor(value.type, locale)}</span>
                       </td>
                       <td className="num">{value.units}</td>
                       <td className="num strong">{formatMoney(value.gross)}</td>

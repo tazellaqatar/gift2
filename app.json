@@ -34,6 +34,12 @@
       "expo-notifications",
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Tazella uses your location to show the branch nearest to you that accepts your balance."
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportsRTL": true,

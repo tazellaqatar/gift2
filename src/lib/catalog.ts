@@ -161,8 +161,58 @@ export function offerPackages(offer: Offer): ProductVariant[] {
 }
 
 /**
- * A gift card whose value is fixed by the business, such as a partner voucher.
- * There is nothing for the customer to choose or type.
+ * The wallet-era shape of a product, even for rows written before the kind
+ * column existed. Everything customer-facing labels a product from here so the
+ * same wording is used on every screen.
+ */
+export function offerKind(
+  offer: Offer,
+): 'gift_card' | 'bundle' | 'experience' | 'membership' | 'store_credit' {
+  if (offer.product_kind) return offer.product_kind;
+  return offer.fulfilment_type === 'experience' ? 'experience' : 'gift_card';
+}
+
+/** i18n key for the product shape, e.g. `gift.kinds.bundle`. */
+export function offerKindLabelKey(offer: Offer): string {
+  return `gift.kinds.${offerKind(offer)}`;
+}
+
+/**
+ * The saving on a prepaid product, in fils. Bundles carry their own pricing;
+ * nothing else saves money against a regular price.
+ */
+export function offerSavingMinor(offer: Offer): number {
+  if (offerKind(offer) !== 'bundle') return 0;
+  const quantity = offer.bundle_quantity ?? 0;
+  const unit = offer.unit_price_minor ?? 0;
+  const bundle = offer.bundle_price_minor ?? 0;
+  const regular = unit * quantity;
+  if (quantity > 0 && bundle > 0 && regular > bundle) return regular - bundle;
+  return offer.savings_minor ?? 0;
+}
+
+/** The saving as a whole percentage, for the “Save 20%” badge. */
+export function offerSavingPercent(offer: Offer): number {
+  if (offerKind(offer) !== 'bundle') return 0;
+  const quantity = offer.bundle_quantity ?? 0;
+  const regular = (offer.unit_price_minor ?? 0) * quantity;
+  const saving = offerSavingMinor(offer);
+  if (regular > 0 && saving > 0) return Math.round((saving / regular) * 100);
+  const stored = offer.savings_percent ?? 0;
+  return Number.isFinite(stored) ? Math.round(stored) : 0;
+}
+
+/** What one visit costs inside a prepaid bundle, in fils. */
+export function offerPerUseMinor(offer: Offer): number | null {
+  if (offerKind(offer) !== 'bundle') return null;
+  const quantity = offer.bundle_quantity ?? 0;
+  const bundle = offer.bundle_price_minor ?? 0;
+  if (quantity <= 0 || bundle <= 0) return null;
+  return Math.round(bundle / quantity);
+}
+
+/** A gift card whose value is fixed by the business, such as a partner voucher.
+ *  There is nothing for the customer to choose or type.
  */
 export function offerIsFixedAmount(offer: Offer): boolean {
   return offer.fulfilment_type !== 'experience' && offer.min_amount_minor === offer.max_amount_minor;

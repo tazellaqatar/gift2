@@ -17,6 +17,7 @@ export function SiteHeader() {
   const copy = pick(site, locale);
 
   const links = [
+    { href: '/offers', label: copy.nav.offers },
     { href: '/vendors', label: copy.nav.vendors },
     { href: '/ai-gift-cards', label: copy.nav.aiGiftCards },
     { href: '/faq', label: copy.nav.howItWorks },

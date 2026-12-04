@@ -5,7 +5,7 @@ import { adminProductTotals } from '@/lib/aggregates';
 import { adminSetProductStatus } from '@/lib/actions/admin';
 import { formatDate } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
-import { fulfilmentLabel } from '@/lib/catalog';
+import { labelFor } from '@/lib/i18n/labels';
 import { EmptyState, Notice, PageHead, StatusTag } from '@/components/ui';
 import { adminCopy } from '@/lib/i18n/admin';
 import { common } from '@/lib/i18n/common';
@@ -13,11 +13,12 @@ import { fill, pick } from '@/lib/i18n';
 import { getUserLocale } from '@/lib/i18n/server';
 
 const TYPES = ['monetary', 'experience', 'enterprise_code'];
+const KINDS = ['gift_card', 'store_credit', 'bundle', 'experience', 'membership'];
 
 export default async function AdminProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; type?: string; vendor?: string; saved?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; type?: string; kind?: string; vendor?: string; saved?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const ctx = await requireAdmin();
@@ -27,13 +28,14 @@ export default async function AdminProductsPage({
   const q = (params.q ?? '').trim().toLowerCase();
   const status = params.status ?? '';
   const type = params.type ?? '';
+  const kind = params.kind ?? '';
   const vendorFilter = params.vendor ?? '';
 
   const [productsResult, vendorsResult, totals] = await Promise.all([
     ctx.supabase
       .from('products')
       .select(
-        'id, title, slug, fulfilment_type, status, is_active, min_amount_minor, max_amount_minor, preset_amounts_minor, session_count, created_at, vendor_id, enterprise_product_id, vendors(id, name, slug), enterprise_products(id, name, partner_id, enterprise_partners(name))',
+        'id, title, slug, fulfilment_type, product_kind, bundle_quantity, bundle_price_minor, unit_price_minor, savings_percent, status, is_active, min_amount_minor, max_amount_minor, preset_amounts_minor, session_count, created_at, vendor_id, enterprise_product_id, vendors(id, name, slug), enterprise_products(id, name, partner_id, enterprise_partners(name))',
       )
       .order('created_at', { ascending: false })
       .limit(2000),
@@ -48,6 +50,7 @@ export default async function AdminProductsPage({
 
   const products = allProducts.filter((product) => {
     if (status && product.status !== status) return false;
+    if (kind && (product.product_kind ?? 'gift_card') !== kind) return false;
     if (type && product.fulfilment_type !== type) return false;
     if (vendorFilter && product.vendor_id !== vendorFilter) return false;
     if (!q) return true;
@@ -117,11 +120,19 @@ export default async function AdminProductsPage({
             </option>
           ))}
         </select>
-        <select name="type" defaultValue={type} aria-label={t.fulfilmentTypeLabel}>
+        <select name="kind" defaultValue={kind} aria-label={t.type}>
           <option value="">{t.allTypes}</option>
+          {KINDS.map((value) => (
+            <option key={value} value={value}>
+              {labelFor(value, locale)}
+            </option>
+          ))}
+        </select>
+        <select name="type" defaultValue={type} aria-label={t.fulfilmentTypeLabel}>
+          <option value="">{t.fulfilmentTypeLabel}</option>
           {TYPES.map((value) => (
             <option key={value} value={value}>
-              {fulfilmentLabel(value, locale)}
+              {labelFor(value, locale)}
             </option>
           ))}
         </select>
@@ -134,7 +145,7 @@ export default async function AdminProductsPage({
         <button className="btn sm" type="submit">
           {c.actions.filter}
         </button>
-        {q || status || type || vendorFilter ? (
+        {q || status || type || kind || vendorFilter ? (
           <Link className="btn sm ghost" href="/admin/products">
             {c.actions.clear}
           </Link>
@@ -204,7 +215,9 @@ export default async function AdminProductsPage({
                           )}
                         </td>
                         <td>
-                          <span className="tag">{fulfilmentLabel(product.fulfilment_type, locale)}</span>
+                          <span className="tag">
+                            {labelFor(product.product_kind ?? product.fulfilment_type, locale)}
+                          </span>
                         </td>
                         <td className="num">
                           {product.min_amount_minor === product.max_amount_minor
