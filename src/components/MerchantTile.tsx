@@ -13,6 +13,8 @@ interface MerchantTileProps {
   business: MarketplaceBusiness;
   index?: number;
   onPress: () => void;
+  /** Fixed width for a wrapping grid; omit to share the row. */
+  width?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -20,7 +22,7 @@ interface MerchantTileProps {
  * The two-up merchant card from the blueprint's "Top Merchants": the brand on
  * its own coloured panel, with the name and card count underneath.
  */
-export function MerchantTile({ business, index = 0, onPress, style }: MerchantTileProps) {
+export function MerchantTile({ business, index = 0, onPress, width, style }: MerchantTileProps) {
   const { t } = useTranslation();
   const tone = TONES[index % TONES.length];
 
@@ -29,7 +31,12 @@ export function MerchantTile({ business, index = 0, onPress, style }: MerchantTi
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={business.name}
-      style={({ pressed }) => [styles.wrap, pressed && styles.pressed, style]}
+      style={({ pressed }) => [
+        styles.wrap,
+        width !== undefined && { width, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+        pressed && styles.pressed,
+        style,
+      ]}
     >
       <View style={styles.edge}>
         <View style={styles.surface}>
@@ -67,7 +74,9 @@ export function MerchantTile({ business, index = 0, onPress, style }: MerchantTi
 }
 
 const styles = themedStyles(() => ({
-  wrap: { flex: 1 },
+  // A wrapping grid gets two per row; flex: 1 used to put every tile on one
+  // line, which squeezed the names into unreadable slivers.
+  wrap: { flexGrow: 0, flexShrink: 0, flexBasis: '47%' },
   edge: {
     borderRadius: radii.lg,
     borderWidth: 2,

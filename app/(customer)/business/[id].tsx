@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Text, View } from 'react-native';
+import { Linking, Platform, Text, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +37,9 @@ const PRODUCTS_PER_PAGE = 6;
 export default function BusinessScreen() {
   useThemeRefresh();
   const { t } = useTranslation();
+  const { width: windowWidth } = useWindowDimensions();
+  // Two product cards per row; flex: 1 used to fit the whole grid on one line.
+  const gridCardWidth = Math.floor((windowWidth - spacing.gutter * 2 - spacing.sm) / 2);
   const { id, name: paramName, logo } = useLocalSearchParams<{
     id: string;
     name?: string;
@@ -166,9 +169,11 @@ export default function BusinessScreen() {
   }
 
   return (
-    <Screen>
-      <PhotoHero image={banner} height={200} />
+    <Screen edges={[]} contentStyle={styles.bleed}>
+      <PhotoHero image={banner} height={260} bleed />
 
+      {/* The sheet carries the logo, name and products over the banner. */}
+      <View style={styles.sheet}>
       {/* The logo overlaps the photo, exactly as in the blueprint. */}
       <View style={styles.identity}>
         <View style={styles.logoRing}>
@@ -234,6 +239,7 @@ export default function BusinessScreen() {
             <ProductTile
               key={offer.id}
               offer={offer}
+              width={gridCardWidth}
               onPress={() => pushOnce(giftHref(offer))}
             />
           ))}
@@ -278,11 +284,24 @@ export default function BusinessScreen() {
           </View>
         </>
       ) : null}
+      </View>
     </Screen>
   );
 }
 
 const styles = themedStyles(() => ({
+  // The banner runs edge-to-edge and under the status bar.
+  bleed: { paddingHorizontal: 0, paddingTop: 0, gap: 0 },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    marginTop: -radii.xl,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+    gap: spacing.md,
+  },
   identity: {
     flexDirection: 'row',
     alignItems: 'flex-start',

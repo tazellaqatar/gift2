@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
@@ -38,7 +38,6 @@ import {
   offerTitle,
   offersForCollection,
 } from '@/src/lib/catalog';
-import { categoryPhoto } from '@/src/lib/category-art';
 import { useThemeRefresh } from '@/src/lib/theme';
 import {
   categoryLabel,
@@ -71,6 +70,9 @@ const MERCHANT_LIMIT = 4;
 export default function ExploreScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
+  const { width: windowWidth } = useWindowDimensions();
+  // Two cards per row, sized to the screen instead of squeezing every row.
+  const gridCardWidth = Math.floor((windowWidth - spacing.gutter * 2 - spacing.sm) / 2);
   const { user } = useAuth();
   const { activeBasket, baskets } = useBaskets();
   const { config, refresh: refreshConfig } = useAppConfig();
@@ -346,7 +348,6 @@ export default function ExploreScreen() {
                 i18n.language,
                 category.titleKey ? t(category.titleKey) : '',
               )}
-              photo={categoryPhoto(category.slug)}
               icon={category.icon}
               tone={category.tone}
               onPress={() => router.push(`/(customer)/category/${category.slug}`)}
@@ -474,7 +475,6 @@ export default function ExploreScreen() {
                   i18n.language,
                   category.titleKey ? t(category.titleKey) : '',
                 )}
-                photo={categoryPhoto(category.slug)}
                 icon={category.icon}
                 tone={category.tone}
                 onPress={() => router.push(`/(customer)/category/${category.slug}`)}
@@ -516,6 +516,7 @@ export default function ExploreScreen() {
                 <ProductTile
                   key={offer.id}
                   offer={offer}
+                  width={gridCardWidth}
                   onPress={() => router.push(giftHref(offer) as never)}
                   onAdd={() => quickAdd(offer)}
                   addLabel={t('discovery.quickAdd')}
@@ -539,6 +540,7 @@ export default function ExploreScreen() {
                   key={business.id}
                   business={business}
                   index={index}
+                  width={gridCardWidth}
                   onPress={() => pushOnce(businessHref(business))}
                 />
               ))}

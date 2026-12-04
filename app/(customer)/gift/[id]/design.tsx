@@ -49,7 +49,10 @@ export default function GiftComposeScreen() {
   const { recipients } = useRecipients();
   const { user, loading: authLoading } = useAuth();
   const { t, i18n } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, intent } = useLocalSearchParams<{ id: string; intent?: string }>();
+  // The product page already asks "wallet or gift" with its two buttons, so a
+  // known intent hides the same question here.
+  const lockedIntent = intent === 'self' ? true : intent === 'gift' ? false : null;
   const { draft, update, ready } = useGiftDraft();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [cardItems, setCardItems] = useState<CardBackItem[]>(
@@ -84,7 +87,7 @@ export default function GiftComposeScreen() {
   const [modeEdit, setModeEdit] = useState<'now' | 'schedule' | null>(null);
   const [dateEdit, setDateEdit] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [forSelf, setForSelf] = useState(true);
+  const [forSelf, setForSelf] = useState(lockedIntent !== false);
 
   const recipientName = nameEdit ?? draft.recipient?.name ?? '';
   const recipientEmail = emailEdit ?? draft.recipient?.email ?? '';
@@ -434,7 +437,8 @@ export default function GiftComposeScreen() {
         </Card>
       )}
 
-      {/* Who is this for */}
+      {/* Who is this for — only when the entry point did not already answer it. */}
+      {lockedIntent === null ? (
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>{t('gift.whoFor', { defaultValue: 'Who is this for?' })}</Text>
         <View style={styles.optionGrid}>
@@ -463,6 +467,7 @@ export default function GiftComposeScreen() {
         </View>
         <Text style={styles.sectionHint}>{forSelf ? t('gift.forMeHint') : t('gift.forSomeoneElseHint')}</Text>
       </Card>
+      ) : null}
 
       {!forSelf ? (
         <>
@@ -630,7 +635,7 @@ export default function GiftComposeScreen() {
         onPress={() => submit(forSelf)}
         disabled={isExperience && packages.length === 0}
       />
-      {!forSelf ? (
+      {!forSelf && lockedIntent === null ? (
         <Button
           label={t('gift.buyForSelf')}
           variant="secondary"
