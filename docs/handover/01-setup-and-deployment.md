@@ -7,7 +7,7 @@
 - Supabase CLI (`npx supabase` works even without a global install)
 - Vercel CLI (`vercel`)
 - Git (installed on this machine)
-- Access to the Supabase project `rxrrbznwnsgzpinirzme`
+- Access to the Supabase project `gxfuxoihmlryrvdujstz`
 - Access to the Vercel project `giftcards`
 
 ## Local environment files
@@ -60,7 +60,7 @@ npm test
 npx tsc --noEmit
 
 # List deployed Edge Functions
-npx supabase functions list --project-ref rxrrbznwnsgzpinirzme
+npx supabase functions list --project-ref gxfuxoihmlryrvdujstz
 
 # Deploy web to Vercel production
 vercel --prod --yes

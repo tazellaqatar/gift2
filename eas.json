@@ -8,8 +8,8 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://rxrrbznwnsgzpinirzme.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_6nK1rXEzxhVA_eEl-ckZxQ_HzJqVj64",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gxfuxoihmlryrvdujstz.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
         "EXPO_PUBLIC_SITE_URL": "https://giftcards-jade.vercel.app"
       }
@@ -17,8 +17,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://rxrrbznwnsgzpinirzme.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_6nK1rXEzxhVA_eEl-ckZxQ_HzJqVj64",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gxfuxoihmlryrvdujstz.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
         "EXPO_PUBLIC_SITE_URL": "https://giftcards-jade.vercel.app"
       }
@@ -26,8 +26,8 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://rxrrbznwnsgzpinirzme.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_6nK1rXEzxhVA_eEl-ckZxQ_HzJqVj64",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gxfuxoihmlryrvdujstz.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
         "EXPO_PUBLIC_SITE_URL": "https://giftcards-jade.vercel.app"
       }
