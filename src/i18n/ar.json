@@ -28,7 +28,8 @@
     "next": "التالي",
     "skip": "تخطٍّ",
     "yes": "نعم",
-    "no": "لا"
+    "no": "لا",
+    "more": "المزيد"
   },
   "nav": {
     "home": "الرئيسية",
@@ -1228,7 +1229,7 @@
     "perUse": "{{amount}} لكل زيارة",
         "usesIncluded": "تشمل {{count}} استخدامات",
     "morning": "صباح الخير!",
-    "tagline": "اكتشف. وفّر. استمتع.",
+    "tagline": "قيمة أكبر، كل يوم.",
     "viewAll": "عرض الكل",
     "productsInWallet": "{{count}} منتجات نشطة",
     "featuredOffers": "عروض مميزة",

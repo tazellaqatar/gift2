@@ -13,7 +13,9 @@ interface Entry<T> {
   at: number;
 }
 
-const PREFIX = '@tazella/cache/v1/';
+// Bumping the version drops every persisted entry from older builds. v2
+// invalidates the empty catalogue snapshots written before the demo seed.
+const PREFIX = '@tazella/cache/v2/';
 const memory = new Map<string, Entry<unknown>>();
 const inflight = new Map<string, Promise<unknown>>();
 const pendingWrites = new Map<string, Entry<unknown>>();

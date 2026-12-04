@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowLeft, ArrowRight } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { colors, radii, spacing, themedStyles } from '../theme';
@@ -17,6 +18,8 @@ interface PhotoHeroProps {
   right?: React.ReactNode;
   /** Rendered below the photo, e.g. the business logo overlapping it. */
   children?: React.ReactNode;
+  /** Edge-to-edge photo that reaches the top of the screen, under the status bar. */
+  bleed?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -24,15 +27,29 @@ interface PhotoHeroProps {
  * The blueprint's full-bleed photo header: the picture with the round back
  * button laid over it, still inside the app's 2px ink sticker frame.
  */
-export function PhotoHero({ image, height = 210, onBack, right, children, style }: PhotoHeroProps) {
+export function PhotoHero({
+  image,
+  height = 210,
+  onBack,
+  right,
+  children,
+  bleed = false,
+  style,
+}: PhotoHeroProps) {
   const { i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
   const rtl = i18n.language === 'ar';
   const Arrow = rtl ? ArrowRight : ArrowLeft;
 
   return (
-    <View style={[styles.frame, style]}>
+    <View style={[bleed ? styles.frameBleed : styles.frame, style]}>
       <View style={styles.surface}>
-        <View style={[styles.photo, { height, backgroundColor: colors.lavenderTint }]}>
+        <View
+          style={[
+            bleed ? styles.photoBleed : styles.photo,
+            { height, backgroundColor: colors.lavenderTint },
+          ]}
+        >
           {image ? (
             <Image
               source={image}
@@ -43,7 +60,7 @@ export function PhotoHero({ image, height = 210, onBack, right, children, style 
             />
           ) : null}
         </View>
-        <View style={styles.topRow}>
+        <View style={[styles.topRow, bleed && { top: insets.top + spacing.sm }]}>
           <Pressable
             onPress={
               onBack ??
@@ -66,6 +83,7 @@ export function PhotoHero({ image, height = 210, onBack, right, children, style 
 
 const styles = themedStyles(() => ({
   frame: { gap: spacing.md },
+  frameBleed: { gap: 0 },
   surface: { position: 'relative' },
   photo: {
     borderRadius: radii.lg,
@@ -73,6 +91,9 @@ const styles = themedStyles(() => ({
     borderColor: colors.border,
     overflow: 'hidden',
   },
+  // The reference opens on a photo that runs to every edge, so the top of the
+  // page has no sticker border and no rounded corners.
+  photoBleed: { borderRadius: 0, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   topRow: {
     position: 'absolute',

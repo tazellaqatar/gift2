@@ -66,11 +66,11 @@ const styles = themedStyles(() => ({
   // ring so the decoration reads as stickers rather than a soft gradient.
   blobLilac: {
     position: 'absolute',
-    top: -96,
-    right: -84,
-    width: 250,
-    height: 250,
-    borderRadius: 125,
+    top: -140,
+    right: -100,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
     backgroundColor: colors.blobA,
   },
   blobMint: {

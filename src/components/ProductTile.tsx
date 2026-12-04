@@ -34,6 +34,8 @@ interface ProductTileProps {
   /** The blueprint's "+" — the same product page, one tap sooner. */
   onAdd?: () => void;
   addLabel?: string;
+  /** Fixed width for carousels; omit to fill the grid cell. */
+  width?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -41,7 +43,7 @@ interface ProductTileProps {
  * The two-up product card from the blueprint: photograph with a saving tag,
  * the title, the pay/get value and the price with its "+" button.
  */
-export function ProductTile({ offer, onPress, onAdd, addLabel, style }: ProductTileProps) {
+export function ProductTile({ offer, onPress, onAdd, addLabel, width, style }: ProductTileProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const title = offerTitle(offer, i18n.language);
@@ -68,7 +70,12 @@ export function ProductTile({ offer, onPress, onAdd, addLabel, style }: ProductT
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
-      style={({ pressed }) => [styles.wrap, pressed && styles.pressed, style]}
+      style={({ pressed }) => [
+        styles.wrap,
+        width !== undefined && { width, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+        pressed && styles.pressed,
+        style,
+      ]}
     >
       <View style={styles.edge}>
         <View style={styles.surface}>
@@ -124,7 +131,8 @@ export function ProductTile({ offer, onPress, onAdd, addLabel, style }: ProductT
 }
 
 const styles = themedStyles(() => ({
-  wrap: { flex: 1 },
+  // Two per row in a wrapping grid; flex: 1 put every card on one line.
+  wrap: { flexGrow: 0, flexShrink: 0, flexBasis: '47%' },
   edge: {
     borderRadius: radii.lg,
     borderWidth: 1,

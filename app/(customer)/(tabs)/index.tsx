@@ -4,7 +4,7 @@
 // businesses around you. Everything for sale also lives on Explore; this page
 // opens with what the customer already has.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Bell, Gift, Heart, Wallet } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +23,6 @@ import { ProductTile } from '@/src/components/ProductTile';
 import { Screen } from '@/src/components/Screen';
 import { SearchBar } from '@/src/components/SearchBar';
 import { SectionHeader } from '@/src/components/SectionHeader';
-import { SplashText } from '@/src/components/SplashText';
-import { Wordmark } from '@/src/components/Wordmark';
 import { sectionsForPage, useAppConfig, type HomeSectionKey } from '@/src/lib/app-config';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { useAuth } from '@/src/lib/auth';
@@ -43,7 +41,6 @@ import {
   type AppCategory,
 } from '@/src/lib/data';
 import { isGiftWaiting } from '@/src/lib/delivery';
-import { categoryPhoto } from '@/src/lib/category-art';
 import { formatMoney } from '@/src/lib/money';
 import { businessHref, giftHref, pushOnce } from '@/src/lib/navigation';
 import { isSessionCard } from '@/src/lib/sessions';
@@ -52,15 +49,20 @@ import { hasSeenTutorial } from '@/src/lib/tutorial';
 import type { MarketplaceBusiness, Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
-const FEATURED_LIMIT = 4;
+const FEATURED_LIMIT = 6;
 const BUSINESS_LIMIT = 4;
+/** Two offer cards are visible at once; the rest are a swipe away. Three
+ *  squeezed the title, price and add button past readability. */
+const OFFERS_PER_VIEW = 2;
+
 
 export default function HomeScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
+  const { width: windowWidth } = useWindowDimensions();
   const { user } = useAuth();
   const { activeBasket, baskets } = useBaskets();
-  const { usableCards, savedTotal, valueLeft } = useCards();
+  const { usableCards, savedTotal } = useCards();
   const { config, refresh: refreshConfig } = useAppConfig();
   const [unread, setUnread] = useState(0);
   const [offers, setOffers] = useState<Offer[]>(() => peekOffers());
@@ -122,14 +124,10 @@ export default function HomeScreen() {
     () => usableCards.filter((card) => !isGiftWaiting(card) && !isSessionCard(card)),
     [usableCards],
   );
-  const availableTotal = useMemo(
-    () => walletReady.reduce((sum, card) => sum + valueLeft(card), 0),
-    [valueLeft, walletReady],
-  );
   const expiringSoon = useMemo(() => countExpiringSoon(walletReady), [walletReady]);
 
   const homeCategories = useMemo(
-    () => categories.filter((row) => row.showOnHome).slice(0, 9),
+    () => categories.filter((row) => row.showOnHome).slice(0, 4),
     [categories],
   );
 
@@ -190,6 +188,14 @@ export default function HomeScreen() {
   }
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
+  // Both shelves are two-up: a 4-across row made the merchant names unreadable.
+  const gridCardWidth = Math.floor((windowWidth - spacing.gutter * 2 - spacing.sm) / 2);
+  const offerCardWidth = Math.max(
+    92,
+    Math.floor(
+      (windowWidth - spacing.gutter * 2 - spacing.sm * (OFFERS_PER_VIEW - 1)) / OFFERS_PER_VIEW,
+    ),
+  );
 
   // Only the shelves that belong to this page are rendered, so the marketplace
   // never appears twice and the admin still owns what Home shows.
@@ -280,8 +286,12 @@ export default function HomeScreen() {
     <>
       <Screen tabbed>
       <View style={styles.headerRow}>
-        <View style={styles.wordmarkWrap}>
-          <Wordmark />
+        <View style={styles.headerCopy}>
+          <Text style={styles.greetingTop}>{t('discovery.morning')}</Text>
+          <Text style={styles.nameBig} numberOfLines={1}>
+            {name ?? t('discovery.greetingGeneric')}
+          </Text>
+          <Text style={styles.tagline}>{t('discovery.tagline')}</Text>
         </View>
         <Pressable
           onPress={() => router.push(user ? '/(customer)/notifications' : '/(auth)/login')}
@@ -301,15 +311,6 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
-      <View style={styles.greetingWrap}>
-        <Text style={styles.greetingTop}>
-          {name ? t('discovery.greeting', { name }) : t('discovery.morning')}
-        </Text>
-        <SplashText fontSize={fontSizes.xxl} wrapStyle={styles.tagline}>
-          {t('discovery.tagline')}
-        </SplashText>
-      </View>
-
       <SearchBar
         value=""
         onChangeText={() => undefined}
@@ -325,43 +326,33 @@ export default function HomeScreen() {
           accessibilityLabel={t('gifts.title')}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <Card tone="teal" quiet style={styles.wallet}>
-            <View style={styles.walletRow}>
-              <View style={styles.walletIcon}>
-                <Wallet size={22} color={colors.ink} />
-              </View>
-              <View style={styles.walletCopy}>
-                <Text style={styles.walletLabel}>{t('gifts.title')}</Text>
-                <Money minor={availableTotal} style={styles.walletAmount} />
-              </View>
-              <View style={styles.walletAction}>
-                <Text style={styles.walletActionText}>{t('discovery.viewAll')} →</Text>
-              </View>
+          <View style={styles.wallet}>
+            <View style={styles.walletIcon}>
+              <Wallet size={24} color={colors.ink} strokeWidth={2} />
             </View>
-            <View style={styles.walletFooter}>
+            <View style={styles.walletCopy}>
+              <Text style={styles.walletLabel}>{t('gifts.title')}</Text>
               <Text style={styles.walletMeta}>
                 {t('discovery.productsInWallet', { count: walletReady.length })}
               </Text>
-              {expiringSoon > 0 ? (
-                <Text style={styles.walletMeta}>
-                  {t('discovery.walletExpiring', { count: expiringSoon })}
-                </Text>
-              ) : null}
             </View>
-          </Card>
+            <View style={styles.walletAction}>
+              <Text style={styles.walletActionText}>{t('discovery.viewAll')} →</Text>
+            </View>
+            {expiringSoon > 0 ? (
+              <Text style={styles.walletExpiring}>
+                {t('discovery.walletExpiring', { count: expiringSoon })}
+              </Text>
+            ) : null}
+          </View>
         </Pressable>
       ) : null}
 
       <AnnouncementBanner announcement={config.controls.announcement} />
 
-      {homeCategories.length > 0 ? (
-        <>
-          <SectionHeader
-            title={t('discovery.featuredCategories')}
-            actionLabel={t('discovery.viewAll')}
-            onAction={() => router.push('/(customer)/categories')}
-            splash
-          />
+      {/* Home content sits on the cream canvas. */}
+      <View style={styles.sheet}>
+        {homeCategories.length > 0 ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -376,60 +367,78 @@ export default function HomeScreen() {
                   i18n.language,
                   category.titleKey ? t(category.titleKey) : '',
                 )}
-                photo={categoryPhoto(category.slug)}
                 icon={category.icon}
                 tone={category.tone}
                 onPress={() => router.push(`/(customer)/category/${category.slug}`)}
               />
             ))}
+            <Pressable
+              onPress={() => router.push('/(customer)/categories')}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.more')}
+              style={({ pressed }) => [styles.moreWrap, pressed && styles.pressed]}
+            >
+              <View style={styles.moreCircle}>
+                <Text style={styles.moreDots}>···</Text>
+              </View>
+              <Text style={styles.moreLabel}>{t('common.more')}</Text>
+            </Pressable>
           </ScrollView>
-        </>
-      ) : null}
+        ) : null}
 
-      {featuredOffers.length > 0 ? (
-        <>
-          <SectionHeader
-            title={t('discovery.featuredOffers')}
-            actionLabel={t('discovery.viewAll')}
-            onAction={() => router.push('/(customer)/collection/trending')}
-            splash
-          />
-          <View style={styles.grid}>
-            {featuredOffers.map((offer) => (
-              <ProductTile
-                key={offer.id}
-                offer={offer}
-                onPress={() => router.push(giftHref(offer) as never)}
-                onAdd={() => quickAdd(offer)}
-                addLabel={t('discovery.quickAdd')}
-              />
-            ))}
-          </View>
-        </>
-      ) : null}
+        {featuredOffers.length > 0 ? (
+          <>
+            <SectionHeader
+              title={t('discovery.popularOffers')}
+              actionLabel={t('common.seeAll')}
+              onAction={() => router.push('/(customer)/collection/trending')}
+              splash
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              style={styles.hScrollOuter}
+              contentContainerStyle={styles.hScroll}
+            >
+              {featuredOffers.map((offer) => (
+                <ProductTile
+                  key={offer.id}
+                  offer={offer}
+                  width={offerCardWidth}
+                  onPress={() => router.push(giftHref(offer) as never)}
+                  onAdd={() => quickAdd(offer)}
+                  addLabel={t('discovery.quickAdd')}
+                />
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
 
-      {discoverBusinesses.length > 0 ? (
-        <>
-          <SectionHeader
-            title={t('discovery.discoverBusinesses')}
-            actionLabel={t('discovery.viewAll')}
-            onAction={() => router.push('/(customer)/businesses')}
-            splash
-          />
-          <View style={styles.grid}>
-            {discoverBusinesses.map((business, index) => (
-              <MerchantTile
-                key={business.id}
-                business={business}
-                index={index}
-                onPress={() => pushOnce(businessHref(business))}
-              />
-            ))}
-          </View>
-        </>
-      ) : null}
+        {discoverBusinesses.length > 0 ? (
+          <>
+            <SectionHeader
+              title={t('discovery.discoverBusinesses')}
+              actionLabel={t('discovery.viewAll')}
+              onAction={() => router.push('/(customer)/businesses')}
+              splash
+            />
+            <View style={styles.grid}>
+              {discoverBusinesses.map((business, index) => (
+                <MerchantTile
+                  key={business.id}
+                  business={business}
+                  index={index}
+                  width={gridCardWidth}
+                  onPress={() => pushOnce(businessHref(business))}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
 
-      {orderedSections}
+        {orderedSections}
+      </View>
       </Screen>
 
       <BasketPickerModal
@@ -447,7 +456,27 @@ export default function HomeScreen() {
 
 const styles = themedStyles(() => ({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  wordmarkWrap: { flex: 1 },
+  headerCopy: { flex: 1, gap: 2 },
+  greetingTop: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.md,
+    color: colors.textMuted,
+  },
+  nameBig: {
+    fontFamily: fonts.extrabold,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.8,
+    color: colors.text,
+    textDecorationLine: 'underline',
+    textDecorationColor: colors.gold,
+  },
+  tagline: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.md,
+    color: colors.textMuted,
+    marginTop: 4,
+  },
   iconButton: {
     width: 46,
     height: 46,
@@ -467,52 +496,88 @@ const styles = themedStyles(() => ({
     borderRadius: 4,
     backgroundColor: colors.pink,
     borderWidth: 1,
-    borderColor: colors.surface,
+    borderColor: colors.borderSoft,
   },
-  greetingWrap: { gap: 0, marginTop: -spacing.xs },
-  greetingTop: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.md,
-    color: colors.textMuted,
-  },
-  tagline: { alignSelf: 'flex-start' },
-  wallet: { gap: spacing.sm },
-  walletRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  walletIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.pill,
+  // The compact forest-green wallet strip from the reference: label and
+  // product count on the left, "View all" on the right, no large amount.
+  wallet: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 96,
+    borderRadius: radii.xl,
+    backgroundColor: colors.teal,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     borderWidth: 1,
     borderColor: colors.borderSoft,
-    backgroundColor: colors.surface,
+  },
+  walletIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  walletCopy: { flex: 1, gap: 0 },
+  walletCopy: { flex: 1, gap: 3 },
   walletLabel: {
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.md,
-    color: colors.text,
+    fontFamily: fonts.extrabold,
+    fontSize: fontSizes.xxl,
+    color: colors.ink,
+    letterSpacing: -0.3,
   },
-  walletAmount: { fontSize: fontSizes.xxl, color: colors.text },
-  walletAction: {
+  walletMeta: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.sm,
+    color: colors.ink,
+    opacity: 0.8,
+  },
+  walletAction: { alignSelf: 'center' },
+  walletActionText: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.sm,
+    color: colors.ink,
+    textDecorationLine: 'underline',
+  },
+  walletExpiring: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.xs,
+    color: colors.ink,
+    opacity: 0.75,
+  },
+  // Keep the home canvas on the cream background (no white sheet).
+  sheet: {
+    marginHorizontal: -spacing.gutter,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.sm,
+    gap: spacing.md,
+  },
+  moreWrap: { alignItems: 'center', width: 78, gap: spacing.xs },
+  moreCircle: {
+    width: 64,
+    height: 64,
     borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.borderSoft,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  walletActionText: {
+  moreDots: {
+    fontFamily: fonts.extrabold,
+    fontSize: 24,
+    color: colors.ink,
+    marginTop: -8,
+  },
+  moreLabel: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.xs,
     color: colors.text,
-  },
-  walletFooter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  walletMeta: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.xs,
-    color: colors.text,
+    textAlign: 'center',
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   hScrollOuter: { marginHorizontal: -spacing.gutter },

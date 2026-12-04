@@ -28,7 +28,8 @@
     "next": "Next",
     "skip": "Skip",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "more": "More"
   },
   "nav": {
     "home": "Home",
@@ -1222,7 +1223,7 @@
     "perUse": "{{amount}} per visit",
     "usesIncluded": "{{count}} uses included",
     "morning": "Good morning!",
-    "tagline": "Discover. Save. Enjoy.",
+    "tagline": "More value, every day.",
     "viewAll": "View all",
     "productsInWallet": "{{count}} active products",
     "featuredOffers": "Featured Offers",

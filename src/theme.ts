@@ -30,7 +30,7 @@ const light = {
   borderSoft: '#E7DFD0',
 
   // Decorative blobs painted behind screen content.
-  blobA: 'rgba(205, 184, 242, 0.50)',
+  blobA: 'rgba(196, 216, 186, 0.75)',
   blobB: 'rgba(114, 194, 184, 0.34)',
   blobRing: 'rgba(28, 28, 28, 0.10)',
 
@@ -114,7 +114,7 @@ export const darkColors: Palette = {
   border: '#5A6270',
   borderSoft: '#3A4150',
 
-  blobA: 'rgba(205, 184, 242, 0.22)',
+  blobA: 'rgba(196, 216, 186, 0.20)',
   blobB: 'rgba(127, 209, 198, 0.14)',
   blobRing: 'rgba(242, 243, 245, 0.12)',
 

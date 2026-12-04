@@ -14,6 +14,8 @@ interface MerchantTileProps {
   business: MarketplaceBusiness;
   index?: number;
   onPress: () => void;
+  /** Fixed width for a wrapping grid; omit to share the row. */
+  width?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -23,7 +25,7 @@ interface MerchantTileProps {
  * the corner), with the name on a white band at the bottom. A business with a
  * missing or broken logo still shows its initial, so the card is never blank.
  */
-export function MerchantTile({ business, index = 0, onPress, style }: MerchantTileProps) {
+export function MerchantTile({ business, index = 0, onPress, width, style }: MerchantTileProps) {
   const { t } = useTranslation();
   const tone = colors[TONES[index % TONES.length]];
   const [logoFailed, setLogoFailed] = useState(false);
@@ -36,7 +38,12 @@ export function MerchantTile({ business, index = 0, onPress, style }: MerchantTi
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={business.name}
-      style={({ pressed }) => [styles.wrap, pressed && styles.pressed, style]}
+      style={({ pressed }) => [
+        styles.wrap,
+        width !== undefined && { width, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+        pressed && styles.pressed,
+        style,
+      ]}
     >
       <View style={[styles.card, { backgroundColor: tone }]}>
         <View pointerEvents="none" style={styles.waveBack} />
@@ -78,7 +85,8 @@ export function MerchantTile({ business, index = 0, onPress, style }: MerchantTi
 }
 
 const styles = themedStyles(() => ({
-  wrap: { flex: 1 },
+  // A wrapping grid gets two per row; a shared flex put every tile on one line.
+  wrap: { flexGrow: 0, flexShrink: 0, flexBasis: '47%' },
   card: {
     borderRadius: radii.lg,
     overflow: 'hidden',

@@ -10,7 +10,6 @@ import { Card } from '@/src/components/Card';
 import { EmptyState } from '@/src/components/EmptyState';
 import { FlowHeader } from '@/src/components/FlowHeader';
 import { GiftSkeleton } from '@/src/components/Skeleton';
-import { ListRow } from '@/src/components/ListRow';
 import { Money } from '@/src/components/Money';
 import { PhotoHero } from '@/src/components/PhotoHero';
 import { Screen } from '@/src/components/Screen';
@@ -139,14 +138,24 @@ export default function GiftDetailScreen() {
           ? offer.min_amount_minor
           : offer.preset_amounts_minor[1] ?? offer.min_amount_minor,
     });
-    router.push(`/(customer)/gift/${offer.id}/design`);
+    router.push({
+      pathname: '/(customer)/gift/[id]/design',
+      params: { id: offer.id, intent: forSelf ? 'self' : 'gift' },
+    });
   }
 
   return (
-    <Screen>
-      {/* The photo carries the way back, exactly as in the blueprint. */}
-      <PhotoHero image={offerPhoto(offer) ?? offerImage(offer)} height={210} />
+    <Screen edges={[]} contentStyle={styles.bleed}>
+      {/* The photo runs to the top edge, as in the reference. */}
+      <PhotoHero
+        image={offerPhoto(offer) ?? offerImage(offer)}
+        height={300}
+        bleed
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
+      />
 
+      {/* A white sheet with a soft top corner carries the details over the photo. */}
+      <View style={styles.sheet}>
       <View style={styles.identity}>
         <Text style={styles.title}>{title}</Text>
         <Pressable
@@ -199,20 +208,31 @@ export default function GiftDetailScreen() {
         ) : null}
       </View>
 
-      {isBundle ? (
+      {isBundle || isSessionOffer(offer) ? (
         <Card tone="teal" style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('business.youSave')}</Text>
-          <Text style={styles.body}>
-            {t('gift.bundleNote', { count: bundleQuantity })}
-            {bundleQuantity > 0
-              ? ` · ${t('gift.perUse', {
-                  amount: formatMoney(Math.round(bundlePrice / bundleQuantity), lang),
-                })}`
-              : ''}
-          </Text>
-          {savingMinor > 0 ? (
+          {isBundle ? (
+            <>
+              <Text style={styles.sectionTitle}>{t('business.youSave')}</Text>
+              <Text style={styles.body}>
+                {t('gift.bundleNote', { count: bundleQuantity })}
+                {bundleQuantity > 0
+                  ? ` · ${t('gift.perUse', {
+                      amount: formatMoney(Math.round(bundlePrice / bundleQuantity), lang),
+                    })}`
+                  : ''}
+              </Text>
+              {savingMinor > 0 ? (
+                <Text style={styles.body}>
+                  {t('gift.bundleSavingsLine', { amount: formatMoney(savingMinor, lang) })}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+          {isSessionOffer(offer) ? (
             <Text style={styles.body}>
-              {t('gift.bundleSavingsLine', { amount: formatMoney(savingMinor, lang) })}
+              {t('sessions.offerNote', {
+                count: packages[0]?.session_count ?? offer.session_count ?? 1,
+              })}
             </Text>
           ) : null}
         </Card>
@@ -224,55 +244,47 @@ export default function GiftDetailScreen() {
         </Text>
       ) : null}
 
-      {isSessionOffer(offer) ? (
-        <Card tone="teal" style={styles.sessionNote}>
-          <Ticket size={16} color={colors.ink} />
-          <Text style={styles.sessionNoteText}>
-            {t('sessions.offerNote', {
-              count: packages[0]?.session_count ?? offer.session_count ?? 1,
-            })}
-          </Text>
-        </Card>
-      ) : null}
-
+      {/* One details card instead of a stack of look-alike boxes. */}
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>{t('gift.about')}</Text>
         <Text style={styles.body}>{offer.description}</Text>
-      </Card>
 
-      <Card style={styles.section}>
+        <View style={styles.divider} />
         <Text style={styles.sectionTitle}>{t('gift.howItWorksTitle')}</Text>
         <Text style={styles.body}>{t('gift.howItWorksBody')}</Text>
-      </Card>
 
-      {offer.redemption_instructions ? (
-        <Card style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('gift.redemption')}</Text>
-          <Text style={styles.body}>{offer.redemption_instructions}</Text>
-        </Card>
-      ) : null}
+        {offer.redemption_instructions ? (
+          <>
+            <View style={styles.divider} />
+            <Text style={styles.sectionTitle}>{t('gift.redemption')}</Text>
+            <Text style={styles.body}>{offer.redemption_instructions}</Text>
+          </>
+        ) : null}
 
-      {offer.terms_and_conditions ? (
-        <Card style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('gift.terms')}</Text>
-          <Text style={styles.body}>{offer.terms_and_conditions}</Text>
-        </Card>
-      ) : null}
+        {offer.terms_and_conditions ? (
+          <>
+            <View style={styles.divider} />
+            <Text style={styles.sectionTitle}>{t('gift.terms')}</Text>
+            <Text style={styles.body}>{offer.terms_and_conditions}</Text>
+          </>
+        ) : null}
 
-      <Card style={styles.section}>
-        <ListRow
-          icon="search"
-          tone="teal"
-          title={t('gift.terms')}
-          onPress={() => router.push(`/(customer)/gift/${offer.id}/terms`)}
-        />
-        <ListRow
-          icon="file"
-          tone="lavender"
-          title={t('gift.redemption')}
-          last
-          onPress={() => router.push(`/(customer)/gift/${offer.id}/redemption`)}
-        />
+        <View style={styles.linkRow}>
+          <Pressable
+            onPress={() => router.push(`/(customer)/gift/${offer.id}/terms`)}
+            accessibilityRole="button"
+            hitSlop={6}
+          >
+            <Text style={styles.link}>{t('gift.terms')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push(`/(customer)/gift/${offer.id}/redemption`)}
+            accessibilityRole="button"
+            hitSlop={6}
+          >
+            <Text style={styles.link}>{t('gift.redemption')}</Text>
+          </Pressable>
+        </View>
       </Card>
 
       <Button label={t('gift.addToWallet')} onPress={() => startGift(true)} />
@@ -281,11 +293,24 @@ export default function GiftDetailScreen() {
         variant="secondary"
         onPress={() => startGift(false)}
       />
+      </View>
     </Screen>
   );
 }
 
 const styles = themedStyles(() => ({
+  // Full-bleed hero: the screen drops its padding so the photo reaches the edges.
+  bleed: { paddingHorizontal: 0, paddingTop: 0, gap: 0 },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    marginTop: -radii.xl,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.md,
+  },
   identity: { gap: 2, marginTop: -spacing.xs },
   title: {
     fontFamily: fonts.extrabold,
@@ -349,4 +374,12 @@ const styles = themedStyles(() => ({
   },
   sessionNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   sessionNoteText: { flex: 1, fontSize: fontSizes.sm, color: colors.text, lineHeight: 19 },
+  divider: { height: 1, backgroundColor: colors.border, opacity: 0.6, marginVertical: spacing.xs },
+  linkRow: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.xs },
+  link: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.sm,
+    color: colors.tealDark,
+    textDecorationLine: 'underline',
+  },
 }));
