@@ -41,7 +41,7 @@ export function AnnouncementBanner({ announcement }: { announcement: Announcemen
   }
 
   return (
-    <Card tone="gold" style={styles.card}>
+    <Card tone="gold" quiet style={styles.card}>
       <Text style={styles.text}>{text}</Text>
       <Pressable
         onPress={dismiss}

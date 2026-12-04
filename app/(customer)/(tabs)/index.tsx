@@ -201,7 +201,7 @@ export default function HomeScreen() {
         accessibilityLabel={activeBasket.name}
         style={({ pressed }) => pressed && styles.pressed}
       >
-        <Card tone="teal" style={styles.activeStrip}>
+        <Card tone="teal" quiet style={styles.activeStrip}>
           <View style={styles.activeIcon}>
             <Gift size={22} color={colors.ink} />
           </View>
@@ -220,7 +220,7 @@ export default function HomeScreen() {
       </Pressable>
     ) : null,
     heroCard: (
-      <Card tone="lavender" style={styles.hero}>
+      <Card tone="lavender" quiet style={styles.hero}>
         <View style={styles.heroRow}>
           <View style={styles.heroCopy}>
             <Badge label={t('discovery.heroBadge')} tone="primary" />
@@ -325,7 +325,7 @@ export default function HomeScreen() {
           accessibilityLabel={t('gifts.title')}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <Card tone="teal" style={styles.wallet}>
+          <Card tone="teal" quiet style={styles.wallet}>
             <View style={styles.walletRow}>
               <View style={styles.walletIcon}>
                 <Wallet size={22} color={colors.ink} />
@@ -452,8 +452,8 @@ const styles = themedStyles(() => ({
     width: 46,
     height: 46,
     borderRadius: radii.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -467,7 +467,7 @@ const styles = themedStyles(() => ({
     borderRadius: 4,
     backgroundColor: colors.pink,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.surface,
   },
   greetingWrap: { gap: 0, marginTop: -spacing.xs },
   greetingTop: {
@@ -482,8 +482,8 @@ const styles = themedStyles(() => ({
     width: 44,
     height: 44,
     borderRadius: radii.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -497,8 +497,8 @@ const styles = themedStyles(() => ({
   walletAmount: { fontSize: fontSizes.xxl, color: colors.text },
   walletAction: {
     borderRadius: radii.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
@@ -522,8 +522,8 @@ const styles = themedStyles(() => ({
     width: 44,
     height: 44,
     borderRadius: radii.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -555,8 +555,8 @@ const styles = themedStyles(() => ({
     height: 104,
     borderRadius: 52,
     backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     opacity: 0.9,
   },
   heroBoxBack: {
@@ -564,8 +564,8 @@ const styles = themedStyles(() => ({
     width: 62,
     height: 54,
     borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.pink,
     transform: [{ rotate: '-10deg' }, { translateX: -8 }, { translateY: 4 }],
   },
@@ -573,8 +573,8 @@ const styles = themedStyles(() => ({
     width: 68,
     height: 60,
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.teal,
     alignItems: 'center',
     justifyContent: 'center',
@@ -587,9 +587,9 @@ const styles = themedStyles(() => ({
     bottom: 0,
     width: 12,
     backgroundColor: colors.gold,
-    borderLeftWidth: 2,
-    borderRightWidth: 2,
-    borderColor: colors.border,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: colors.borderSoft,
   },
   heroRibbonH: {
     position: 'absolute',
@@ -598,9 +598,9 @@ const styles = themedStyles(() => ({
     top: '40%',
     height: 12,
     backgroundColor: colors.gold,
-    borderTopWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: colors.border,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.borderSoft,
   },
   heroSparkle: {
     position: 'absolute',
@@ -609,8 +609,8 @@ const styles = themedStyles(() => ({
     width: 30,
     height: 30,
     borderRadius: 15,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -618,8 +618,8 @@ const styles = themedStyles(() => ({
   heroSavings: {
     alignSelf: 'flex-start',
     borderRadius: radii.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: 4,

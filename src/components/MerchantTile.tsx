@@ -1,13 +1,14 @@
 // src/components/MerchantTile.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { CreditCard, Store } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { MarketplaceBusiness } from '../lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '../theme';
 
-const TONES = [colors.teal, colors.pink, colors.lavender, colors.gold, colors.sky] as const;
+const TONES = ['teal', 'pink', 'lavender', 'gold', 'sky'] as const;
 
 interface MerchantTileProps {
   business: MarketplaceBusiness;
@@ -17,12 +18,18 @@ interface MerchantTileProps {
 }
 
 /**
- * The two-up merchant card from the blueprint's "Top Merchants": the brand on
- * its own coloured panel, with the name and card count underneath.
+ * The merchant card: the whole tile is the brand's panel, in the reference's
+ * full-card style (a colour field, a centred white emblem and a small mark in
+ * the corner), with the name on a white band at the bottom. A business with a
+ * missing or broken logo still shows its initial, so the card is never blank.
  */
 export function MerchantTile({ business, index = 0, onPress, style }: MerchantTileProps) {
   const { t } = useTranslation();
-  const tone = TONES[index % TONES.length];
+  const tone = colors[TONES[index % TONES.length]];
+  const [logoFailed, setLogoFailed] = useState(false);
+  const showLogo = Boolean(business.logo_url) && !logoFailed;
+  const initial = business.name.trim().charAt(0).toUpperCase() || '•';
+  const KindIcon = business.business_kind === 'partner' ? CreditCard : Store;
 
   return (
     <Pressable
@@ -31,35 +38,39 @@ export function MerchantTile({ business, index = 0, onPress, style }: MerchantTi
       accessibilityLabel={business.name}
       style={({ pressed }) => [styles.wrap, pressed && styles.pressed, style]}
     >
-      <View style={styles.edge}>
-        <View style={styles.surface}>
-          <View style={[styles.art, { backgroundColor: tone }]}>
-            {business.logo_url ? (
-              <View style={styles.logoPlate}>
-                <Image
-                  source={business.logo_url}
-                  style={styles.logo}
-                  contentFit="contain"
-                  cachePolicy="memory-disk"
-                  transition={120}
-                />
-              </View>
+      <View style={[styles.card, { backgroundColor: tone }]}>
+        <View pointerEvents="none" style={styles.waveBack} />
+        <View pointerEvents="none" style={styles.waveFront} />
+        <View style={styles.kind}>
+          <KindIcon size={14} color={colors.ink} strokeWidth={2.2} />
+        </View>
+        <View style={styles.art}>
+          <View style={styles.plate}>
+            {showLogo ? (
+              <Image
+                source={business.logo_url}
+                style={styles.logo}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+                transition={120}
+                onError={() => setLogoFailed(true)}
+              />
             ) : (
-              <Text style={styles.monogram} numberOfLines={2}>
-                {business.name}
+              <Text style={styles.monogram} numberOfLines={1}>
+                {initial}
               </Text>
             )}
           </View>
-          <View style={styles.body}>
-            <Text style={styles.name} numberOfLines={1}>
-              {business.name}
-            </Text>
-            <Text style={styles.meta} numberOfLines={1}>
-              {business.gift_count === 1
-                ? t('business.oneGift')
-                : t('business.manyGifts', { count: business.gift_count })}
-            </Text>
-          </View>
+        </View>
+        <View style={styles.footer}>
+          <Text style={styles.name} numberOfLines={1}>
+            {business.name}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {business.gift_count === 1
+              ? t('business.oneGift')
+              : t('business.manyGifts', { count: business.gift_count })}
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -68,45 +79,71 @@ export function MerchantTile({ business, index = 0, onPress, style }: MerchantTi
 
 const styles = themedStyles(() => ({
   wrap: { flex: 1 },
-  edge: {
+  card: {
     borderRadius: radii.lg,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.border,
-    paddingBottom: 5,
-  },
-  surface: {
-    borderRadius: radii.lg - 2,
-    backgroundColor: colors.surface,
     overflow: 'hidden',
+    minHeight: 156,
+    justifyContent: 'flex-end',
+  },
+  // Two pale arcs, so the colour field has the reference's soft wave rather
+  // than reading as a flat block.
+  waveBack: {
+    position: 'absolute',
+    top: -84,
+    right: -66,
+    width: 196,
+    height: 196,
+    borderRadius: 98,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  waveFront: {
+    position: 'absolute',
+    top: 22,
+    left: -76,
+    width: 158,
+    height: 158,
+    borderRadius: 79,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  kind: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   art: {
-    height: 92,
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: colors.border,
-    padding: spacing.sm,
+    paddingVertical: spacing.md,
   },
-  logoPlate: {
-    width: 62,
-    height: 62,
+  plate: {
+    width: 68,
+    height: 68,
     borderRadius: radii.md,
-    borderWidth: 2,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: spacing.sm,
   },
-  logo: { width: 44, height: 44 },
+  logo: { width: '100%', height: '100%' },
   monogram: {
-    fontFamily: fonts.extrabold,
-    fontSize: fontSizes.lg,
-    color: colors.textOnAccent,
-    textAlign: 'center',
+    fontFamily: fonts.black,
+    fontSize: 30,
+    color: colors.ink,
   },
-  body: { padding: spacing.sm, gap: 0 },
+  footer: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm,
+    gap: 1,
+  },
   name: { fontFamily: fonts.bold, fontSize: fontSizes.sm, color: colors.text },
   meta: { fontFamily: fonts.regular, fontSize: fontSizes.xs, color: colors.textMuted },
-  pressed: { opacity: 0.9, transform: [{ translateY: 2 }] },
+  pressed: { opacity: 0.92, transform: [{ translateY: 2 }] },
 }));

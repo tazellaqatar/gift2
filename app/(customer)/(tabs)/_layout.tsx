@@ -84,7 +84,7 @@ export default function CustomerTabsLayout() {
       <Tabs.Screen
         name="market"
         options={{
-          title: t('nav.explore'),
+          title: t('nav.shop'),
           tabBarIcon: marketIcon,
           tabBarLabelStyle: styles.marketLabel,
         }}
@@ -122,10 +122,10 @@ const styles = themedStyles(() => ({
     paddingBottom: 4,
     paddingHorizontal: 6,
     backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderBottomWidth: 5,
-    borderBottomColor: edges.ink,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.borderSoft,
     borderRadius: radii.pill,
     shadowColor: 'transparent',
     shadowOpacity: 0,
@@ -154,9 +154,9 @@ const styles = themedStyles(() => ({
   // Active tab is a mint sticker with its own ink outline and hard edge.
   iconWrapActive: {
     backgroundColor: colors.teal,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderBottomWidth: 4,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    borderBottomWidth: 2,
     borderBottomColor: edges.teal,
   },
   // The raised marketplace button: bigger than a tab icon and lifted out of
@@ -166,10 +166,10 @@ const styles = themedStyles(() => ({
     height: 58,
     marginTop: -30,
     borderRadius: 29,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderBottomWidth: 5,
-    borderBottomColor: edges.ink,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.borderSoft,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
