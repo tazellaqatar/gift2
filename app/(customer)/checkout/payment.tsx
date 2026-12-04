@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +8,10 @@ import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { EmptyState } from '@/src/components/EmptyState';
 import { FlowHeader } from '@/src/components/FlowHeader';
-import { GiftCardVisual } from '@/src/components/GiftCardVisual';
+import { IconTile, type IconTileTone } from '@/src/components/IconTile';
+import { Money } from '@/src/components/Money';
 import { PaymentMethods } from '@/src/components/PaymentMethods';
+import { QuantityStepper } from '@/src/components/QuantityStepper';
 import { Screen } from '@/src/components/Screen';
 import { offerBusinessLogo, offerIcon, offerTitle, offerTone } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
@@ -184,53 +186,96 @@ export default function PaymentScreen() {
   const selectedVariant =
     offer.variants?.find((variant) => variant.id === draft.variantId) ?? null;
 
+  // The blueprint's quantity control steps through the offer's packages, so the
+  // amount on the summary always matches the number shown.
+  const stepMinor = offer.preset_amounts_minor[1] ?? 0;
+  const canAdjust = !draft.variantId && stepMinor > 0;
+  const quantity = canAdjust ? Math.max(1, Math.round(draft.amountMinor / stepMinor)) : 1;
+  const maxQuantity = canAdjust
+    ? Math.max(1, Math.floor(offer.max_amount_minor / stepMinor))
+    : quantity;
+
+  function setQuantity(next: number) {
+    const clamped = Math.min(maxQuantity, Math.max(1, next));
+    update({ amountMinor: clamped * stepMinor });
+  }
+
   return (
     <Screen>
       <FlowHeader
-        title={t('checkout.paymentTitle')}
-        subtitle={t('checkout.paymentSubtitle')}
+        title={t('checkout.title')}
         onBack={() => router.back()}
+        splash
       />
 
-      <GiftCardVisual
-        compact
-        title={offerTitle(offer, i18n.language)}
-        icon={offerIcon(offer)}
-        logoUrl={offerBusinessLogo(offer)}
-        tone={offerTone(offer)}
-        amountMinor={selectedVariant ? undefined : draft.amountMinor}
-        sessionsTotal={selectedVariant?.session_count ?? undefined}
-        sessionsRemaining={selectedVariant?.session_count ?? undefined}
-        message={draft.message || undefined}
-        meta={
-          draft.recipient
-            ? `${t('send.recipientTitle')}: ${draft.recipient.name}`
-            : undefined
-        }
-      />
+      <Card style={styles.itemCard}>
+        <IconTile
+          icon={offerIcon(offer)}
+          imageUrl={offerBusinessLogo(offer) ?? undefined}
+          size={56}
+          tone={offerTone(offer) as IconTileTone}
+        />
+        <View style={styles.itemCopy}>
+          <Text style={styles.itemTitle} numberOfLines={2}>
+            {offerTitle(offer, i18n.language)}
+          </Text>
+          {selectedVariant ? <Text style={styles.itemMeta}>{selectedVariant.label}</Text> : null}
+          <Money minor={draft.amountMinor} style={styles.itemAmount} />
+        </View>
+      </Card>
+
+      {canAdjust ? (
+        <View style={styles.quantityRow}>
+          <Text style={styles.quantityLabel}>{t('checkout.quantity')}</Text>
+          <QuantityStepper
+            label={String(quantity)}
+            onDecrease={() => setQuantity(quantity - 1)}
+            onIncrease={() => setQuantity(quantity + 1)}
+            canDecrease={quantity > 1}
+            canIncrease={quantity < maxQuantity}
+          />
+        </View>
+      ) : null}
 
       <Card style={styles.summary}>
-        {selectedVariant ? (
-          <Row label={t('gift.package')} value={selectedVariant.label} />
-        ) : null}
-        <Row label={t('checkout.amount')} value={formatMoney(draft.amountMinor, lang)} />
+        <Text style={styles.sectionTitle}>{t('checkout.deliveryMethod')}</Text>
+        <View style={styles.row}>
+          <Text style={styles.rowLabel}>{t('checkout.addAsGift')}</Text>
+          <Switch
+            value={!draft.buyForSelf}
+            onValueChange={(on) => update({ buyForSelf: !on })}
+            trackColor={{ true: colors.teal, false: colors.borderSoft }}
+            thumbColor={colors.surface}
+          />
+        </View>
+        {draft.buyForSelf ? (
+          <Text style={styles.rowNote}>{t('checkout.buyingForSelf')}</Text>
+        ) : (
+          <>
+            <Row label={t('send.recipientTitle')} value={draft.recipient?.name ?? '—'} />
+            <Row label={t('send.deliveryTitle')} value={t(deliveryKey)} />
+            <Row
+              label={t('send.deliveryDate')}
+              value={
+                draft.deliveryDate
+                  ? formatDate(draft.deliveryDate, i18n.language)
+                  : t('send.deliveryNow')
+              }
+            />
+          </>
+        )}
+      </Card>
+
+      <Card style={styles.summary}>
+        <Text style={styles.sectionTitle}>{t('checkout.paymentSummary')}</Text>
+        <Row label={t('checkout.subtotal')} value={formatMoney(draft.amountMinor, lang)} />
         <Row
           label={t('checkout.feePercent', { percent: SERVICE_FEE_PERCENT })}
           value={formatMoney(feeMinor, lang)}
         />
-        <Row
-          label={t('send.recipientTitle')}
-          value={draft.buyForSelf ? t('checkout.buyingForSelf') : draft.recipient?.name ?? '—'}
-        />
-        <Row label={t('send.deliveryTitle')} value={t(deliveryKey)} />
-        <Row
-          label={t('send.deliveryDate')}
-          value={
-            draft.deliveryDate
-              ? formatDate(draft.deliveryDate, i18n.language)
-              : t('send.deliveryNow')
-          }
-        />
+        {selectedVariant ? (
+          <Row label={t('gift.package')} value={selectedVariant.label} />
+        ) : null}
         <View style={styles.divider} />
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t('checkout.total')}</Text>
@@ -245,7 +290,12 @@ export default function PaymentScreen() {
       ) : null}
       {paying ? <ActivityIndicator color={colors.teal} style={styles.loader} /> : null}
 
-      <PaymentMethods amountMinor={totalMinor} onPay={pay} paying={paying} />
+      <PaymentMethods
+        amountMinor={totalMinor}
+        onPay={pay}
+        payLabel={t('checkout.payNow')}
+        paying={paying}
+      />
     </Screen>
   );
 }
@@ -271,6 +321,20 @@ const styles = themedStyles(() => ({
     textAlign: 'center',
   },
   summary: { gap: spacing.sm },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
+  itemCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  itemCopy: { flex: 1, gap: 1 },
+  itemTitle: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
+  itemMeta: { fontFamily: fonts.regular, fontSize: fontSizes.xs, color: colors.textMuted },
+  itemAmount: { fontSize: fontSizes.lg, color: colors.text },
+  quantityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  quantityLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.md, color: colors.text },
+  rowNote: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   rowLabel: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
   rowValue: {

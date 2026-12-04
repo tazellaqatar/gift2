@@ -1,29 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image } from 'expo-image';
 import { Linking, Platform, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { giftHref } from '@/src/lib/navigation';
 import { MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/src/components/Badge';
-import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { EmptyState } from '@/src/components/EmptyState';
 import { FlowHeader } from '@/src/components/FlowHeader';
 import { IconTile, type IconTileTone } from '@/src/components/IconTile';
-import { OfferCard } from '@/src/components/OfferCard';
+import { PhotoHero } from '@/src/components/PhotoHero';
+import { ProductTile } from '@/src/components/ProductTile';
 import { Screen } from '@/src/components/Screen';
-import { ShowMore, usePaged } from '@/src/components/ShowMore';
 import { SectionHeader } from '@/src/components/SectionHeader';
-import { BusinessSkeleton, SkeletonList } from '@/src/components/Skeleton';
+import { BusinessSkeleton } from '@/src/components/Skeleton';
+import { businessPhoto } from '@/src/lib/category-art';
 import {
   offerBusinessId,
-  offerPerUseMinor,
-  offerSavingPercent,
   offerTone,
 } from '@/src/lib/catalog';
-import { formatMoney } from '@/src/lib/money';
 import { useThemeRefresh } from '@/src/lib/theme';
 import {
   getBusiness,
@@ -33,12 +28,15 @@ import {
   peekLocations,
   peekOffersForBusiness,
 } from '@/src/lib/data';
+import { giftHref, pushOnce } from '@/src/lib/navigation';
 import type { AccentTone, BusinessLocation, MarketplaceBusiness, Offer } from '@/src/lib/types';
-import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
+import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
+
+const PRODUCTS_PER_PAGE = 6;
 
 export default function BusinessScreen() {
   useThemeRefresh();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { id, name: paramName, logo } = useLocalSearchParams<{
     id: string;
     name?: string;
@@ -56,6 +54,7 @@ export default function BusinessScreen() {
   );
   const [loading, setLoading] = useState(Boolean(id) && !known);
   const [offersLoading, setOffersLoading] = useState(Boolean(id) && offers.length === 0);
+  const [showAll, setShowAll] = useState(false);
   const request = useRef(0);
 
   useEffect(() => {
@@ -107,18 +106,28 @@ export default function BusinessScreen() {
       const bBundle = b.product_kind === 'bundle' ? 1 : 0;
       return bBundle - aBundle;
     });
-  const bestBundle =
-    offersMatching
-      .filter((offer) => offer.product_kind === 'bundle' && offerSavingPercent(offer) > 0)
-      .sort((a, b) => offerSavingPercent(b) - offerSavingPercent(a))[0] ?? null;
-  const bestSavingPercent = bestBundle ? offerSavingPercent(bestBundle) : 0;
-  const bestPerUse = bestBundle ? offerPerUseMinor(bestBundle) : null;
-  const page = usePaged(offersMatching, 6);
+  const visibleOffers = showAll ? offersMatching : offersMatching.slice(0, PRODUCTS_PER_PAGE);
   const primary = offersMatching[0];
   const tone = primary ? (offerTone(primary) as AccentTone) : 'lavender';
   const isPartner = business?.business_kind === 'partner';
   const name = business?.name ?? paramName ?? t('business.title');
   const location = business?.area ?? business?.city ?? primary?.location ?? null;
+  const logoUrl = business?.logo_url ?? logo ?? null;
+  const banner = business ? businessPhoto(business, offersMatching) : null;
+
+  // The blueprint's "Dining · Coffee" line, built from the categories of the
+  // cards this business actually sells.
+  const categoryLine = [...new Set(offersMatching.map((offer) => offer.category))]
+    .filter((category): category is NonNullable<typeof category> => Boolean(category))
+    .slice(0, 3)
+    .map((category) => t(`catalog.categories.${category}`))
+    .join(' · ');
+
+  // The one-line tagline above the branches line, taken from the business's
+  // own description so it is never invented.
+  const tagline = business?.description
+    ? business.description.split(/(?<=\.)\s/)[0].slice(0, 110)
+    : null;
 
   async function openMaps(address: string) {
     const query = encodeURIComponent(address);
@@ -132,184 +141,192 @@ export default function BusinessScreen() {
       // ignore
     }
   }
-  const logoUrl = business?.logo_url ?? logo ?? null;
 
-  return (
-    <Screen>
-      <FlowHeader
-        title={name}
-        subtitle={offersMatching.length > 0 ? t('business.giftCards') : undefined}
-        onBack={() => router.back()}
-        splash
-      />
-
-      {loading && !business ? (
+  if (loading && !business) {
+    return (
+      <Screen>
+        <FlowHeader title={name} onBack={() => router.back()} />
         <BusinessSkeleton />
-      ) : !business ? (
+      </Screen>
+    );
+  }
+
+  if (!business) {
+    return (
+      <Screen>
+        <FlowHeader title={name} onBack={() => router.back()} />
         <EmptyState
           title={t('states.not-found.title')}
           body={t('states.not-found.body')}
           icon="store"
           tone="lavender"
         />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <PhotoHero image={banner} height={200} />
+
+      {/* The logo overlaps the photo, exactly as in the blueprint. */}
+      <View style={styles.identity}>
+        <View style={styles.logoRing}>
+          <IconTile
+            icon="store"
+            imageUrl={logoUrl ?? undefined}
+            size={72}
+            tone={tone === 'sky' ? 'sky' : (tone as IconTileTone)}
+          />
+        </View>
+        <View style={styles.identityCopy}>
+          <View style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={2}>
+              {business.name}
+            </Text>
+            {isPartner ? <Badge label={t('business.partner')} tone="primary" /> : null}
+          </View>
+          {categoryLine ? <Text style={styles.categoryLine}>{categoryLine}</Text> : null}
+          {tagline ? (
+            <Text style={styles.tagline} numberOfLines={2}>
+              {tagline}
+            </Text>
+          ) : null}
+          <View style={styles.metaRow}>
+            <MapPin size={13} color={colors.ink} />
+            <Text style={styles.meta} numberOfLines={1}>
+              {locations.length > 1
+                ? t('business.availableAtAllBranches')
+                : location ?? t('business.availableAtAllBranches')}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <SectionHeader
+        title={t('business.featuredProducts')}
+        actionLabel={
+          offersMatching.length > PRODUCTS_PER_PAGE
+            ? showAll
+              ? t('common.showLess')
+              : t('common.seeAll')
+            : undefined
+        }
+        onAction={
+          offersMatching.length > PRODUCTS_PER_PAGE ? () => setShowAll((current) => !current) : undefined
+        }
+        splash
+      />
+      {offersLoading && offersMatching.length === 0 ? (
+        <Card style={styles.section}>
+          <Text style={styles.body}>{t('common.loading')}</Text>
+        </Card>
+      ) : offersMatching.length === 0 ? (
+        <EmptyState
+          title={t('home.noOffers')}
+          body={t('home.noOffersBody')}
+          icon="gift"
+          tone="lavender"
+        />
       ) : (
-        <>
-          {business.banner_url ? (
-            <Card tone="surface" padded={false} style={styles.banner}>
-              <Image
-                source={business.banner_url}
-                style={styles.bannerImage}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-                transition={160}
-              />
-            </Card>
-          ) : null}
-
-          <Card tone={tone === 'sky' ? 'sky' : tone}>
-            <View style={styles.heroRow}>
-              <IconTile
-                icon="store"
-                imageUrl={logoUrl ?? undefined}
-                size={72}
-                tone={tone === 'sky' ? 'sky' : (tone as IconTileTone)}
-              />
-              <View style={styles.heroCopy}>
-                <View style={styles.nameRow}>
-                  <Text style={styles.name} numberOfLines={2}>
-                    {business.name}
-                  </Text>
-                  {isPartner ? <Badge label={t('business.partner')} tone="primary" /> : null}
-                </View>
-                {location ? (
-                  <View style={styles.metaRow}>
-                    <MapPin size={12} color={colors.ink} />
-                    <Text style={styles.meta} numberOfLines={1}>
-                      {location}
-                    </Text>
-                  </View>
-                ) : null}
-                <Text style={styles.giftCount}>
-                  {business.gift_count === 1
-                    ? t('business.oneGift')
-                    : t('business.manyGifts', { count: business.gift_count })}
-                </Text>
-              </View>
-            </View>
-          </Card>
-
-          {isPartner ? (
-            <Card tone="gold" style={styles.partnerNote}>
-              <Text style={styles.partnerNoteTitle}>{t('business.partnerGift')}</Text>
-              <Text style={styles.partnerNoteBody}>{t('business.partnerGiftBody')}</Text>
-            </Card>
-          ) : null}
-
-          {business.description ? (
-            <Card style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('business.about')}</Text>
-              <Text style={styles.body}>{business.description}</Text>
-            </Card>
-          ) : null}
-
-          {bestBundle && bestSavingPercent > 0 ? (
-            <Card tone="teal" style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('business.youSave')}</Text>
-              <Text style={styles.body}>
-                {t('business.saveBest', { percent: bestSavingPercent })}
-              </Text>
-              {bestPerUse !== null ? (
-                <Text style={styles.body}>
-                  {t('discovery.perUse', {
-                    amount: formatMoney(bestPerUse, i18n.language === 'ar' ? 'ar' : 'en'),
-                  })}
-                </Text>
-              ) : null}
-            </Card>
-          ) : null}
-          <SectionHeader title={t('business.offers', { defaultValue: t('business.giftCards') })} splash />
-          {offersLoading && offersMatching.length === 0 ? (
-            <SkeletonList rows={2} />
-          ) : offersMatching.length === 0 ? (
-            <EmptyState
-              title={t('home.noOffers')}
-              body={t('home.noOffersBody')}
-              icon="gift"
-              tone="lavender"
+        <View style={styles.grid}>
+          {visibleOffers.map((offer) => (
+            <ProductTile
+              key={offer.id}
+              offer={offer}
+              onPress={() => pushOnce(giftHref(offer))}
             />
-          ) : (
-            <View style={styles.list}>
-              {page.visible.map((offer, index) => (
-                <OfferCard
-                  key={offer.id}
-                  offer={offer}
-                  index={index}
-                  vendorLink={false}
-                  onPress={() => router.push(giftHref(offer) as never)}
-                />
-              ))}
-            </View>
-          )}
-          {page.hasMore ? <ShowMore expanded={page.expanded} onPress={page.toggle} /> : null}
-
-          {!isPartner && locations.length > 0 ? (
-            <>
-              <SectionHeader title={t('business.locations')} />
-              <View style={styles.list}>
-                {locations.map((item) => (
-                  <Card key={item.id} style={styles.location}>
-                    <View style={styles.locationTop}>
-                      <Text style={styles.locationArea}>{item.area}</Text>
-                      <Badge label={item.hours} tone="success" />
-                    </View>
-                    <Text style={styles.locationAddress}>{item.address}</Text>
-                    <Text
-                      style={styles.locationLink}
-                      onPress={() => openMaps(item.address || item.area)}
-                    >
-                      {t('business.openMaps')} →
-                    </Text>
-                  </Card>
-                ))}
-              </View>
-            </>
-          ) : null}
-
-          {primary ? (
-            <Button
-              label={t('gift.buyNow')}
-              fullWidth
-              onPress={() => router.push(giftHref(primary) as never)}
-            />
-          ) : null}
-        </>
+          ))}
+        </View>
       )}
+
+      {isPartner ? (
+        <Card tone="gold" style={styles.section}>
+          <Text style={styles.sectionTitle}>{t('business.partnerGift')}</Text>
+          <Text style={styles.body}>{t('business.partnerGiftBody')}</Text>
+        </Card>
+      ) : null}
+
+      {business.description ? (
+        <Card style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            {t('business.about')} {business.name}
+          </Text>
+          <Text style={styles.body}>{business.description}</Text>
+        </Card>
+      ) : null}
+
+      {!isPartner && locations.length > 0 ? (
+        <>
+          <SectionHeader title={t('business.locations')} splash />
+          <View style={styles.list}>
+            {locations.map((item) => (
+              <Card key={item.id} style={styles.location}>
+                <View style={styles.locationTop}>
+                  <Text style={styles.locationArea}>{item.area}</Text>
+                  <Badge label={item.hours} tone="success" />
+                </View>
+                <Text style={styles.locationAddress}>{item.address}</Text>
+                <Text
+                  style={styles.locationLink}
+                  onPress={() => openMaps(item.address || item.area)}
+                >
+                  {t('business.openMaps')} →
+                </Text>
+              </Card>
+            ))}
+          </View>
+        </>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = themedStyles(() => ({
-  loader: { marginTop: spacing.xxl },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  heroCopy: { flex: 1, gap: 3 },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    marginTop: -44,
+    paddingHorizontal: spacing.xs,
+  },
+  logoRing: {
+    padding: 4,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.border,
+  },
+  identityCopy: { flex: 1, gap: 2, paddingTop: 32 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
-  name: { fontFamily: fonts.extrabold, fontSize: fontSizes.xl, color: colors.text, flexShrink: 1 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  meta: { fontFamily: fonts.medium, fontSize: fontSizes.xs, color: colors.textMuted },
-  dot: { color: colors.textMuted, fontSize: fontSizes.xs },
-  giftCount: { fontFamily: fonts.semibold, fontSize: fontSizes.xs, color: colors.textMuted },
-  partnerNote: { gap: spacing.xs },
-  partnerNoteTitle: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
-  partnerNoteBody: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted, lineHeight: 19 },
+  name: { fontFamily: fonts.extrabold, fontSize: fontSizes.xxl, color: colors.text, flexShrink: 1 },
+  categoryLine: { fontFamily: fonts.medium, fontSize: fontSizes.sm, color: colors.textMuted },
+  tagline: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.sm,
+    color: colors.text,
+    lineHeight: 19,
+  },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  meta: { fontFamily: fonts.medium, fontSize: fontSizes.xs, color: colors.textMuted, flexShrink: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   section: { gap: spacing.sm },
   sectionTitle: { fontFamily: fonts.bold, fontSize: fontSizes.lg, color: colors.text },
   body: { fontFamily: fonts.regular, fontSize: fontSizes.md, color: colors.textMuted, lineHeight: 21 },
   list: { gap: spacing.sm },
   location: { gap: spacing.xs },
-  locationTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  locationTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   locationArea: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
   locationAddress: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
-  locationLink: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.tealDark, marginTop: spacing.xs },
-  banner: { padding: 0, overflow: 'hidden', height: 150 },
-  bannerImage: { width: '100%', height: '100%' },
+  locationLink: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.sm,
+    color: colors.tealDark,
+    marginTop: spacing.xs,
+  },
 }));

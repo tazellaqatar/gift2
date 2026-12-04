@@ -70,7 +70,7 @@ export default function CustomerTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: t('nav.explore'),
+          title: t('nav.home'),
           tabBarIcon: exploreIcon,
         }}
       />
@@ -84,7 +84,7 @@ export default function CustomerTabsLayout() {
       <Tabs.Screen
         name="market"
         options={{
-          title: t('nav.market'),
+          title: t('nav.explore'),
           tabBarIcon: marketIcon,
           tabBarLabelStyle: styles.marketLabel,
         }}

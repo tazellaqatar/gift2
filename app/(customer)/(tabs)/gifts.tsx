@@ -10,17 +10,15 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
-import { MapPin } from 'lucide-react-native';
+import { MapPin, Wallet } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { BadgeTone } from '@/src/components/Badge';
-import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { Chip } from '@/src/components/Chip';
 import { EmptyState } from '@/src/components/EmptyState';
 import { GiftCardVisual } from '@/src/components/GiftCardVisual';
 import { GuestGate } from '@/src/components/GuestGate';
-import { PosterCard } from '@/src/components/PosterCard';
 import { PageHeader } from '@/src/components/PageHeader';
 import { Screen } from '@/src/components/Screen';
 import { SectionHeader } from '@/src/components/SectionHeader';
@@ -47,18 +45,17 @@ import type { BusinessLocation, GiftCard } from '@/src/lib/types';
 import { CARD_STATUS_TONE } from '@/src/lib/status';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
-type Filter = 'all' | 'store_credit' | 'gift_cards' | 'bundles' | 'sent';
+type Filter = 'all' | 'active' | 'used' | 'expired';
 
-// The wallet is filtered by what the balance is, not by who sent it: a prepaid
-// wallet is organised around “where can I spend this”.
-const FILTERS: Filter[] = ['all', 'store_credit', 'gift_cards', 'bundles', 'sent'];
+// The blueprint's four wallet filters: everything, what can still be spent,
+// what has been used up, and what lapsed before it was used.
+const FILTERS: Filter[] = ['all', 'active', 'used', 'expired'];
 
 const FILTER_LABEL: Record<Filter, string> = {
-  all: 'gifts.allBalances',
-  store_credit: 'gifts.storeCredit',
-  gift_cards: 'gifts.giftCards',
-  bundles: 'gifts.bundles',
-  sent: 'gifts.sent',
+  all: 'gifts.all',
+  active: 'gifts.active',
+  used: 'gifts.usedFilter',
+  expired: 'gifts.expired',
 };
 
 export default function GiftsScreen() {
@@ -84,21 +81,23 @@ export default function GiftsScreen() {
     [cards],
   );
 
+  // Every balance is listed, including the gifts that were sent, so the four
+  // blueprint filters never hide a card the customer owns.
   const visible = useMemo(() => {
-    if (filter === 'sent') return sentCards;
-    if (filter === 'store_credit') {
-      return receivedCards.filter((card) => card.product_kind === 'store_credit');
-    }
-    if (filter === 'bundles') {
-      return receivedCards.filter((card) => card.product_kind === 'bundle');
-    }
-    if (filter === 'gift_cards') {
-      return receivedCards.filter(
-        (card) => card.product_kind !== 'bundle' && card.product_kind !== 'store_credit',
+    if (filter === 'active') {
+      return cards.filter(
+        (card) =>
+          card.status !== 'redeemed' && card.status !== 'expired' && card.status !== 'voided',
       );
     }
-    return receivedCards;
-  }, [filter, receivedCards, sentCards]);
+    if (filter === 'used') {
+      return cards.filter((card) => card.status === 'redeemed');
+    }
+    if (filter === 'expired') {
+      return cards.filter((card) => card.status === 'expired' || card.status === 'voided');
+    }
+    return cards;
+  }, [cards, filter]);
 
   // Keep sent cards visible in the list for history; canRedeem() blocks them.
   const usable = useMemo(
@@ -218,42 +217,43 @@ export default function GiftsScreen() {
         <ActivityIndicator color={colors.teal} style={styles.loader} />
       ) : (
         <>
-          <PosterCard
-            tone="teal"
-            tag={t('gifts.title')}
-            icon="wallet"
-            artHeight={100}
-            title={availableTotal > 0 ? formatMoney(availableTotal, lang) : String(usableCards.length)}
-            titleStyle={styles.summaryAmount}
-            subtitle={availableTotal > 0 ? t('gifts.availableInWallet') : t('gifts.activeGiftCardsCount')}
-            footer={
-              <View style={styles.summaryFooter}>
-                {savedTotal > 0 ? (
-                  <View style={styles.savingsPill}>
-                    <Text style={styles.savingsPillText}>
-                      {t('gifts.savedSoFar', { amount: formatMoney(savedTotal, lang) })}
-                    </Text>
-                  </View>
-                ) : null}
-                <View style={styles.summaryStats}>
-                  <View style={styles.stat}>
-                    <Text style={styles.statValue}>{readyCount}</Text>
-                    <Text style={styles.statLabel}>{t('gifts.toUse')}</Text>
-                  </View>
-                  <View style={styles.statDivider} />
-                  <View style={styles.stat}>
-                    <Text style={styles.statValue}>{sentCards.length}</Text>
-                    <Text style={styles.statLabel}>{t('gifts.sent')}</Text>
-                  </View>
-                  <View style={styles.statDivider} />
-                  <View style={styles.stat}>
-                    <Text style={styles.statValue}>{usedCards.length}</Text>
-                    <Text style={styles.statLabel}>{t('gifts.used')}</Text>
-                  </View>
-                </View>
+          {/* The blueprint's wallet header: the total value and how many
+              products sit behind it. */}
+          <Card tone="teal" style={styles.totalCard}>
+            <View style={styles.totalRow}>
+              <View style={styles.totalCopy}>
+                <Text style={styles.totalLabel}>{t('gifts.totalValue')}</Text>
+                <Text style={styles.totalAmount}>{formatMoney(availableTotal, lang)}</Text>
+                <Text style={styles.totalMeta}>
+                  {t('gifts.acrossProducts', { count: usableCards.length })}
+                </Text>
               </View>
-            }
-          />
+              <Wallet size={36} color={colors.ink} />
+            </View>
+            {savedTotal > 0 ? (
+              <View style={styles.savingsPill}>
+                <Text style={styles.savingsPillText}>
+                  {t('gifts.savedSoFar', { amount: formatMoney(savedTotal, lang) })}
+                </Text>
+              </View>
+            ) : null}
+            <View style={styles.summaryStats}>
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{readyCount}</Text>
+                <Text style={styles.statLabel}>{t('gifts.toUse')}</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{sentCards.length}</Text>
+                <Text style={styles.statLabel}>{t('gifts.sent')}</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{usedCards.length}</Text>
+                <Text style={styles.statLabel}>{t('gifts.used')}</Text>
+              </View>
+            </View>
+          </Card>
 
           <ScrollView
             horizontal
@@ -388,11 +388,6 @@ export default function GiftsScreen() {
                 <Text style={styles.transactionsText}>
                   {t('gifts.transactionsCount', { count: entries.length })}
                 </Text>
-                <Button
-                  label={t('gifts.viewTransactions')}
-                  variant="secondary"
-                  onPress={() => router.push('/(customer)/gifts/transactions')}
-                />
               </Card>
             </>
           ) : null}
@@ -564,6 +559,17 @@ const styles = themedStyles(() => ({
     fontSize: fontSizes.hero,
     color: colors.text,
   },
+  totalCard: { gap: spacing.sm },
+  totalRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  totalCopy: { flex: 1, gap: 0 },
+  totalLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.text },
+  totalAmount: {
+    fontFamily: fonts.extrabold,
+    fontSize: fontSizes.hero,
+    color: colors.text,
+  },
+  totalMeta: { fontFamily: fonts.medium, fontSize: fontSizes.xs, color: colors.text },
+  statTotal: { borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.sm },
   summaryFooter: { gap: spacing.sm },
   savingsPill: {
     alignSelf: 'flex-start',

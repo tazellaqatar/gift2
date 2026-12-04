@@ -1,6 +1,6 @@
-import React from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Alert, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '@/src/components/Avatar';
@@ -9,12 +9,12 @@ import { Card } from '@/src/components/Card';
 import { GuestGate } from '@/src/components/GuestGate';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { ListRow } from '@/src/components/ListRow';
-import { PageHeader } from '@/src/components/PageHeader';
 import { Screen } from '@/src/components/Screen';
 import { useAuth } from '@/src/lib/auth';
+import { countUnreadNotifications } from '@/src/lib/data';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { getLegalBundle } from '@/src/legal';
-import { setLanguage, type Language } from '@/src/i18n';
+
 import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
 
 export default function ProfileScreen() {
@@ -22,16 +22,24 @@ export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const legal = getLegalBundle(i18n.language === 'ar' ? 'ar' : 'en').ui;
   const { user, signOut } = useAuth();
+  const [unread, setUnread] = useState(0);
+
+  // The notification badge on the account list follows the same count as the
+  // bell on Home, so the two never disagree.
+  useFocusEffect(
+    useCallback(() => {
+      if (!user) {
+        setUnread(0);
+        return;
+      }
+      countUnreadNotifications()
+        .then(setUnread)
+        .catch(() => setUnread(0));
+    }, [user]),
+  );
 
   const name = (user?.user_metadata?.full_name as string | undefined) ?? t('common.appName');
   const email = user?.email ?? t('auth.demoHint');
-
-  async function changeLanguage(lang: Language) {
-    await setLanguage(lang);
-    if (Platform.OS !== 'web' && lang === 'ar') {
-      Alert.alert(t('common.done'), t('account.rtlReloadHint'));
-    }
-  }
 
   function confirmSignOut() {
     Alert.alert(t('profile.logoutTitle'), t('profile.logoutBody'), [
@@ -53,43 +61,67 @@ export default function ProfileScreen() {
 
   return (
     <Screen tabbed>
-      <PageHeader
-        title={t('profile.title')}
-        subtitle={t('profile.subtitle')}
-        right={<LanguageToggle />}
-        splash
-      />
-
-      <Card tone="pink" style={styles.identity}>
-        <View style={styles.identityRow}>
-          <Avatar name={name} size={68} tone="lavender" />
-          <View style={styles.identityCopy}>
-            <Text style={styles.name} numberOfLines={1}>
-              {name}
-            </Text>
-            <Text style={styles.email} numberOfLines={1}>
-              {email}
-            </Text>
-          </View>
+      <View style={styles.headerRow}>
+        <View style={styles.headerCopy}>
+          <Text style={styles.title}>{t('profile.title')}</Text>
+          <Text style={styles.subtitle}>{t('profile.subtitle')}</Text>
         </View>
+        <LanguageToggle />
+      </View>
+
+      {/* The blueprint puts the person first: a centred picture, name, email. */}
+      <View style={styles.identity}>
+        <Avatar name={name} size={84} tone="pink" />
+        <Text style={styles.name} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={styles.email} numberOfLines={1}>
+          {email}
+        </Text>
         <Button
           label={t('profile.editProfile')}
           variant="secondary"
+          fullWidth={false}
           onPress={() => router.push('/(customer)/profile/edit')}
+        />
+      </View>
+
+      <Card>
+        <ListRow
+          icon="wallet"
+          tone="teal"
+          title={t('profile.myWallet')}
+          onPress={() => router.push('/(customer)/(tabs)/gifts')}
+        />
+        <ListRow
+          icon="bell"
+          tone="gold"
+          title={t('profile.notifications')}
+          value={unread > 0 ? String(unread) : undefined}
+          onPress={() => router.push('/(customer)/notifications')}
+        />
+        <ListRow
+          icon="users"
+          tone="lavender"
+          title={t('profile.recipients')}
+          onPress={() => router.push('/(customer)/profile/recipients')}
+        />
+        <ListRow
+          icon="mapPin"
+          tone="pink"
+          title={t('profile.addresses')}
+          last
+          onPress={() => router.push('/(customer)/profile/addresses')}
         />
       </Card>
 
       <Card>
         <ListRow
-          icon="user"
+          icon="settings"
           tone="teal"
-          title={t('profile.personalInfo')}
-          last
-          onPress={() => router.push('/(customer)/profile/personal')}
+          title={t('profile.settings')}
+          onPress={() => router.push('/(customer)/profile/preferences')}
         />
-      </Card>
-
-      <Card>
         <ListRow
           icon="globe"
           tone="lavender"
@@ -98,25 +130,13 @@ export default function ProfileScreen() {
           onPress={() => router.push('/(customer)/profile/language')}
         />
         <ListRow
-          icon="settings"
-          tone="teal"
-          title={t('profile.preferences')}
-          onPress={() => router.push('/(customer)/profile/preferences')}
-        />
-        <ListRow
-          icon="settings"
-          tone="pink"
-          title={t('profile.notifications')}
-          onPress={() => router.push('/(customer)/notifications/preferences')}
-        />
-        <ListRow
-          icon="bell"
-          tone="gold"
+          icon="lock"
+          tone="sky"
           title={t('profile.security')}
           onPress={() => router.push('/(customer)/profile/security')}
         />
         <ListRow
-          icon="lock"
+          icon="shield"
           tone="teal"
           title={t('profile.privacy')}
           last
@@ -126,16 +146,10 @@ export default function ProfileScreen() {
 
       <Card>
         <ListRow
-          icon="gift"
-          tone="sky"
-          title={t('tutorial.howItWorks')}
-          subtitle={t('tutorial.howItWorksBody')}
-          onPress={() => router.push('/(customer)/tutorial')}
-        />
-        <ListRow
-          icon="shield"
-          tone="teal"
+          icon="message"
+          tone="gold"
           title={t('profile.support')}
+          subtitle={t('support.subtitle')}
           onPress={() => router.push('/(customer)/support')}
         />
         <ListRow
@@ -148,34 +162,10 @@ export default function ProfileScreen() {
           icon="justBecause"
           tone="lavender"
           title={t('profile.about')}
+          last
           onPress={() => router.push('/(customer)/info/about')}
         />
-        <ListRow
-          icon="message"
-          tone="gold"
-          title={t('profile.version')}
-          value="1.0.0"
-          last
-          onPress={() => router.push('/(customer)/info/version')}
-        />
       </Card>
-
-      <View style={styles.languageRow}>
-        <Button
-          label={t('account.english')}
-          variant={i18n.language === 'ar' ? 'secondary' : 'primary'}
-          fullWidth={false}
-          style={styles.languageButton}
-          onPress={() => changeLanguage('en')}
-        />
-        <Button
-          label={t('account.arabic')}
-          variant={i18n.language === 'ar' ? 'primary' : 'secondary'}
-          fullWidth={false}
-          style={styles.languageButton}
-          onPress={() => changeLanguage('ar')}
-        />
-      </View>
 
       <Button label={t('profile.logout')} variant="secondary" onPress={confirmSignOut} />
       <Button
@@ -188,24 +178,23 @@ export default function ProfileScreen() {
 }
 
 const styles = themedStyles(() => ({
-  identity: { gap: spacing.md },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  identityCopy: { flex: 1, gap: 2 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headerCopy: { flex: 1, gap: 2 },
+  title: {
+    fontFamily: fonts.extrabold,
+    fontSize: fontSizes.xxl,
+    color: colors.text,
+    letterSpacing: -0.4,
+  },
+  subtitle: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
+  identity: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm },
   name: {
     fontFamily: fonts.extrabold,
     fontSize: fontSizes.xl,
     color: colors.text,
+    marginTop: spacing.xs,
   },
-  email: {
-    fontFamily: fonts.regular,
-    fontSize: fontSizes.sm,
-    color: colors.textMuted,
-  },
-  demo: {
-    fontFamily: fonts.regular,
-    fontSize: fontSizes.xs,
-    color: colors.textMuted,
-  },
+  email: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
   languageRow: { flexDirection: 'row', gap: spacing.sm },
   languageButton: { flex: 1 },
 }));

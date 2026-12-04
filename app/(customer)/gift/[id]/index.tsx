@@ -9,17 +9,17 @@ import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { EmptyState } from '@/src/components/EmptyState';
 import { FlowHeader } from '@/src/components/FlowHeader';
-import { IconTile, type IconTileTone } from '@/src/components/IconTile';
+import { GiftSkeleton } from '@/src/components/Skeleton';
 import { ListRow } from '@/src/components/ListRow';
 import { Money } from '@/src/components/Money';
+import { PhotoHero } from '@/src/components/PhotoHero';
 import { Screen } from '@/src/components/Screen';
-import { GiftSkeleton } from '@/src/components/Skeleton';
 import { formatDate } from '@/src/lib/time';
 import { formatMoney } from '@/src/lib/money';
+import { offerPhoto } from '@/src/lib/category-art';
 import {
   offerBusinessId,
   offerBusinessName,
-  offerIcon,
   offerImage,
   offerIsFixedAmount,
   offerKindLabelKey,
@@ -27,7 +27,6 @@ import {
   offerStartingPriceMinor,
   offerSavingMinor,
   offerTitle,
-  offerTone,
 } from '@/src/lib/catalog';
 import { getOffer, peekOffer } from '@/src/lib/data';
 import { useAuth } from '@/src/lib/auth';
@@ -35,7 +34,7 @@ import { pushOnce } from '@/src/lib/navigation';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { useGiftDraft } from '@/src/lib/gift-draft';
 import { isSessionOffer } from '@/src/lib/sessions';
-import type { AccentTone, Offer } from '@/src/lib/types';
+import type { Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
 export default function GiftDetailScreen() {
@@ -66,7 +65,10 @@ export default function GiftDetailScreen() {
   if (loading) {
     return (
       <Screen>
-        <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
+        <FlowHeader
+          title={headerTitle}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
+        />
         <GiftSkeleton />
       </Screen>
     );
@@ -75,7 +77,10 @@ export default function GiftDetailScreen() {
   if (error) {
     return (
       <Screen>
-        <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
+        <FlowHeader
+          title={headerTitle}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
+        />
         <EmptyState
           title={t('states.error.title')}
           body={t('states.error.body')}
@@ -90,7 +95,10 @@ export default function GiftDetailScreen() {
   if (!offer) {
     return (
       <Screen>
-        <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
+        <FlowHeader
+          title={headerTitle}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
+        />
         <EmptyState
           title={t('states.not-found.title')}
           body={t('states.not-found.body')}
@@ -102,7 +110,6 @@ export default function GiftDetailScreen() {
   }
 
   const title = offerTitle(offer, i18n.language);
-  const tone = offerTone(offer) as AccentTone;
   const packages = offerPackages(offer);
   const isExperience = offer.fulfilment_type === 'experience';
   const isBundle = offer.product_kind === 'bundle';
@@ -137,101 +144,100 @@ export default function GiftDetailScreen() {
 
   return (
     <Screen>
-      <FlowHeader title={headerTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
+      {/* The photo carries the way back, exactly as in the blueprint. */}
+      <PhotoHero image={offerPhoto(offer) ?? offerImage(offer)} height={210} />
 
-      <Card tone={tone === 'sky' ? 'sky' : tone}>
-        <View style={styles.heroTop}>
-          <IconTile
-            icon={offerIcon(offer)}
-            imageUrl={offerImage(offer)}
-            size={72}
-            tone={tone as IconTileTone}
+      <View style={styles.identity}>
+        <Text style={styles.title}>{title}</Text>
+        <Pressable
+          onPress={() => {
+            const businessId = offerBusinessId(offer);
+            if (businessId) pushOnce(`/(customer)/business/${businessId}`);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={offerBusinessName(offer, title)}
+          hitSlop={6}
+          style={styles.vendorPress}
+        >
+          <Text style={styles.vendor}>{offerBusinessName(offer, title)}</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.priceRow}>
+        <View style={styles.priceCopy}>
+          {isBundle && regularTotal > bundlePrice ? (
+            <Text style={styles.regularPrice}>{formatMoney(regularTotal, lang)}</Text>
+          ) : null}
+          <Money minor={bundlePrice} style={styles.amount} />
+        </View>
+        {isBundle && (offer.savings_percent ?? 0) > 0 ? (
+          <Badge
+            label={t('gift.savePercent', { percent: Math.round(offer.savings_percent ?? 0) })}
+            tone="success"
           />
-          <View style={styles.heroCopy}>
-            <Text style={styles.title}>{title}</Text>
-            <Pressable
-              onPress={() => {
-                const businessId = offerBusinessId(offer);
-                if (businessId) pushOnce(`/(customer)/business/${businessId}`);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={offerBusinessName(offer, title)}
-              hitSlop={6}
-            >
-              <Text style={styles.vendor}>{offerBusinessName(offer, title)}</Text>
-            </Pressable>
-          </View>
+        ) : (
+          <Badge label={kindLabel} tone="primary" />
+        )}
+      </View>
+
+      <View style={styles.metaRow}>
+        <View style={styles.metaPill}>
+          <Ticket size={13} color={colors.ink} />
+          <Text style={styles.metaText}>
+            {offer.valid_until
+              ? t('gift.validUntil', { date: formatDate(offer.valid_until, i18n.language) })
+              : t('gift.noExpiry')}
+          </Text>
         </View>
         {offer.location ? (
-          <View style={styles.metaRow}>
-            <View style={styles.metaPill}>
-              <MapPin size={13} color={colors.ink} />
-              <Text style={styles.metaText}>{offer.location}</Text>
-            </View>
+          <View style={styles.metaPill}>
+            <MapPin size={13} color={colors.ink} />
+            <Text style={styles.metaText} numberOfLines={1}>
+              {offer.location}
+            </Text>
           </View>
         ) : null}
-      </Card>
+      </View>
 
+      {isBundle ? (
+        <Card tone="teal" style={styles.section}>
+          <Text style={styles.sectionTitle}>{t('business.youSave')}</Text>
+          <Text style={styles.body}>
+            {t('gift.bundleNote', { count: bundleQuantity })}
+            {bundleQuantity > 0
+              ? ` · ${t('gift.perUse', {
+                  amount: formatMoney(Math.round(bundlePrice / bundleQuantity), lang),
+                })}`
+              : ''}
+          </Text>
+          {savingMinor > 0 ? (
+            <Text style={styles.body}>
+              {t('gift.bundleSavingsLine', { amount: formatMoney(savingMinor, lang) })}
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {isExperience && packages.length > 0 ? (
+        <Text style={styles.packageCount}>
+          {t('gift.packagesAvailable', { count: packages.length })}
+        </Text>
+      ) : null}
+
+      {isSessionOffer(offer) ? (
+        <Card tone="teal" style={styles.sessionNote}>
+          <Ticket size={16} color={colors.ink} />
+          <Text style={styles.sessionNoteText}>
+            {t('sessions.offerNote', {
+              count: packages[0]?.session_count ?? offer.session_count ?? 1,
+            })}
+          </Text>
+        </Card>
+      ) : null}
 
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>{t('gift.about')}</Text>
         <Text style={styles.body}>{offer.description}</Text>
-        <View style={styles.amountRow}>
-          <Text style={styles.from}>{t('common.from')}</Text>
-          <Money minor={offerStartingPriceMinor(offer)} style={styles.amount} />
-        </View>
-        {isBundle && regularTotal > bundlePrice ? (
-          <View style={styles.bundleRow}>
-            <View style={styles.bundlePrices}>
-              <Text style={styles.bundleRegular}>{formatMoney(regularTotal, lang)}</Text>
-              <Money minor={bundlePrice} style={styles.bundlePrice} />
-            </View>
-            <View style={styles.savingStack}>
-              <Badge
-                label={t('gift.savePercent', {
-                  percent: Math.round(offer.savings_percent ?? 0),
-                })}
-                tone="success"
-              />
-              {savingMinor > 0 ? (
-                <Text style={styles.savingAmount}>
-                  {t('gift.bundleSavingsLine', { amount: formatMoney(savingMinor, lang) })}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        ) : null}
-        {isBundle ? (
-          <Text style={styles.bundleNote}>
-            {t('gift.bundleNote', { count: bundleQuantity })}
-            {bundleQuantity > 0
-              ? ` · ${t('gift.perUse', { amount: formatMoney(Math.round(bundlePrice / bundleQuantity), lang) })}`
-              : ''}
-          </Text>
-        ) : null}
-        {isExperience && packages.length > 0 ? (
-          <Text style={styles.packageCount}>
-            {t('gift.packagesAvailable', { count: packages.length })}
-          </Text>
-        ) : null}
-        {isSessionOffer(offer) ? (
-          <Card tone="teal" style={styles.sessionNote}>
-            <Ticket size={16} color={colors.ink} />
-            <Text style={styles.sessionNoteText}>
-              {t('sessions.offerNote', {
-                count: packages[0]?.session_count ?? offer.session_count ?? 1,
-              })}
-            </Text>
-          </Card>
-        ) : null}
-        <Badge
-          label={
-            offer.valid_until
-              ? t('gift.validUntil', { date: formatDate(offer.valid_until, i18n.language) })
-              : t('gift.noExpiry')
-          }
-          tone="success"
-        />
       </Card>
 
       <Card style={styles.section}>
@@ -269,12 +275,7 @@ export default function GiftDetailScreen() {
         />
       </Card>
 
-      <Card tone="lavender" style={styles.kindCard}>
-        <Text style={styles.kindLabel}>{kindLabel}</Text>
-        <Text style={styles.body}>{t('gift.selfHint')}</Text>
-      </Card>
-
-      <Button label={t('gift.buyForMyself')} onPress={() => startGift(true)} />
+      <Button label={t('gift.addToWallet')} onPress={() => startGift(true)} />
       <Button
         label={t('gift.sendAsGift')}
         variant="secondary"
@@ -285,20 +286,34 @@ export default function GiftDetailScreen() {
 }
 
 const styles = themedStyles(() => ({
-  loader: { marginTop: spacing.xxl },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  heroCopy: { flex: 1, gap: 2 },
+  identity: { gap: 2, marginTop: -spacing.xs },
   title: {
     fontFamily: fonts.extrabold,
-    fontSize: fontSizes.xl,
+    fontSize: fontSizes.xxl,
     color: colors.text,
+    letterSpacing: -0.4,
   },
+  vendorPress: { alignSelf: 'flex-start' },
   vendor: {
-    fontFamily: fonts.regular,
+    fontFamily: fonts.semibold,
     fontSize: fontSizes.sm,
-    color: colors.textMuted,
+    color: colors.tealDark,
   },
-  metaRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  priceCopy: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  regularPrice: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.md,
+    color: colors.textMuted,
+    textDecorationLine: 'line-through',
+  },
+  amount: { fontSize: fontSizes.display - 8, color: colors.text },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   metaPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -308,14 +323,15 @@ const styles = themedStyles(() => ({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 3,
   },
   metaText: {
     fontFamily: fonts.semibold,
     fontSize: fontSizes.xs,
     color: colors.text,
   },
-  section: { gap: spacing.sm },  sectionTitle: {
+  section: { gap: spacing.sm },
+  sectionTitle: {
     fontFamily: fonts.bold,
     fontSize: fontSizes.lg,
     color: colors.text,
@@ -326,39 +342,6 @@ const styles = themedStyles(() => ({
     color: colors.textMuted,
     lineHeight: 21,
   },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: spacing.xs },
-  savingStack: { alignItems: 'flex-end', gap: 4 },
-  savingAmount: {
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.xs,
-    color: colors.text,
-  },
-  kindCard: { gap: spacing.xs },
-  kindLabel: {
-    fontFamily: fonts.extrabold,
-    fontSize: fontSizes.sm,
-    color: colors.text,
-  },
-  bundleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  bundlePrices: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  bundleRegular: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.md,
-    color: colors.textMuted,
-    textDecorationLine: 'line-through',
-  },
-  bundlePrice: { fontSize: fontSizes.xl, color: colors.text },
-  bundleNote: {
-    fontFamily: fonts.regular,
-    fontSize: fontSizes.sm,
-    color: colors.textMuted,
-  },
   packageCount: {
     fontFamily: fonts.regular,
     fontSize: fontSizes.xs,
@@ -366,10 +349,4 @@ const styles = themedStyles(() => ({
   },
   sessionNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   sessionNoteText: { flex: 1, fontSize: fontSizes.sm, color: colors.text, lineHeight: 19 },
-  from: {
-    fontFamily: fonts.medium,
-    fontSize: fontSizes.sm,
-    color: colors.textMuted,
-  },
-  amount: { fontSize: fontSizes.lg, color: colors.text },
 }));

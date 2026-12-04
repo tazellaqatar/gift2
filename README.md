@@ -62,6 +62,15 @@ When those values are present the app switches from demo data to real Supabase
 queries and auth. Never put secret keys in `.env` — the anon key is public, the
 service role key is not.
 
+## Deploy (Vercel + Supabase)
+
+The site in `web/` deploys to Vercel with `web` as the project root, against a
+Supabase project you create. A clone ships no links to either: `eas.json` no
+longer contains a Supabase project or site URL, so the values are set in Vercel
+and EAS environments. The full setup (project creation, `supabase link`,
+`db push`, environment variables, cron, domains and the mobile app) is in
+[docs/deploy/vercel-and-supabase.md](docs/deploy/vercel-and-supabase.md).
+
 ## Apply the database
 
 The migrations are numbered and must run in order:

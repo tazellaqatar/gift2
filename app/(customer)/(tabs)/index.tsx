@@ -1,46 +1,72 @@
 // app/(customer)/(tabs)/index.tsx
-// The personal home.
-//
-// The marketplace has its own tab, so this page is only about what the customer
-// already has: the wallet balance, the saving they have built up, their group
-// gift if one is open, and the way to send a gift. Everything for sale lives on
-// the Marketplace tab, so this page never reads like a shop.
+// Home, built from the wallet-first blueprint: the wordmark, a good morning,
+// the search bar, the wallet, circular categories, featured offers and the
+// businesses around you. Everything for sale also lives on Explore; this page
+// opens with what the customer already has.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, Gift, Globe, Heart, Wallet } from 'lucide-react-native';
+import { Bell, Gift, Heart, Wallet } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AnnouncementBanner } from '@/src/components/AnnouncementBanner';
 import { Avatar } from '@/src/components/Avatar';
+import { BasketPickerModal } from '@/src/components/BasketPickerModal';
 import { Badge } from '@/src/components/Badge';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
+import { CategoryCircle } from '@/src/components/CategoryCircle';
 import { GiftingBand } from '@/src/components/DiscoveryCards';
+import { MerchantTile } from '@/src/components/MerchantTile';
 import { Money } from '@/src/components/Money';
+import { ProductTile } from '@/src/components/ProductTile';
 import { Screen } from '@/src/components/Screen';
+import { SearchBar } from '@/src/components/SearchBar';
+import { SectionHeader } from '@/src/components/SectionHeader';
 import { SplashText } from '@/src/components/SplashText';
+import { Wordmark } from '@/src/components/Wordmark';
 import { sectionsForPage, useAppConfig, type HomeSectionKey } from '@/src/lib/app-config';
 import { useThemeRefresh } from '@/src/lib/theme';
-import { countUnreadNotifications } from '@/src/lib/data';
-import { basketTotal, useBaskets } from '@/src/lib/baskets';
 import { useAuth } from '@/src/lib/auth';
+import { basketTotal, useBaskets } from '@/src/lib/baskets';
+import { offerSavingPercent, offerStartingPriceMinor, offerTitle } from '@/src/lib/catalog';
 import { useCards } from '@/src/lib/cards';
+import {
+  categoryLabel,
+  countUnreadNotifications,
+  listActiveOffers,
+  listAppCategories,
+  listMarketplaceBusinesses,
+  peekAppCategories,
+  peekBusinesses,
+  peekOffers,
+  type AppCategory,
+} from '@/src/lib/data';
 import { isGiftWaiting } from '@/src/lib/delivery';
+import { categoryPhoto } from '@/src/lib/category-art';
+import { formatMoney } from '@/src/lib/money';
+import { businessHref, giftHref, pushOnce } from '@/src/lib/navigation';
 import { isSessionCard } from '@/src/lib/sessions';
 import { countExpiringSoon } from '@/src/lib/wallet';
 import { hasSeenTutorial } from '@/src/lib/tutorial';
-import { formatMoney } from '@/src/lib/money';
+import type { MarketplaceBusiness, Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
+
+const FEATURED_LIMIT = 4;
+const BUSINESS_LIMIT = 4;
 
 export default function HomeScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const { activeBasket } = useBaskets();
+  const { activeBasket, baskets } = useBaskets();
   const { usableCards, savedTotal, valueLeft } = useCards();
   const { config, refresh: refreshConfig } = useAppConfig();
   const [unread, setUnread] = useState(0);
+  const [offers, setOffers] = useState<Offer[]>(() => peekOffers());
+  const [businesses, setBusinesses] = useState<MarketplaceBusiness[]>(() => peekBusinesses());
+  const [categories, setCategories] = useState<AppCategory[]>(() => peekAppCategories());
+  const [pickerOffer, setPickerOffer] = useState<Offer | null>(null);
   const tutorialPrompted = useRef(false);
 
   // A first-time customer gets the tour once, just like a new dashboard
@@ -52,6 +78,23 @@ export default function HomeScreen() {
       tutorialPrompted.current = true;
       router.push('/(customer)/tutorial');
     });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // The home shelves are loaded once and refreshed whenever the tab is focused,
+  // so a new offer or business shows up without a restart.
+  useEffect(() => {
+    let active = true;
+    Promise.all([listActiveOffers(), listMarketplaceBusinesses(), listAppCategories()])
+      .then(([offerRows, businessRows, categoryRows]) => {
+        if (!active) return;
+        setOffers(offerRows);
+        setBusinesses(businessRows);
+        setCategories(categoryRows);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -85,8 +128,71 @@ export default function HomeScreen() {
   );
   const expiringSoon = useMemo(() => countExpiringSoon(walletReady), [walletReady]);
 
+  const homeCategories = useMemo(
+    () => categories.filter((row) => row.showOnHome).slice(0, 9),
+    [categories],
+  );
+
+  // Featured offers lead with the best saving, so the shelf is worth opening
+  // even before its popularity has been measured.
+  const featuredOffers = useMemo(
+    () =>
+      [...offers]
+        .sort((a, b) => offerSavingPercent(b) - offerSavingPercent(a))
+        .slice(0, FEATURED_LIMIT),
+    [offers],
+  );
+
+  const discoverBusinesses = useMemo(
+    () =>
+      [...businesses]
+        .sort((a, b) => {
+          if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+          return b.gift_count - a.gift_count;
+        })
+        .slice(0, BUSINESS_LIMIT),
+    [businesses],
+  );
+
+  function quickAdd(offer: Offer) {
+    if (!user) {
+      router.push('/(auth)/login');
+      return;
+    }
+    setPickerOffer(offer);
+  }
+
+  function contributeTo(basketId: string) {
+    const offer = pickerOffer;
+    if (!offer) return;
+    const amountMinor = offerStartingPriceMinor(offer);
+    setPickerOffer(null);
+    router.push({
+      pathname: '/(customer)/basket/contribute',
+      params: {
+        basketId,
+        items: JSON.stringify([{ offerId: offer.id, amountMinor }]),
+      },
+    });
+  }
+
+  function startNewBasket() {
+    if (!user) {
+      router.push('/(auth)/login');
+      return;
+    }
+    const offer = pickerOffer;
+    setPickerOffer(null);
+    router.push({
+      pathname: '/(customer)/basket/create',
+      params: offer ? { preset: offer.id } : undefined,
+    });
+  }
+
+  const lang = i18n.language === 'ar' ? 'ar' : 'en';
+
   // Only the shelves that belong to this page are rendered, so the marketplace
-  // never appears twice and this page stays short.
+  // never appears twice and the admin still owns what Home shows.
   const sectionNodes: Partial<Record<HomeSectionKey, React.ReactNode>> = {
     activeBasket: activeBasket ? (
       <Pressable
@@ -137,7 +243,7 @@ export default function HomeScreen() {
         {savedTotal > 0 ? (
           <View style={styles.heroSavings}>
             <Text style={styles.heroSavingsText}>
-              {t('discovery.savedSoFar', { amount: formatMoney(savedTotal, i18n.language === 'ar' ? 'ar' : 'en') })}
+              {t('discovery.savedSoFar', { amount: formatMoney(savedTotal, lang) })}
             </Text>
           </View>
         ) : null}
@@ -171,22 +277,12 @@ export default function HomeScreen() {
   ));
 
   return (
-    <Screen tabbed>
+    <>
+      <Screen tabbed>
       <View style={styles.headerRow}>
-        <View style={styles.greetingWrap}>
-          <SplashText fontSize={fontSizes.xxl} style={styles.greeting}>
-            {name ? t('discovery.greeting', { name }) : t('discovery.greetingGeneric')}
-          </SplashText>
-          <Text style={styles.subtitle}>{t('discovery.subtitle')}</Text>
+        <View style={styles.wordmarkWrap}>
+          <Wordmark />
         </View>
-        <Pressable
-          onPress={() => router.push('/(customer)/profile/language')}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.language')}
-          style={styles.iconButton}
-        >
-          <Globe size={21} color={colors.ink} />
-        </Pressable>
         <Pressable
           onPress={() => router.push(user ? '/(customer)/notifications' : '/(auth)/login')}
           accessibilityRole="button"
@@ -205,8 +301,23 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
-      {/* The wallet balance is the first thing on this page: a returning
-          customer sees what they already have before anything else. */}
+      <View style={styles.greetingWrap}>
+        <Text style={styles.greetingTop}>
+          {name ? t('discovery.greeting', { name }) : t('discovery.morning')}
+        </Text>
+        <SplashText fontSize={fontSizes.xxl} wrapStyle={styles.tagline}>
+          {t('discovery.tagline')}
+        </SplashText>
+      </View>
+
+      <SearchBar
+        value=""
+        onChangeText={() => undefined}
+        onPress={() => router.push('/(customer)/search')}
+        placeholder={t('discovery.searchPlaceholder')}
+        accessibilityLabel={t('common.search')}
+      />
+
       {user ? (
         <Pressable
           onPress={() => router.push('/(customer)/(tabs)/gifts')}
@@ -214,22 +325,28 @@ export default function HomeScreen() {
           accessibilityLabel={t('gifts.title')}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <Card tone="teal" style={styles.balanceStrip}>
-            <View style={styles.balanceCopy}>
-              <Text style={styles.balanceLabel}>{t('discovery.walletReadyTitle')}</Text>
-              <Money minor={availableTotal} style={styles.balanceAmount} />
+          <Card tone="teal" style={styles.wallet}>
+            <View style={styles.walletRow}>
+              <View style={styles.walletIcon}>
+                <Wallet size={22} color={colors.ink} />
+              </View>
+              <View style={styles.walletCopy}>
+                <Text style={styles.walletLabel}>{t('gifts.title')}</Text>
+                <Money minor={availableTotal} style={styles.walletAmount} />
+              </View>
+              <View style={styles.walletAction}>
+                <Text style={styles.walletActionText}>{t('discovery.viewAll')} →</Text>
+              </View>
+            </View>
+            <View style={styles.walletFooter}>
+              <Text style={styles.walletMeta}>
+                {t('discovery.productsInWallet', { count: walletReady.length })}
+              </Text>
               {expiringSoon > 0 ? (
-                <Text style={styles.balanceMeta}>
+                <Text style={styles.walletMeta}>
                   {t('discovery.walletExpiring', { count: expiringSoon })}
                 </Text>
-              ) : savedTotal > 0 ? (
-                <Text style={styles.balanceMeta}>
-                  {t('discovery.walletSaved')} · {formatMoney(savedTotal, i18n.language === 'ar' ? 'ar' : 'en')}
-                </Text>
               ) : null}
-            </View>
-            <View style={styles.balanceAction}>
-              <Wallet size={20} color={colors.ink} />
             </View>
           </Card>
         </Pressable>
@@ -237,21 +354,100 @@ export default function HomeScreen() {
 
       <AnnouncementBanner announcement={config.controls.announcement} />
 
+      {homeCategories.length > 0 ? (
+        <>
+          <SectionHeader
+            title={t('discovery.featuredCategories')}
+            actionLabel={t('discovery.viewAll')}
+            onAction={() => router.push('/(customer)/categories')}
+            splash
+          />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.hScrollOuter}
+            contentContainerStyle={styles.hScroll}
+          >
+            {homeCategories.map((category) => (
+              <CategoryCircle
+                key={category.slug}
+                label={categoryLabel(
+                  category,
+                  i18n.language,
+                  category.titleKey ? t(category.titleKey) : '',
+                )}
+                photo={categoryPhoto(category.slug)}
+                icon={category.icon}
+                tone={category.tone}
+                onPress={() => router.push(`/(customer)/category/${category.slug}`)}
+              />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+
+      {featuredOffers.length > 0 ? (
+        <>
+          <SectionHeader
+            title={t('discovery.featuredOffers')}
+            actionLabel={t('discovery.viewAll')}
+            onAction={() => router.push('/(customer)/collection/trending')}
+            splash
+          />
+          <View style={styles.grid}>
+            {featuredOffers.map((offer) => (
+              <ProductTile
+                key={offer.id}
+                offer={offer}
+                onPress={() => router.push(giftHref(offer) as never)}
+                onAdd={() => quickAdd(offer)}
+                addLabel={t('discovery.quickAdd')}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {discoverBusinesses.length > 0 ? (
+        <>
+          <SectionHeader
+            title={t('discovery.discoverBusinesses')}
+            actionLabel={t('discovery.viewAll')}
+            onAction={() => router.push('/(customer)/businesses')}
+            splash
+          />
+          <View style={styles.grid}>
+            {discoverBusinesses.map((business, index) => (
+              <MerchantTile
+                key={business.id}
+                business={business}
+                index={index}
+                onPress={() => pushOnce(businessHref(business))}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
       {orderedSections}
-    </Screen>
+      </Screen>
+
+      <BasketPickerModal
+        visible={pickerOffer !== null}
+        itemTitle={pickerOffer ? offerTitle(pickerOffer, i18n.language) : undefined}
+        baskets={baskets}
+        selectedId={activeBasket?.id ?? null}
+        onClose={() => setPickerOffer(null)}
+        onSelect={contributeTo}
+        onCreateNew={startNewBasket}
+      />
+    </>
   );
 }
 
 const styles = themedStyles(() => ({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  greetingWrap: { flex: 1, gap: 2 },
-  greeting: {
-    fontFamily: fonts.extrabold,
-    fontSize: fontSizes.xxl,
-    color: colors.text,
-    letterSpacing: -0.4,
-  },
-  subtitle: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.textMuted },
+  wordmarkWrap: { flex: 1 },
   iconButton: {
     width: 46,
     height: 46,
@@ -273,24 +469,16 @@ const styles = themedStyles(() => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  balanceStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+  greetingWrap: { gap: 0, marginTop: -spacing.xs },
+  greetingTop: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.md,
+    color: colors.textMuted,
   },
-  balanceCopy: { flex: 1, gap: 1 },
-  balanceLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: fontSizes.xs,
-    color: colors.text,
-  },
-  balanceAmount: { fontSize: fontSizes.xxl, color: colors.text },
-  balanceMeta: {
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.xs,
-    color: colors.text,
-  },
-  balanceAction: {
+  tagline: { alignSelf: 'flex-start' },
+  wallet: { gap: spacing.sm },
+  walletRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  walletIcon: {
     width: 44,
     height: 44,
     borderRadius: radii.pill,
@@ -300,6 +488,35 @@ const styles = themedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  walletCopy: { flex: 1, gap: 0 },
+  walletLabel: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.md,
+    color: colors.text,
+  },
+  walletAmount: { fontSize: fontSizes.xxl, color: colors.text },
+  walletAction: {
+    borderRadius: radii.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  walletActionText: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.xs,
+    color: colors.text,
+  },
+  walletFooter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  walletMeta: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.xs,
+    color: colors.text,
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  hScrollOuter: { marginHorizontal: -spacing.gutter },
+  hScroll: { gap: spacing.sm, paddingHorizontal: spacing.gutter },
   activeStrip: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm + 2 },
   activeIcon: {
     width: 44,

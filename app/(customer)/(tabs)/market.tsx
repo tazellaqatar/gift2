@@ -6,8 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { BasketPickerModal } from '@/src/components/BasketPickerModal';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
+import { CategoryCircle } from '@/src/components/CategoryCircle';
 import { EmptyState } from '@/src/components/EmptyState';
+import { MerchantTile } from '@/src/components/MerchantTile';
 import { PageHeader } from '@/src/components/PageHeader';
+import { ProductTile } from '@/src/components/ProductTile';
 import { Screen } from '@/src/components/Screen';
 import { SearchBar } from '@/src/components/SearchBar';
 import { SectionHeader } from '@/src/components/SectionHeader';
@@ -17,7 +20,6 @@ import {
   CuratedCollectionCard,
   FeaturedBusinessCard,
   MerchantSavingsCard,
-  PrepaidOfferCard,
   RecommendationRow,
   TrendingGiftCard,
 } from '@/src/components/DiscoveryCards';
@@ -36,6 +38,7 @@ import {
   offerTitle,
   offersForCollection,
 } from '@/src/lib/catalog';
+import { categoryPhoto } from '@/src/lib/category-art';
 import { useThemeRefresh } from '@/src/lib/theme';
 import {
   categoryLabel,
@@ -57,12 +60,15 @@ import { useAuth } from '@/src/lib/auth';
 import type { MarketplaceBusiness, Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
 
+const OFFER_LIMIT = 4;
+const MERCHANT_LIMIT = 4;
+
 /**
- * The marketplace: everything a customer can buy. The personal home is its own
- * tab, so this page carries only discovery — search, shelves and sponsored
- * placements — and never the wallet summary.
+ * Explore, built from the blueprint: search, circular categories, popular
+ * offers, top merchants and the saving band. The personal home is its own tab,
+ * so this page carries only discovery and never the wallet summary.
  */
-export default function MarketplaceScreen() {
+export default function ExploreScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -115,8 +121,7 @@ export default function MarketplaceScreen() {
     };
   }, [config.featured.mode, manualIds]);
 
-  // Popularity comes from real activity, and new businesses from the
-  // directory. Both shelves are optional: a failed request just hides them.
+  // Popularity comes from real activity. A failed request just hides the shelf.
   useEffect(() => {
     let active = true;
     listPopularOffers(10)
@@ -156,6 +161,10 @@ export default function MarketplaceScreen() {
   );
   const homeCategories = useMemo(
     () => categories.filter((row) => row.showOnHome).slice(0, config.categories.homeLimit),
+    [categories, config.categories.homeLimit],
+  );
+  const allCategories = useMemo(
+    () => categories.slice(0, config.categories.homeLimit),
     [categories, config.categories.homeLimit],
   );
   const homeCollections = useMemo(
@@ -201,15 +210,20 @@ export default function MarketplaceScreen() {
     return [...byBusiness.values()].slice(0, 6);
   }, [businesses, manualBusinesses, offers]);
 
-  // Prepaid offers ranked by real activity. Until popularity has been
-  // recorded, the same shelf falls back to the catalogue, ranked by the
-  // saving the customer actually gets.
-  const popularPrepaid = useMemo(() => {
-    const saves = (offer: Offer) => offerSavingPercent(offer) > 0;
-    const ranked = popularOffers.filter(saves);
-    const source = ranked.length > 0 ? ranked : offers.filter(saves);
-    return [...source].sort((a, b) => offerSavingPercent(b) - offerSavingPercent(a)).slice(0, 8);
+  // Popular offers lead with the biggest real saving until activity has been
+  // recorded for this shelf.
+  const popularTiles = useMemo(() => {
+    const ranked = popularOffers.filter((offer) => offerSavingPercent(offer) > 0);
+    const source = ranked.length > 0 ? ranked : offers;
+    return [...source]
+      .sort((a, b) => offerSavingPercent(b) - offerSavingPercent(a))
+      .slice(0, OFFER_LIMIT);
   }, [offers, popularOffers]);
+
+  const topMerchants = useMemo(
+    () => featuredBusinesses.slice(0, MERCHANT_LIMIT),
+    [featuredBusinesses],
+  );
 
   const basketOfferIds = useMemo(
     () =>
@@ -263,13 +277,13 @@ export default function MarketplaceScreen() {
     if (offer.category === 'coffee' || offer.category === 'desserts') {
       return t('discovery.reasonTreat');
     }
-   
     if (offer.location) return t('discovery.reasonNearby', { area: offer.location });
     return t('discovery.reasonNew', { index: index + 1 });
   }
 
-  // Every home section is a node so the admin can hide or reorder shelves
-  // without a new build. Header, search and footer stay fixed.
+  // Every shelf is a node so the admin can hide or reorder it without a new
+  // build. Header, search and categories stay fixed, and the shelves that the
+  // blueprint now leads with are skipped here.
   const sectionNodes: Partial<Record<HomeSectionKey, React.ReactNode>> = {
     heroCarousel: <SponsoredCarousel placementKey="homepage_hero_carousel" limit={8} />,
     saveAtBusinesses: (
@@ -290,29 +304,6 @@ export default function MarketplaceScreen() {
             />
           ))}
         </View>
-      </>
-    ),
-    popularPrepaid: (
-      <>
-        <SectionHeader
-          title={t('discovery.popularPrepaid')}
-          actionLabel={t('common.seeAll')}
-          onAction={() => router.push('/(customer)/collection/trending')}
-        />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.hScrollOuter}
-          contentContainerStyle={styles.hScroll}
-        >
-          {popularPrepaid.map((offer) => (
-            <PrepaidOfferCard
-              key={offer.id}
-              offer={offer}
-              onPress={() => router.push(giftHref(offer) as never)}
-            />
-          ))}
-        </ScrollView>
       </>
     ),
     newBusinesses: newBusinesses.length > 0 ? (
@@ -339,51 +330,6 @@ export default function MarketplaceScreen() {
         </ScrollView>
       </>
     ) : null,
-    featuredBusinesses: (
-      <>
-        <SectionHeader
-          title={t('discovery.featuredBusinesses')}
-          actionLabel={t('common.seeAll')}
-          onAction={() => router.push('/(customer)/businesses')}
-        />
-        {loading ? (
-          <ActivityIndicator color={colors.teal} style={styles.loader} />
-        ) : error ? (
-          <Card tone="pink" style={styles.errorCard}>
-            <EmptyState
-              title={t('states.error.title')}
-              body={t('states.error.body')}
-              icon="warning"
-              tone="pink"
-            />
-            <Button label={t('common.retry')} onPress={() => router.replace('/(customer)/(tabs)')} />
-          </Card>
-        ) : featuredBusinesses.length === 0 ? (
-          <EmptyState
-            title={t('home.noOffers')}
-            body={t('home.noOffersBody')}
-            icon="warning"
-            tone="lavender"
-          />
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.hScrollOuter}
-            contentContainerStyle={styles.hScrollFeatured}
-          >
-            {featuredBusinesses.map((business, index) => (
-              <FeaturedBusinessCard
-                key={business.id}
-                business={business}
-                index={index}
-                onPress={() => pushOnce(businessHref(business))}
-              />
-            ))}
-          </ScrollView>
-        )}
-      </>
-    ),
     categories: (
       <>
         <SectionHeader
@@ -391,28 +337,22 @@ export default function MarketplaceScreen() {
           actionLabel={t('common.seeAll')}
           onAction={() => router.push('/(customer)/categories')}
         />
-        {homeCategories.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.hScrollOuter}
-            contentContainerStyle={styles.hScroll}
-          >
-            {homeCategories.map((category) => (
-              <CategoryShortcut
-                key={category.slug}
-                label={categoryLabel(
-                  category,
-                  i18n.language,
-                  category.titleKey ? t(category.titleKey) : '',
-                )}
-                icon={category.icon}
-                tone={category.tone}
-                onPress={() => router.push(`/(customer)/category/${category.slug}`)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
+        <View style={styles.circleGrid}>
+          {allCategories.map((category) => (
+            <CategoryCircle
+              key={category.slug}
+              label={categoryLabel(
+                category,
+                i18n.language,
+                category.titleKey ? t(category.titleKey) : '',
+              )}
+              photo={categoryPhoto(category.slug)}
+              icon={category.icon}
+              tone={category.tone}
+              onPress={() => router.push(`/(customer)/category/${category.slug}`)}
+            />
+          ))}
+        </View>
       </>
     ),
     collections: (
@@ -494,23 +434,141 @@ export default function MarketplaceScreen() {
     ) : null,
   };
 
-  const orderedSections = sectionsForPage(config, 'market').map((section) => (
-    <React.Fragment key={section.key}>{sectionNodes[section.key] ?? null}</React.Fragment>
-  ));
+  const orderedSections = sectionsForPage(config, 'market')
+    .filter(
+      (section) =>
+        section.key !== 'categories' &&
+        section.key !== 'popularPrepaid' &&
+        section.key !== 'featuredBusinesses',
+    )
+    .map((section) => (
+      <React.Fragment key={section.key}>{sectionNodes[section.key] ?? null}</React.Fragment>
+    ));
 
   return (
     <>
       <Screen tabbed>
-        <PageHeader title={t('discovery.marketTitle')} subtitle={t('discovery.marketSubtitle')} splash />
+        <PageHeader title={t('explore.title')} splash />
 
         <SearchBar
           value=""
           onChangeText={() => undefined}
           onPress={() => router.push('/(customer)/search')}
-          placeholder={t('discovery.searchPlaceholder')}
+          placeholder={t('explore.searchPlaceholder')}
           accessibilityLabel={t('common.search')}
           style={styles.search}
         />
+
+        {homeCategories.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.hScrollOuter}
+            contentContainerStyle={styles.hScroll}
+          >
+            {homeCategories.map((category) => (
+              <CategoryCircle
+                key={category.slug}
+                label={categoryLabel(
+                  category,
+                  i18n.language,
+                  category.titleKey ? t(category.titleKey) : '',
+                )}
+                photo={categoryPhoto(category.slug)}
+                icon={category.icon}
+                tone={category.tone}
+                onPress={() => router.push(`/(customer)/category/${category.slug}`)}
+              />
+            ))}
+          </ScrollView>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.hScrollOuter}
+            contentContainerStyle={styles.hScroll}
+          >
+            <CategoryShortcut
+              label={t('discovery.saveAtTitle')}
+              icon="store"
+              tone="teal"
+              onPress={() => router.push('/(customer)/businesses')}
+            />
+            <CategoryShortcut
+              label={t('discovery.featuredCollections')}
+              icon="gift"
+              tone="pink"
+              onPress={() => router.push('/(customer)/collection/birthday')}
+            />
+          </ScrollView>
+        )}
+
+        {popularTiles.length > 0 ? (
+          <>
+            <SectionHeader
+              title={t('discovery.popularOffers')}
+              actionLabel={t('discovery.viewAll')}
+              onAction={() => router.push('/(customer)/collection/popular')}
+              splash
+            />
+            <View style={styles.grid}>
+              {popularTiles.map((offer) => (
+                <ProductTile
+                  key={offer.id}
+                  offer={offer}
+                  onPress={() => router.push(giftHref(offer) as never)}
+                  onAdd={() => quickAdd(offer)}
+                  addLabel={t('discovery.quickAdd')}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {topMerchants.length > 0 ? (
+          <>
+            <SectionHeader
+              title={t('discovery.topMerchants')}
+              actionLabel={t('discovery.viewAll')}
+              onAction={() => router.push('/(customer)/businesses')}
+              splash
+            />
+            <View style={styles.grid}>
+              {topMerchants.map((business, index) => (
+                <MerchantTile
+                  key={business.id}
+                  business={business}
+                  index={index}
+                  onPress={() => pushOnce(businessHref(business))}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        <Card tone="gold" style={styles.saveMore}>
+          <Text style={styles.saveMoreTitle}>{t('discovery.saveMoreTitle')}</Text>
+          <Text style={styles.saveMoreBody}>{t('discovery.saveMoreBody')}</Text>
+          <Button
+            label={t('discovery.viewAll')}
+            variant="secondary"
+            onPress={() => router.push('/(customer)/collection/popular')}
+          />
+        </Card>
+
+        {loading ? (
+          <ActivityIndicator color={colors.teal} style={styles.loader} />
+        ) : error && featuredBusinesses.length === 0 ? (
+          <Card tone="pink" style={styles.errorCard}>
+            <EmptyState
+              title={t('states.error.title')}
+              body={t('states.error.body')}
+              icon="warning"
+              tone="pink"
+            />
+            <Button label={t('common.retry')} onPress={() => router.replace('/(customer)/(tabs)')} />
+          </Card>
+        ) : null}
 
         {orderedSections}
 
@@ -543,14 +601,28 @@ const styles = themedStyles(() => ({
   // and last card still line up with the page margin.
   hScrollOuter: { marginHorizontal: -spacing.gutter },
   hScroll: { gap: spacing.sm, paddingHorizontal: spacing.gutter },
-  hScrollFeatured: {
+  circleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
-    paddingHorizontal: spacing.gutter,
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
   },
-  loader: { marginVertical: spacing.lg },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   list: { gap: spacing.sm },
+  loader: { marginVertical: spacing.lg },
   errorCard: { gap: spacing.sm },
+  saveMore: { gap: spacing.xs },
+  saveMoreTitle: {
+    fontFamily: fonts.extrabold,
+    fontSize: fontSizes.lg,
+    color: colors.text,
+  },
+  saveMoreBody: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.sm,
+    color: colors.textMuted,
+    lineHeight: 19,
+  },
   footnote: {
     marginTop: spacing.sm,
     fontFamily: fonts.regular,
