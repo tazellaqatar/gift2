@@ -7,7 +7,7 @@ Expo app or its startup.
 ## Endpoint
 
 ```
-https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp
+https://gxfuxoihmlryrvdujstz.supabase.co/functions/v1/mcp
 ```
 
 The endpoint is stateless. It accepts JSON-RPC `POST` requests and returns JSON
@@ -20,7 +20,7 @@ The endpoint is stateless. It accepts JSON-RPC `POST` requests and returns JSON
 2. Deploy the function **without gateway JWT verification**:
 
    ```bash
-   supabase functions deploy mcp --no-verify-jwt --project-ref rxrrbznwnsgzpinirzme
+   supabase functions deploy mcp --no-verify-jwt --project-ref gxfuxoihmlryrvdujstz
    ```
 
    Public read tools must be reachable without a Supabase key. The function
@@ -72,7 +72,7 @@ Most MCP clients accept a remote HTTP server entry:
   "mcpServers": {
     "tazella": {
       "type": "http",
-      "url": "https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp"
+      "url": "https://gxfuxoihmlryrvdujstz.supabase.co/functions/v1/mcp"
     }
   }
 }
@@ -85,7 +85,7 @@ For the order tools, add the customer token:
   "mcpServers": {
     "tazella": {
       "type": "http",
-      "url": "https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp",
+      "url": "https://gxfuxoihmlryrvdujstz.supabase.co/functions/v1/mcp",
       "headers": {
         "Authorization": "Bearer <customer access token>"
       }
@@ -103,7 +103,7 @@ transport, but platform availability is not claimed here.
 Initialize:
 
 ```bash
-curl -sS https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp \
+curl -sS https://gxfuxoihmlryrvdujstz.supabase.co/functions/v1/mcp \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'
@@ -112,7 +112,7 @@ curl -sS https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp \
 List tools:
 
 ```bash
-curl -sS https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp \
+curl -sS https://gxfuxoihmlryrvdujstz.supabase.co/functions/v1/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 ```
@@ -120,7 +120,7 @@ curl -sS https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp \
 Search:
 
 ```bash
-curl -sS https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp \
+curl -sS https://gxfuxoihmlryrvdujstz.supabase.co/functions/v1/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search_businesses","arguments":{"query":"spa","city":"Doha","limit":5}}}'
 ```

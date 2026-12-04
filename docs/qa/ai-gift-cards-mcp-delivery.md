@@ -68,7 +68,7 @@ Related documents:
 ### 2.2 Migration and deployment
 
 - Migration `0107_mcp_rate_limits.sql` applied to the live project
-  (`rxrrbznwnsgzpinirzme`) and recorded as version `0107`.
+  (`gxfuxoihmlryrvdujstz`) and recorded as version `0107`.
 - MCP function deployed to the same project as a single function bundle
   (`functions deploy mcp --no-verify-jwt --use-api --yes`) using the official
   Supabase CLI v3.1.0.

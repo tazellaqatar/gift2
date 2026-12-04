@@ -37,7 +37,7 @@ Those pages use `SUPABASE_SERVICE_ROLE_KEY`. Confirm it is set in Vercel for Pro
 ## MCP tools list is missing payment tools
 
 Redeploy `mcp` with `--no-verify-jwt`, then use your MCP client's `tools/list` call against
-`https://rxrrbznwnsgzpinirzme.supabase.co/functions/v1/mcp`. The nine expected tools are listed in
+`https://gxfuxoihmlryrvdujstz.supabase.co/functions/v1/mcp`. The nine expected tools are listed in
 `docs/handover/00-START-HERE.md` and `supabase/functions/mcp/README.md`.
 
 ## Advertising payment not confirmed

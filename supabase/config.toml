@@ -7,7 +7,7 @@
 # it is set rather than omitted. It is deliberately NOT the production project
 # ref: it has nothing to do with the function settings below, and the deployed
 # project still comes from --project-ref / SUPABASE_PROJECT_ID / `supabase link`.
-project_id = "giftcards"
+project_id = "gift2"
 
 # wallet-pass: Apple Wallet fetches a pass with `Authorization: ApplePass
 # <token>` and no Supabase JWT, so gateway verification would 401 every pass
