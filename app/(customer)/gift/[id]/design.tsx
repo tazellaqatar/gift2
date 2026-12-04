@@ -45,6 +45,14 @@ function newRecipientId(): string {
 }
 
 export default function GiftComposeScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  // A different gift card is a fresh compose: remounting clears the per-card
+  // fields (cover items, attachments, recipient edits) instead of resetting
+  // each one from an effect.
+  return <GiftComposeContent key={id ?? 'new'} />;
+}
+
+function GiftComposeContent() {
   useThemeRefresh();
   const { recipients } = useRecipients();
   const { user, loading: authLoading } = useAuth();
@@ -108,11 +116,9 @@ export default function GiftComposeScreen() {
 
   // Starting from a different gift card resets the amount to that card's
   // suggested value while keeping the rest of the draft (recipient, message).
-  // Experience gifts always start on the vendor's first package.
-  // Starting a compose for a different gift card should not leak the previous
-  // card's message, cover, photos or notes. Reset content fields when the
-  // offer changes; keep the same draft only when the user returns to the same
-  // offer.
+  // Experience gifts always start on the vendor's first package. The parent
+  // remounts this component when the offer id changes, so the per-card fields
+  // are already blank here.
   const syncedOfferId = useRef<string | null>(null);
   useEffect(() => {
     if (!ready || !offer) return;
@@ -138,15 +144,6 @@ export default function GiftComposeScreen() {
 
     const isNewOffer = draft.offerId !== offer.id;
     if (isNewOffer) {
-      setCardItems([]);
-      setMainAttachments([]);
-      setNameEdit(null);
-      setEmailEdit(null);
-      setPhoneEdit(null);
-      setMessageEdit(null);
-      setModeEdit(null);
-      setDateEdit(null);
-      setErrors({});
       update(base);
       return;
     }

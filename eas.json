@@ -11,7 +11,7 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://gxfuxoihmlryrvdujstz.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
-        "EXPO_PUBLIC_SITE_URL": "https://gift2-web.vercel.app"
+        "EXPO_PUBLIC_SITE_URL": "https://tazella.vercel.app"
       }
     },
     "preview": {
@@ -20,7 +20,7 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://gxfuxoihmlryrvdujstz.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
-        "EXPO_PUBLIC_SITE_URL": "https://gift2-web.vercel.app"
+        "EXPO_PUBLIC_SITE_URL": "https://tazella.vercel.app"
       }
     },
     "production": {
@@ -29,7 +29,7 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://gxfuxoihmlryrvdujstz.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
-        "EXPO_PUBLIC_SITE_URL": "https://gift2-web.vercel.app"
+        "EXPO_PUBLIC_SITE_URL": "https://tazella.vercel.app"
       }
     }
   },
