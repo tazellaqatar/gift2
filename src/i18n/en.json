@@ -37,7 +37,7 @@
     "market": "Market",
     "shop": "Shop",
     "send": "Send",
-    "gifts": "My Wallet",
+    "wallet": "My Wallet",
     "profile": "Profile",
     "basket": "Group gift"
   },
@@ -747,7 +747,7 @@
     "goneBody": "It may have been used at the business or removed. Your other balances are still in your wallet.",
     "goneBack": "See my wallet"
   },
-  "gifts": {
+  "wallet": {
     "title": "My wallet",
     "subtitle": "Your balances, ready to use",
     "savings": "Saved",

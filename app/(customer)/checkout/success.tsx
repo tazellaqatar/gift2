@@ -151,7 +151,7 @@ export default function CheckoutSuccessScreen() {
           {isSelf ? (
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>{t('checkout.deliveredTo')}</Text>
-              <Text style={styles.receiptText}>{t('nav.gifts')}</Text>
+              <Text style={styles.receiptText}>{t('nav.wallet')}</Text>
             </View>
           ) : (
             <View style={styles.receiptRow}>

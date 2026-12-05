@@ -92,7 +92,7 @@ export default function CustomerTabsLayout() {
       <Tabs.Screen
         name="gifts"
         options={{
-          title: t('nav.gifts'),
+          title: t('nav.wallet'),
           tabBarIcon: walletIcon,
         }}
       />

@@ -11,15 +11,20 @@ import { FlowHeader } from '@/src/components/FlowHeader';
 import { IconTile, type IconTileTone } from '@/src/components/IconTile';
 import { PhotoHero } from '@/src/components/PhotoHero';
 import { ProductTile } from '@/src/components/ProductTile';
+import { BasketPickerModal } from '@/src/components/BasketPickerModal';
 import { Screen } from '@/src/components/Screen';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { BusinessSkeleton } from '@/src/components/Skeleton';
 import { businessPhoto } from '@/src/lib/category-art';
 import {
   offerBusinessId,
+  offerStartingPriceMinor,
+  offerTitle,
   offerTone,
 } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
+import { useAuth } from '@/src/lib/auth';
+import { useBaskets } from '@/src/lib/baskets';
 import {
   getBusiness,
   listOffersForBusiness,
@@ -36,7 +41,9 @@ const PRODUCTS_PER_PAGE = 6;
 
 export default function BusinessScreen() {
   useThemeRefresh();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const { activeBasket, baskets } = useBaskets();
   const { width: windowWidth } = useWindowDimensions();
   // Two product cards per row; flex: 1 used to fit the whole grid on one line.
   const gridCardWidth = Math.floor((windowWidth - spacing.gutter * 2 - spacing.sm) / 2);
@@ -58,7 +65,51 @@ export default function BusinessScreen() {
   const [loading, setLoading] = useState(Boolean(id) && !known);
   const [offersLoading, setOffersLoading] = useState(Boolean(id) && offers.length === 0);
   const [showAll, setShowAll] = useState(false);
+  const [pickerOffer, setPickerOffer] = useState<Offer | null>(null);
   const request = useRef(0);
+
+  function quickAdd(offer: Offer) {
+    if (!user) {
+      router.push('/(auth)/login');
+      return;
+    }
+    setPickerOffer(offer);
+  }
+
+  function addToWallet(offer: Offer) {
+    setPickerOffer(null);
+    router.push({
+      pathname: '/(customer)/gift/[id]/design',
+      params: { id: offer.id, intent: 'self' },
+    });
+  }
+
+  function contributeTo(basketId: string) {
+    const offer = pickerOffer;
+    if (!offer) return;
+    const amountMinor = offerStartingPriceMinor(offer);
+    setPickerOffer(null);
+    router.push({
+      pathname: '/(customer)/basket/contribute',
+      params: {
+        basketId,
+        items: JSON.stringify([{ offerId: offer.id, amountMinor }]),
+      },
+    });
+  }
+
+  function startNewBasket() {
+    if (!user) {
+      router.push('/(auth)/login');
+      return;
+    }
+    const offer = pickerOffer;
+    setPickerOffer(null);
+    router.push({
+      pathname: '/(customer)/basket/create',
+      params: offer ? { preset: offer.id } : undefined,
+    });
+  }
 
   useEffect(() => {
     if (!id) return undefined;
@@ -241,6 +292,8 @@ export default function BusinessScreen() {
               offer={offer}
               width={gridCardWidth}
               onPress={() => pushOnce(giftHref(offer))}
+              onAdd={() => quickAdd(offer)}
+              addLabel={t('discovery.quickAdd')}
             />
           ))}
         </View>
@@ -285,7 +338,17 @@ export default function BusinessScreen() {
         </>
       ) : null}
       </View>
-    </Screen>
+          <BasketPickerModal
+        visible={pickerOffer !== null}
+        itemTitle={pickerOffer ? offerTitle(pickerOffer, (i18n?.language ?? 'en')) : undefined}
+        baskets={baskets}
+        selectedId={activeBasket?.id ?? null}
+        onClose={() => setPickerOffer(null)}
+        onSelect={contributeTo}
+        onCreateNew={startNewBasket}
+        onAddToWallet={() => pickerOffer && addToWallet(pickerOffer)}
+      />
+</Screen>
   );
 }
 

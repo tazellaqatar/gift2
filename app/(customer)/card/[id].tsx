@@ -170,7 +170,7 @@ export default function CardDetailScreen() {
         <View style={styles.heroTop}>
           <Text style={styles.vendor}>{card.partner_name ?? card.vendor_name ?? card.offer_title ?? t('cards.details')}</Text>
           {isSent ? (
-            <Badge label={t('gifts.sent')} tone="primary" />
+            <Badge label={t('wallet.sent')} tone="primary" />
           ) : waiting ? (
             <Badge label={t('cards.scheduled')} tone="warning" />
           ) : (
@@ -183,7 +183,7 @@ export default function CardDetailScreen() {
             <Text style={styles.balanceLabel}>{t('cards.sentTitle')}</Text>
             <Text style={styles.qrHint}>
               {t('cards.sentHint', {
-                name: card.recipient_name || card.recipient_email || t('gifts.sent'),
+                name: card.recipient_name || card.recipient_email || t('wallet.sent'),
               })}
             </Text>
           </>
@@ -264,7 +264,7 @@ export default function CardDetailScreen() {
               />
             </View>
           ) : null}
-          {isSent ? <Text style={styles.qrHint}>{t('gifts.sent')}</Text> : null}
+          {isSent ? <Text style={styles.qrHint}>{t('wallet.sent')}</Text> : null}
         </Card>
       ) : redeemable ? (
         <Card style={styles.qrCard}>

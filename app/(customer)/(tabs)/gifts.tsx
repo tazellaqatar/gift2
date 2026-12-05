@@ -52,10 +52,10 @@ type Filter = 'all' | 'active' | 'used' | 'expired';
 const FILTERS: Filter[] = ['all', 'active', 'used', 'expired'];
 
 const FILTER_LABEL: Record<Filter, string> = {
-  all: 'gifts.all',
-  active: 'gifts.active',
-  used: 'gifts.usedFilter',
-  expired: 'gifts.expired',
+  all: 'wallet.all',
+  active: 'wallet.active',
+  used: 'wallet.usedFilter',
+  expired: 'wallet.expired',
 };
 
 export default function GiftsScreen() {
@@ -160,7 +160,7 @@ export default function GiftsScreen() {
     return [...byName.entries()]
       .map(([name, rows]) => ({
         key: name || 'other',
-        name: name || t('gifts.otherBalances'),
+        name: name || t('wallet.otherBalances'),
         cards: rows,
       }))
       .sort((a, b) => Number(a.key === 'other') - Number(b.key === 'other'));
@@ -181,16 +181,16 @@ export default function GiftsScreen() {
         message={card.message ?? undefined}
         meta={
           isWaiting && card.scheduled_for
-            ? t('gifts.scheduledFor', { date: formatDate(card.scheduled_for, lang) })
+            ? t('wallet.scheduledFor', { date: formatDate(card.scheduled_for, lang) })
             : card.expires_at
-              ? t('gifts.expiresOn', { date: formatDate(card.expires_at, lang) })
+              ? t('wallet.expiresOn', { date: formatDate(card.expires_at, lang) })
               : t('cards.noExpiry')
         }
         badge={
           sentCards.some((item) => item.id === card.id)
-            ? { label: t('gifts.sent'), tone: 'primary' as BadgeTone }
+            ? { label: t('wallet.sent'), tone: 'primary' as BadgeTone }
             : isWaiting
-              ? { label: t('gifts.scheduled'), tone: 'warning' as BadgeTone }
+              ? { label: t('wallet.scheduled'), tone: 'warning' as BadgeTone }
               : { label: t(`cards.${card.status}`), tone: CARD_STATUS_TONE[card.status] }
         }
         onPress={() =>
@@ -211,7 +211,7 @@ export default function GiftsScreen() {
 
   return (
     <Screen tabbed>
-      <PageHeader title={t('gifts.title')} subtitle={t('gifts.subtitle')} splash />
+      <PageHeader title={t('wallet.title')} subtitle={t('wallet.subtitle')} splash />
 
       {!ready ? (
         <ActivityIndicator color={colors.teal} style={styles.loader} />
@@ -222,10 +222,10 @@ export default function GiftsScreen() {
           <Card tone="teal" style={styles.totalCard}>
             <View style={styles.totalRow}>
               <View style={styles.totalCopy}>
-                <Text style={styles.totalLabel}>{t('gifts.totalValue')}</Text>
+                <Text style={styles.totalLabel}>{t('wallet.totalValue')}</Text>
                 <Text style={styles.totalAmount}>{formatMoney(availableTotal, lang)}</Text>
                 <Text style={styles.totalMeta}>
-                  {t('gifts.acrossProducts', { count: usableCards.length })}
+                  {t('wallet.acrossProducts', { count: usableCards.length })}
                 </Text>
               </View>
               <Wallet size={36} color={colors.ink} />
@@ -233,24 +233,24 @@ export default function GiftsScreen() {
             {savedTotal > 0 ? (
               <View style={styles.savingsPill}>
                 <Text style={styles.savingsPillText}>
-                  {t('gifts.savedSoFar', { amount: formatMoney(savedTotal, lang) })}
+                  {t('wallet.savedSoFar', { amount: formatMoney(savedTotal, lang) })}
                 </Text>
               </View>
             ) : null}
             <View style={styles.summaryStats}>
               <View style={styles.stat}>
                 <Text style={styles.statValue}>{readyCount}</Text>
-                <Text style={styles.statLabel}>{t('gifts.toUse')}</Text>
+                <Text style={styles.statLabel}>{t('wallet.toUse')}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.stat}>
                 <Text style={styles.statValue}>{sentCards.length}</Text>
-                <Text style={styles.statLabel}>{t('gifts.sent')}</Text>
+                <Text style={styles.statLabel}>{t('wallet.sent')}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.stat}>
                 <Text style={styles.statValue}>{usedCards.length}</Text>
-                <Text style={styles.statLabel}>{t('gifts.used')}</Text>
+                <Text style={styles.statLabel}>{t('wallet.used')}</Text>
               </View>
             </View>
           </Card>
@@ -273,7 +273,7 @@ export default function GiftsScreen() {
 
           {waitingGifts.length > 0 ? (
             <>
-              <SectionHeader title={t('gifts.waitingSection')} splash />
+              <SectionHeader title={t('wallet.waitingSection')} splash />
               <View style={styles.list}>{waitingPage.visible.map(renderCard)}</View>
               {waitingPage.hasMore ? (
                 <ShowMore expanded={waitingPage.expanded} onPress={waitingPage.toggle} />
@@ -283,7 +283,7 @@ export default function GiftsScreen() {
 
           {expiring.length > 0 ? (
             <>
-              <SectionHeader title={t('gifts.expiringSoon')} splash />
+              <SectionHeader title={t('wallet.expiringSoon')} splash />
               <View style={styles.list}>
                 {expiring.map((card) => (
                   <View key={card.id} style={styles.expiringItem}>
@@ -308,7 +308,7 @@ export default function GiftsScreen() {
 
           {used.length > 0 ? (
             <>
-              <SectionHeader title={t('gifts.pastCards')} splash />
+              <SectionHeader title={t('wallet.pastCards')} splash />
               <View style={styles.list}>{usedPage.visible.map(renderCard)}</View>
               {usedPage.hasMore ? (
                 <ShowMore expanded={usedPage.expanded} onPress={usedPage.toggle} />
@@ -318,8 +318,8 @@ export default function GiftsScreen() {
 
           {usable.length === 0 && used.length === 0 && receivedEnvelopes.length === 0 && claimedBaskets.length === 0 ? (
             <EmptyState
-              title={t('gifts.emptyWalletTitle')}
-              body={t('gifts.emptyWalletBody')}
+              title={t('wallet.emptyWalletTitle')}
+              body={t('wallet.emptyWalletBody')}
               icon="gift"
               tone="teal"
             />
@@ -327,7 +327,7 @@ export default function GiftsScreen() {
 
           {(receivedEnvelopes.length > 0 || claimedBaskets.length > 0) ? (
             <>
-              <SectionHeader title={t('gifts.envelopesAndBooks')} splash />
+              <SectionHeader title={t('wallet.envelopesAndBooks')} splash />
               <View style={styles.list}>
                 {receivedEnvelopes.map((card) => (
                   <Pressable
@@ -344,7 +344,7 @@ export default function GiftsScreen() {
                           {card.offer_title ?? card.partner_name ?? card.vendor_name ?? t('gift.detailsTitle')}
                         </Text>
                         <Text style={styles.envelopeCardMeta} numberOfLines={1}>
-                          {card.message ? card.message.slice(0, 40) + (card.message.length > 40 ? '…' : '') : t('gifts.sent')}
+                          {card.message ? card.message.slice(0, 40) + (card.message.length > 40 ? '…' : '') : t('wallet.sent')}
                         </Text>
                       </View>
                     </View>
@@ -380,13 +380,13 @@ export default function GiftsScreen() {
           {entries.length > 0 ? (
             <>
               <SectionHeader
-                title={t('gifts.transactionsTitle')}
+                title={t('wallet.transactionsTitle')}
                 actionLabel={t('common.seeAll')}
                 onAction={() => router.push('/(customer)/gifts/transactions')}
               />
               <Card style={styles.transactions}>
                 <Text style={styles.transactionsText}>
-                  {t('gifts.transactionsCount', { count: entries.length })}
+                  {t('wallet.transactionsCount', { count: entries.length })}
                 </Text>
               </Card>
             </>
@@ -450,10 +450,10 @@ function ExpiringActions({ card, amountMinor }: { card: GiftCard; amountMinor: n
   const at = expiryReminderAt(card);
   const reminderLabel =
     reminder === 'set'
-      ? t('gifts.reminderSet')
+      ? t('wallet.reminderSet')
       : reminder === 'blocked'
-        ? t('gifts.reminderBlocked')
-        : t('gifts.remindMe');
+        ? t('wallet.reminderBlocked')
+        : t('wallet.remindMe');
 
   async function findNearest() {
     try {
@@ -494,8 +494,8 @@ function ExpiringActions({ card, amountMinor }: { card: GiftCard; amountMinor: n
     const scheduled = await scheduleExpiryReminder({
       cardId: card.id,
       cardName: name,
-      title: t('gifts.reminderTitle', { amount: formatMoney(amountMinor, lang), name }),
-      body: t('gifts.reminderBody', {
+      title: t('wallet.reminderTitle', { amount: formatMoney(amountMinor, lang), name }),
+      body: t('wallet.reminderBody', {
         date: card.expires_at ? formatDate(card.expires_at, lang) : '',
       }),
       at,
@@ -512,10 +512,10 @@ function ExpiringActions({ card, amountMinor }: { card: GiftCard; amountMinor: n
           onPress={() => router.push(cardHref({ id: card.id, name }) as never)}
           accessibilityRole="button"
           accessibilityLabel={
-            card.vendor_id ? t('gifts.useAt', { name }) : t('gifts.useCode')
+            card.vendor_id ? t('wallet.useAt', { name }) : t('wallet.useCode')
           }
         >
-          {card.vendor_id ? t('gifts.useAt', { name }) : t('gifts.useCode')}
+          {card.vendor_id ? t('wallet.useAt', { name }) : t('wallet.useCode')}
         </Text>
         {at ? (
           <Chip
@@ -534,18 +534,18 @@ function ExpiringActions({ card, amountMinor }: { card: GiftCard; amountMinor: n
           </Text>
           {nearest.meters !== null ? (
             <Text style={styles.expiringDistance}>
-              {t('gifts.kmAway', { km: formatDistance(nearest.meters) })}
+              {t('wallet.kmAway', { km: formatDistance(nearest.meters) })}
             </Text>
           ) : origin === null && branches.length > 1 && !locationDenied ? (
             <Text style={styles.expiringDirections} onPress={() => void findNearest()}>
-              {t('gifts.findNearest')}
+              {t('wallet.findNearest')}
             </Text>
           ) : null}
           <Text
             style={styles.expiringDirections}
             onPress={() => void openDirections(nearest.branch)}
           >
-            {t('gifts.directions')} →
+            {t('wallet.directions')} →
           </Text>
         </View>
       ) : null}

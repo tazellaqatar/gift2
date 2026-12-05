@@ -333,7 +333,7 @@ export default function HomeScreen() {
         <Pressable
           onPress={() => router.push('/(customer)/(tabs)/gifts')}
           accessibilityRole="button"
-          accessibilityLabel={t('gifts.title')}
+          accessibilityLabel={t('wallet.title')}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <View style={styles.wallet}>
@@ -341,7 +341,7 @@ export default function HomeScreen() {
               <Wallet size={24} color={colors.ink} strokeWidth={2} />
             </View>
             <View style={styles.walletCopy}>
-              <Text style={styles.walletLabel}>{t('gifts.title')}</Text>
+              <Text style={styles.walletLabel}>{t('wallet.title')}</Text>
               <Text style={styles.walletMeta}>
                 {t('discovery.productsInWallet', { count: walletReady.length })}
               </Text>

@@ -8,15 +8,16 @@ import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { EmptyState } from '@/src/components/EmptyState';
 import { FlowHeader } from '@/src/components/FlowHeader';
+import { TextField } from '@/src/components/TextField';
 import { IconTile, type IconTileTone } from '@/src/components/IconTile';
 import { Money } from '@/src/components/Money';
 import { PaymentMethods } from '@/src/components/PaymentMethods';
 import { QuantityStepper } from '@/src/components/QuantityStepper';
 import { Screen } from '@/src/components/Screen';
-import { offerBusinessLogo, offerIcon, offerTitle, offerTone } from '@/src/lib/catalog';
+import { offerBusinessLogo, offerIcon, offerSavingMinor, offerTitle, offerTone } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
 import { useAuth } from '@/src/lib/auth';
-import { getOffer } from '@/src/lib/data';
+import { getOffer, validatePromoCode } from '@/src/lib/data';
 import { getSupabase } from '@/src/lib/supabase';
 import { env } from '@/src/lib/env';
 import { useGiftDraft } from '@/src/lib/gift-draft';
@@ -51,11 +52,19 @@ export default function PaymentScreen() {
   const [loading, setLoading] = useState(!draft.offerId);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const [promo, setPromo] = useState('');
+  const [promoState, setPromoState] = useState<'idle' | 'applied' | 'invalid'>('idle');
   const idempotencyKey = useRef(newIdempotencyKey());
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const feeMinor = serviceFeeMinor(draft.amountMinor);
   const totalMinor = draft.amountMinor + feeMinor;
+  const savingMinor = offer ? offerSavingMinor(offer) : 0;
+  const bundleQuantity = offer?.bundle_quantity ?? 0;
+  const perUseMinor =
+    savingMinor > 0 && bundleQuantity > 0
+      ? Math.round((offer?.bundle_price_minor ?? 0) / bundleQuantity)
+      : null;
 
   useEffect(() => {
     let active = true;
@@ -91,6 +100,19 @@ export default function PaymentScreen() {
       return;
     }
     update({ buyForSelf: false });
+  }
+
+  async function applyPromo() {
+    if (!promo.trim()) {
+      setPromoState('invalid');
+      return;
+    }
+    try {
+      const result = await validatePromoCode(promo, draft.amountMinor);
+      setPromoState(result.discountMinor > 0 ? 'applied' : 'invalid');
+    } catch {
+      setPromoState('invalid');
+    }
   }
 
   async function pay() {
@@ -332,11 +354,33 @@ export default function PaymentScreen() {
         {selectedVariant ? (
           <Row label={t('gift.package')} value={selectedVariant.label} />
         ) : null}
+        {savingMinor > 0 ? (
+          <Row label={t('checkout.youSave')} value={formatMoney(savingMinor, lang)} />
+        ) : null}
+        {perUseMinor !== null ? (
+          <Row label={t('checkout.perUse')} value={formatMoney(perUseMinor, lang)} />
+        ) : null}
         <View style={styles.divider} />
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t('checkout.total')}</Text>
           <Text style={styles.totalValue}>{formatMoney(totalMinor, lang)}</Text>
         </View>
+      </Card>
+
+      <Card style={styles.summary}>
+        <TextField
+          label={t('checkout.promo')}
+          value={promo}
+          onChangeText={setPromo}
+          placeholder={t('checkout.promoPlaceholder')}
+          autoCapitalize="characters"
+        />
+        <Button label={t('checkout.apply')} variant="secondary" onPress={applyPromo} />
+        {promoState === 'applied' ? (
+          <Text style={styles.promoOk}>{t('checkout.promoApplied')}</Text>
+        ) : promoState === 'invalid' ? (
+          <Text style={styles.promoBad}>{t('checkout.promoInvalid')}</Text>
+        ) : null}
       </Card>
 
       {payError ? (
@@ -416,6 +460,8 @@ const styles = themedStyles(() => ({
     textAlign: 'right',
   },
   divider: { height: 1, backgroundColor: colors.borderSoft },
+  promoOk: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.success },
+  promoBad: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.danger },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalLabel: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
   totalValue: { fontFamily: fonts.extrabold, fontSize: fontSizes.xl, color: colors.text },

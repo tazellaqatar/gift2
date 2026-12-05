@@ -57,7 +57,7 @@ export default function ClaimDetailsScreen() {
             <Text style={styles.from}>{t('claimExtra.from', { name: gift?.sender ?? '' })}</Text>
           </View>
         </View>
-        <Text style={styles.balanceLabel}>{t('gifts.balance')}</Text>
+        <Text style={styles.balanceLabel}>{t('wallet.balance')}</Text>
         <Money minor={gift?.remainingValueMinor ?? gift?.amountMinor ?? 0} style={styles.balance} />
         <Text style={styles.expires}>
           {t('claimExtra.expires', { date: formatDate(gift?.expiresAt ?? null, i18n.language) })}

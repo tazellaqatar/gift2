@@ -81,7 +81,7 @@ export function GiftCardVisual({
           </View>
         ) : typeof amountMinor === 'number' ? (
           <View style={styles.balanceWrap}>
-            <Text style={styles.balanceLabel}>{t('gifts.balance')}</Text>
+            <Text style={styles.balanceLabel}>{t('wallet.balance')}</Text>
             <Money minor={amountMinor} style={styles.balance} />
           </View>
         ) : undefined

@@ -54,7 +54,7 @@ export default function GiftFilterScreen() {
 
   return (
     <Screen>
-      <FlowHeader title={t('gifts.title')} onBack={() => router.back()} splash />
+      <FlowHeader title={t('wallet.title')} onBack={() => router.back()} splash />
 
       <ScrollView
         horizontal
@@ -65,7 +65,7 @@ export default function GiftFilterScreen() {
         {FILTERS.map((item) => (
           <Chip
             key={item}
-            label={t(`gifts.${item}`)}
+            label={t(`wallet.${item}`)}
             active={item === filter}
             onPress={() => setFilter(item)}
           />
@@ -76,8 +76,8 @@ export default function GiftFilterScreen() {
         <ActivityIndicator color={colors.teal} style={styles.loader} />
       ) : visible.length === 0 ? (
         <EmptyState
-          title={t('gifts.emptyTitle')}
-          body={t('gifts.emptyBody')}
+          title={t('wallet.emptyTitle')}
+          body={t('wallet.emptyBody')}
           icon="gift"
           tone="teal"
         />
@@ -108,12 +108,12 @@ export default function GiftFilterScreen() {
               message={card.message ?? undefined}
               meta={
                 card.expires_at
-                  ? t('gifts.expiresOn', { date: formatDate(card.expires_at, lang) })
+                  ? t('wallet.expiresOn', { date: formatDate(card.expires_at, lang) })
                   : t('cards.noExpiry')
               }
               badge={
                 sentCards.some((item) => item.id === card.id)
-                  ? { label: t('gifts.sent'), tone: 'primary' as BadgeTone }
+                  ? { label: t('wallet.sent'), tone: 'primary' as BadgeTone }
                   : { label: t(`cards.${card.status}`), tone: CARD_STATUS_TONE[card.status] }
               }
               onPress={() => router.push(`/(customer)/card/${card.id}`)}

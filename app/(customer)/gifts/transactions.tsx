@@ -34,16 +34,16 @@ export default function GiftTransactionsScreen() {
   return (
     <Screen>
       <FlowHeader
-        title={t('gifts.transactionsTitle')}
-        subtitle={t('gifts.transactionsSubtitle')}
+        title={t('wallet.transactionsTitle')}
+        subtitle={t('wallet.transactionsSubtitle')}
         onBack={() => router.back()}
         splash
       />
 
       {rows.length === 0 ? (
         <EmptyState
-          title={t('gifts.noTransactionsTitle')}
-          body={t('gifts.noTransactionsBody')}
+          title={t('wallet.noTransactionsTitle')}
+          body={t('wallet.noTransactionsBody')}
           icon="receipt"
           tone="lavender"
         />
@@ -60,15 +60,15 @@ export default function GiftTransactionsScreen() {
               </View>
               <View style={styles.copy}>
                 <Text style={styles.title} numberOfLines={1}>
-                  {card?.partner_name ?? card?.vendor_name ?? card?.offer_title ?? t('gifts.transactionsTitle')}
+                  {card?.partner_name ?? card?.vendor_name ?? card?.offer_title ?? t('wallet.transactionsTitle')}
                 </Text>
                 <Text style={styles.meta}>
                   {entry.kind === 'session'
-                    ? t('gifts.transactionSession', {
+                    ? t('wallet.transactionSession', {
                         count: entry.sessions ?? 1,
                         name: card?.recipient_name ?? '',
                       })
-                    : t('gifts.transactionValue', {
+                    : t('wallet.transactionValue', {
                         amount: formatMoney(entry.amount_minor ?? 0, i18n.language === 'ar' ? 'ar' : 'en'),
                         name: card?.recipient_name ?? '',
                       })}
