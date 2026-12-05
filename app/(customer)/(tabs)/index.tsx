@@ -284,7 +284,7 @@ export default function HomeScreen() {
         accessibilityLabel={t('common.search')}
       />
 
-      {user ? (
+      {user && walletReady.length > 0 ? (
         <Pressable
           onPress={() => router.push('/(customer)/(tabs)/gifts')}
           accessibilityRole="button"
