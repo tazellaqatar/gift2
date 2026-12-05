@@ -45,39 +45,41 @@ export function MerchantTile({ business, index = 0, onPress, width, style }: Mer
         style,
       ]}
     >
-      <View style={[styles.card, { backgroundColor: tone }]}>
-        <View pointerEvents="none" style={styles.waveBack} />
-        <View pointerEvents="none" style={styles.waveFront} />
-        <View style={styles.kind}>
-          <KindIcon size={14} color={colors.ink} strokeWidth={2.2} />
-        </View>
-        <View style={styles.art}>
-          <View style={styles.plate}>
-            {showLogo ? (
-              <Image
-                source={business.logo_url}
-                style={styles.logo}
-                contentFit="contain"
-                cachePolicy="memory-disk"
-                transition={120}
-                onError={() => setLogoFailed(true)}
-              />
-            ) : (
-              <Text style={styles.monogram} numberOfLines={1}>
-                {initial}
-              </Text>
-            )}
+      <View style={styles.edge}>
+        <View style={[styles.card, { backgroundColor: tone }]}>
+          <View pointerEvents="none" style={styles.waveBack} />
+          <View pointerEvents="none" style={styles.waveFront} />
+          <View style={styles.kind}>
+            <KindIcon size={14} color={colors.ink} strokeWidth={2.2} />
           </View>
-        </View>
-        <View style={styles.footer}>
-          <Text style={styles.name} numberOfLines={1}>
-            {business.name}
-          </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {business.gift_count === 1
-              ? t('business.oneGift')
-              : t('business.manyGifts', { count: business.gift_count })}
-          </Text>
+          <View style={styles.art}>
+            <View style={styles.plate}>
+              {showLogo ? (
+                <Image
+                  source={business.logo_url}
+                  style={styles.logo}
+                  contentFit="contain"
+                  cachePolicy="memory-disk"
+                  transition={120}
+                  onError={() => setLogoFailed(true)}
+                />
+              ) : (
+                <Text style={styles.monogram} numberOfLines={1}>
+                  {initial}
+                </Text>
+              )}
+            </View>
+          </View>
+          <View style={styles.footer}>
+            <Text style={styles.name} numberOfLines={1}>
+              {business.name}
+            </Text>
+            <Text style={styles.meta} numberOfLines={1}>
+              {business.gift_count === 1
+                ? t('business.oneGift')
+                : t('business.manyGifts', { count: business.gift_count })}
+            </Text>
+          </View>
         </View>
       </View>
     </Pressable>
@@ -87,8 +89,15 @@ export function MerchantTile({ business, index = 0, onPress, width, style }: Mer
 const styles = themedStyles(() => ({
   // A wrapping grid gets two per row; a shared flex put every tile on one line.
   wrap: { flexGrow: 0, flexShrink: 0, flexBasis: '47%' },
-  card: {
+  edge: {
     borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.border,
+    paddingBottom: 5,
+  },
+  card: {
+    borderRadius: radii.lg - 2,
     overflow: 'hidden',
     minHeight: 156,
     justifyContent: 'flex-end',

@@ -44,8 +44,8 @@ export function Avatar({ name, size = 48, tone = 'lavender', style }: AvatarProp
 
 const styles = themedStyles(() => ({
   avatar: {
-    borderWidth: 1,
-    borderColor: colors.borderSoft,
+    borderWidth: 2,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
