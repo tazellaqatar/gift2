@@ -18,6 +18,7 @@ import { hydrateCache } from '@/src/lib/cache';
 import { startCatalogBootstrap, warmProfile } from '@/src/lib/bootstrap';
 import { CardProvider } from '@/src/lib/cards';
 import { perfMark } from '@/src/lib/perf';
+import { useOtaUpdates } from '@/src/lib/updates';
 import { useReminderTaps } from '@/src/lib/reminder-taps';
 import { initI18n } from '@/src/i18n';
 import { ThemeProvider, useTheme } from '@/src/lib/theme';
@@ -113,6 +114,9 @@ function AppShell({ loaded, i18nReady }: { loaded: boolean; i18nReady: boolean }
 
   // A tapped wallet reminder opens its card instead of the screen that was open.
   useReminderTaps(loaded && i18nReady && ready && cacheReady && authReady);
+
+  // Pull over-the-air updates on launch (production builds only).
+  useOtaUpdates(loaded && i18nReady && ready && cacheReady && authReady);
 
   if (!loaded || !i18nReady || !ready || !cacheReady || !authReady) {
     return null;

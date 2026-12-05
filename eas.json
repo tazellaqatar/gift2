@@ -12,7 +12,8 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
         "EXPO_PUBLIC_SITE_URL": "https://tazella.vercel.app"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -21,7 +22,8 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
         "EXPO_PUBLIC_SITE_URL": "https://tazella.vercel.app"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -30,7 +32,8 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RSZoa_9AXvKwn7YxoaxlNw_uKmwB66i",
         "EXPO_PUBLIC_APP_SCHEME": "tazella",
         "EXPO_PUBLIC_SITE_URL": "https://tazella.vercel.app"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
