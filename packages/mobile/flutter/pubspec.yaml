@@ -3,8 +3,8 @@ description: >-
   Drop-in Flutter wrapper for the hosted Tazella gift-card redeem modal.
 version: 0.1.0
 homepage: https://giftcards-jade.vercel.app
-repository: https://github.com/Moe12w/giftcards
-issue_tracker: https://github.com/Moe12w/giftcards/issues
+repository: https://github.com/tazellaqatar/gift2
+issue_tracker: https://github.com/tazellaqatar/gift2/issues
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

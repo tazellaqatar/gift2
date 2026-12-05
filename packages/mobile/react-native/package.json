@@ -33,12 +33,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Moe12w/giftcards.git",
+    "url": "git+https://github.com/tazellaqatar/gift2.git",
     "directory": "packages/mobile/react-native"
   },
   "homepage": "https://giftcards-jade.vercel.app/plug-in-integrations",
   "bugs": {
-    "url": "https://github.com/Moe12w/giftcards/issues"
+    "url": "https://github.com/tazellaqatar/gift2/issues"
   },
   "keywords": [
     "tazella",

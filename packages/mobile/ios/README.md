@@ -9,7 +9,7 @@ Swift wrapper for the Tazella hosted redeem modal.
 Add the package to your `Package.swift` or Xcode package dependencies:
 
 ```swift
-.package(url: "https://github.com/Moe12w/giftcards.git", from: "0.1.0")
+.package(url: "https://github.com/tazellaqatar/gift2.git", from: "0.1.0")
 ```
 
 ### CocoaPods

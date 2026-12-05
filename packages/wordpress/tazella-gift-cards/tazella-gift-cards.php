@@ -13,7 +13,7 @@
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * WC requires at least: 8.0
- * WC tested up to: 10.0
+ * WC tested up to: 11.3
  * Requires Plugins: woocommerce
  *
  * No API key, signing secret or card code is ever exposed in browser assets.

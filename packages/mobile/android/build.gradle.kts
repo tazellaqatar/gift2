@@ -77,7 +77,7 @@ publishing {
                 licenses {
                     license {
                         name.set("MIT License")
-                        url.set("https://github.com/Moe12w/giftcards/blob/main/packages/mobile/android/LICENSE")
+                        url.set("https://github.com/tazellaqatar/gift2/blob/main/packages/mobile/android/LICENSE")
                         distribution.set("repo")
                     }
                 }
@@ -89,9 +89,9 @@ publishing {
                     }
                 }
                 scm {
-                    connection.set("scm:git:https://github.com/Moe12w/giftcards.git")
-                    developerConnection.set("scm:git:ssh://git@github.com/Moe12w/giftcards.git")
-                    url.set("https://github.com/Moe12w/giftcards")
+                    connection.set("scm:git:https://github.com/tazellaqatar/gift2.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/tazellaqatar/gift2.git")
+                    url.set("https://github.com/tazellaqatar/gift2")
                     tag.set("v${project.version}")
                 }
             }

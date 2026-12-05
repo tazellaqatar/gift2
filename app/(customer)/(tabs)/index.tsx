@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 
 import { AnnouncementBanner } from '@/src/components/AnnouncementBanner';
 import { Avatar } from '@/src/components/Avatar';
-import { BasketPickerModal } from '@/src/components/BasketPickerModal';
 import { Badge } from '@/src/components/Badge';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
@@ -27,8 +26,9 @@ import { sectionsForPage, useAppConfig, type HomeSectionKey } from '@/src/lib/ap
 import { useThemeRefresh } from '@/src/lib/theme';
 import { useAuth } from '@/src/lib/auth';
 import { basketTotal, useBaskets } from '@/src/lib/baskets';
-import { offerSavingPercent, offerStartingPriceMinor, offerTitle } from '@/src/lib/catalog';
+import { offerSavingPercent } from '@/src/lib/catalog';
 import { useCards } from '@/src/lib/cards';
+import { useQuickAdd } from '@/src/lib/quick-add';
 import {
   categoryLabel,
   countUnreadNotifications,
@@ -61,14 +61,14 @@ export default function HomeScreen() {
   const { t, i18n } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
   const { user } = useAuth();
-  const { activeBasket, baskets } = useBaskets();
+  const { activeBasket } = useBaskets();
   const { usableCards, savedTotal } = useCards();
+  const { quickAdd, modal } = useQuickAdd();
   const { config, refresh: refreshConfig } = useAppConfig();
   const [unread, setUnread] = useState(0);
   const [offers, setOffers] = useState<Offer[]>(() => peekOffers());
   const [businesses, setBusinesses] = useState<MarketplaceBusiness[]>(() => peekBusinesses());
   const [categories, setCategories] = useState<AppCategory[]>(() => peekAppCategories());
-  const [pickerOffer, setPickerOffer] = useState<Offer | null>(null);
   const tutorialPrompted = useRef(false);
 
   // A first-time customer gets the tour once, just like a new dashboard
@@ -151,51 +151,6 @@ export default function HomeScreen() {
         .slice(0, BUSINESS_LIMIT),
     [businesses],
   );
-
-  function quickAdd(offer: Offer) {
-    if (!user) {
-      router.push('/(auth)/login');
-      return;
-    }
-    setPickerOffer(offer);
-  }
-
-  // The quick-add control offers both: keep the card for the customer's wallet,
-  // or gift it through one of their baskets.
-  function addToWallet(offer: Offer) {
-    setPickerOffer(null);
-    router.push({
-      pathname: '/(customer)/gift/[id]/design',
-      params: { id: offer.id, intent: 'self' },
-    });
-  }
-
-  function contributeTo(basketId: string) {
-    const offer = pickerOffer;
-    if (!offer) return;
-    const amountMinor = offerStartingPriceMinor(offer);
-    setPickerOffer(null);
-    router.push({
-      pathname: '/(customer)/basket/contribute',
-      params: {
-        basketId,
-        items: JSON.stringify([{ offerId: offer.id, amountMinor }]),
-      },
-    });
-  }
-
-  function startNewBasket() {
-    if (!user) {
-      router.push('/(auth)/login');
-      return;
-    }
-    const offer = pickerOffer;
-    setPickerOffer(null);
-    router.push({
-      pathname: '/(customer)/basket/create',
-      params: offer ? { preset: offer.id } : undefined,
-    });
-  }
 
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   // Both shelves are two-up: a 4-across row made the merchant names unreadable.
@@ -451,16 +406,7 @@ export default function HomeScreen() {
       </View>
       </Screen>
 
-      <BasketPickerModal
-        visible={pickerOffer !== null}
-        itemTitle={pickerOffer ? offerTitle(pickerOffer, i18n.language) : undefined}
-        baskets={baskets}
-        selectedId={activeBasket?.id ?? null}
-        onClose={() => setPickerOffer(null)}
-        onSelect={contributeTo}
-        onCreateNew={startNewBasket}
-        onAddToWallet={() => pickerOffer && addToWallet(pickerOffer)}
-      />
+      {modal}
     </>
   );
 }

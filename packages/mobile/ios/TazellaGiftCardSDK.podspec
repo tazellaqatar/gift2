@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.homepage         = 'https://giftcards-jade.vercel.app'
   s.license          = { :type => 'MIT', :file => 'LICENSE' }
   s.author           = { 'Tazella' => 'dev@tazella.com.qa' }
-  s.source           = { :git => 'https://github.com/Moe12w/giftcards.git', :tag => s.version.to_s }
+  s.source           = { :git => 'https://github.com/tazellaqatar/gift2.git', :tag => s.version.to_s }
   s.ios.deployment_target = '15.0'
   s.swift_version = '5.9'
   s.source_files = 'Sources/TazellaGiftCardSDK/**/*.{swift}'

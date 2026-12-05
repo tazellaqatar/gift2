@@ -3,7 +3,6 @@ import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from '
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { BasketPickerModal } from '@/src/components/BasketPickerModal';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { CategoryCircle } from '@/src/components/CategoryCircle';
@@ -34,8 +33,6 @@ import {
   CURATED_COLLECTIONS,
   offerBusinessId,
   offerSavingPercent,
-  offerStartingPriceMinor,
-  offerTitle,
   offersForCollection,
 } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
@@ -55,6 +52,7 @@ import {
 } from '@/src/lib/data';
 import { businessHref, giftHref, pushOnce } from '@/src/lib/navigation';
 import { useBaskets } from '@/src/lib/baskets';
+import { useQuickAdd } from '@/src/lib/quick-add';
 import { useAuth } from '@/src/lib/auth';
 import type { MarketplaceBusiness, Offer } from '@/src/lib/types';
 import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
@@ -74,7 +72,8 @@ export default function ExploreScreen() {
   // Two cards per row, sized to the screen instead of squeezing every row.
   const gridCardWidth = Math.floor((windowWidth - spacing.gutter * 2 - spacing.sm) / 2);
   const { user } = useAuth();
-  const { activeBasket, baskets } = useBaskets();
+  const { baskets } = useBaskets();
+  const { quickAdd, modal } = useQuickAdd();
   const { config, refresh: refreshConfig } = useAppConfig();
   const [offers, setOffers] = useState<Offer[]>(() => peekOffers());
   const [businesses, setBusinesses] = useState<MarketplaceBusiness[]>(() => peekBusinesses());
@@ -82,7 +81,6 @@ export default function ExploreScreen() {
   const [categories, setCategories] = useState<AppCategory[]>(() => peekAppCategories());
   const [loading, setLoading] = useState(offers.length === 0 && businesses.length === 0);
   const [error, setError] = useState(false);
-  const [pickerOffer, setPickerOffer] = useState<Offer | null>(null);
   const [popularOffers, setPopularOffers] = useState<Offer[]>([]);
   const [newBusinesses, setNewBusinesses] = useState<MarketplaceBusiness[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
@@ -236,54 +234,6 @@ export default function ExploreScreen() {
       ),
     [baskets],
   );
-
-  function quickAdd(offer: Offer) {
-    // Guests can browse and open gift details, but baskets need an account.
-    if (!user) {
-      router.push('/(auth)/login');
-      return;
-    }
-    // The customer picks the gift box the card should join before paying.
-    setPickerOffer(offer);
-  }
-
-  // The quick-add control offers both: keep the card for the customer's wallet,
-  // or gift it through one of their baskets.
-  function addToWallet(offer: Offer) {
-    setPickerOffer(null);
-    router.push({
-      pathname: '/(customer)/gift/[id]/design',
-      params: { id: offer.id, intent: 'self' },
-    });
-  }
-
-  function contributeTo(basketId: string) {
-    const offer = pickerOffer;
-    if (!offer) return;
-    const amountMinor = offerStartingPriceMinor(offer);
-    setPickerOffer(null);
-    router.push({
-      pathname: '/(customer)/basket/contribute',
-      params: {
-        basketId,
-        items: JSON.stringify([{ offerId: offer.id, amountMinor }]),
-      },
-    });
-  }
-
-  function startNewBasket() {
-    if (!user) {
-      router.push('/(auth)/login');
-      return;
-    }
-    const offer = pickerOffer;
-    setPickerOffer(null);
-    // The card is carried into the new box so it is not lost.
-    router.push({
-      pathname: '/(customer)/basket/create',
-      params: offer ? { preset: offer.id } : undefined,
-    });
-  }
 
   function reasonFor(offer: Offer, index: number): string {
     if (offer.category === 'coffee' || offer.category === 'desserts') {
@@ -587,16 +537,7 @@ export default function ExploreScreen() {
         <Text style={styles.footnote}>{t('discovery.footnote', { language: i18n.language })}</Text>
       </Screen>
 
-      <BasketPickerModal
-        visible={pickerOffer !== null}
-        itemTitle={pickerOffer ? offerTitle(pickerOffer, i18n.language) : undefined}
-        baskets={baskets}
-        selectedId={activeBasket?.id ?? null}
-        onClose={() => setPickerOffer(null)}
-        onSelect={contributeTo}
-        onCreateNew={startNewBasket}
-        onAddToWallet={() => pickerOffer && addToWallet(pickerOffer)}
-      />
+      {modal}
     </>
   );
 }
