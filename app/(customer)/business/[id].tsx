@@ -290,9 +290,11 @@ export default function BusinessScreen() {
 }
 
 const styles = themedStyles(() => ({
-  // The banner runs edge-to-edge and under the status bar.
-  bleed: { paddingHorizontal: 0, paddingTop: 0, gap: 0 },
+  // The banner runs edge-to-edge and under the status bar. The content grows to
+  // the full height so the white sheet, not the cream canvas, ends the page.
+  bleed: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0, flexGrow: 1 },
   sheet: {
+    flex: 1,
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,

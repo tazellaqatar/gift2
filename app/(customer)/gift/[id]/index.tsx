@@ -299,9 +299,11 @@ export default function GiftDetailScreen() {
 }
 
 const styles = themedStyles(() => ({
-  // Full-bleed hero: the screen drops its padding so the photo reaches the edges.
-  bleed: { paddingHorizontal: 0, paddingTop: 0, gap: 0 },
+  // Full-bleed hero: the screen drops its padding so the photo reaches the edges,
+  // and the sheet grows to the bottom so the page ends in white.
+  bleed: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0, flexGrow: 1 },
   sheet: {
+    flex: 1,
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
