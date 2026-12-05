@@ -145,7 +145,7 @@ export default function GiftDetailScreen() {
   }
 
   return (
-    <Screen edges={[]} contentStyle={styles.bleed}>
+    <Screen edges={[]} contentStyle={styles.bleed} style={styles.canvas} hideBlobs>
       {/* The photo runs to the top edge, as in the reference. */}
       <PhotoHero
         image={offerPhoto(offer) ?? offerImage(offer)}
@@ -299,11 +299,12 @@ export default function GiftDetailScreen() {
 }
 
 const styles = themedStyles(() => ({
-  // Full-bleed hero: the screen drops its padding so the photo reaches the edges,
-  // and the sheet grows to the bottom so the page ends in white.
+  // Full-bleed hero: the screen drops its padding so the photo reaches the edges.
+  // The canvas is the sheet's white too, so the bottom overscroll stays white.
+  canvas: { backgroundColor: colors.surface },
   bleed: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0, flexGrow: 1 },
   sheet: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,

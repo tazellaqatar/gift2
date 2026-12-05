@@ -169,7 +169,7 @@ export default function BusinessScreen() {
   }
 
   return (
-    <Screen edges={[]} contentStyle={styles.bleed}>
+    <Screen edges={[]} contentStyle={styles.bleed} style={styles.canvas} hideBlobs>
       <PhotoHero image={banner} height={260} bleed />
 
       {/* The sheet carries the logo, name and products over the banner. */}
@@ -290,11 +290,12 @@ export default function BusinessScreen() {
 }
 
 const styles = themedStyles(() => ({
-  // The banner runs edge-to-edge and under the status bar. The content grows to
-  // the full height so the white sheet, not the cream canvas, ends the page.
+  // The banner runs edge-to-edge and under the status bar. The canvas is the
+  // sheet's white too, so the page stays white through the bottom overscroll.
+  canvas: { backgroundColor: colors.surface },
   bleed: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0, flexGrow: 1 },
   sheet: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
