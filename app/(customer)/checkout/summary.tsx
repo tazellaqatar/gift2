@@ -10,7 +10,6 @@ import { FlowHeader } from '@/src/components/FlowHeader';
 import { IconTile } from '@/src/components/IconTile';
 import { Money } from '@/src/components/Money';
 import { Screen } from '@/src/components/Screen';
-import { TextField } from '@/src/components/TextField';
 import {
   offerBusinessName,
   offerIcon,
@@ -21,7 +20,7 @@ import {
   offerTone,
 } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
-import { getOffer, validatePromoCode } from '@/src/lib/data';
+import { getOffer } from '@/src/lib/data';
 import { useGiftDraft } from '@/src/lib/gift-draft';
 import { formatMoney } from '@/src/lib/money';
 import { SERVICE_FEE_PERCENT, serviceFeeMinor } from '@/src/lib/pricing';
@@ -36,8 +35,6 @@ export default function CheckoutSummaryScreen() {
   // No id means there is nothing to fetch: start settled rather than
   // flipping the flag from inside the effect.
   const [loading, setLoading] = useState(!draft.offerId);
-  const [promo, setPromo] = useState('');
-  const [promoState, setPromoState] = useState<'idle' | 'applied' | 'invalid'>('idle');
 
   useEffect(() => {
     let active = true;
@@ -86,19 +83,6 @@ export default function CheckoutSummaryScreen() {
       ? Math.round((offer.bundle_price_minor ?? 0) / bundleQuantity)
       : null;
 
-  async function applyPromo() {
-    if (!promo.trim()) {
-      setPromoState('invalid');
-      return;
-    }
-    try {
-      const result = await validatePromoCode(promo, draft.amountMinor);
-      setPromoState(result.discountMinor > 0 ? 'applied' : 'invalid');
-    } catch {
-      setPromoState('invalid');
-    }
-  }
-
   return (
     <Screen>
       <FlowHeader
@@ -146,22 +130,6 @@ export default function CheckoutSummaryScreen() {
         </View>
       </Card>
 
-      <Card style={styles.promoCard}>
-        <TextField
-          label={t('checkout.promo')}
-          value={promo}
-          onChangeText={setPromo}
-          placeholder={t('checkout.promoPlaceholder')}
-          autoCapitalize="characters"
-        />
-        <Button label={t('checkout.apply')} variant="secondary" onPress={applyPromo} />
-        {promoState === 'applied' ? (
-          <Text style={styles.promoOk}>{t('checkout.promoApplied')}</Text>
-        ) : promoState === 'invalid' ? (
-          <Text style={styles.promoBad}>{t('checkout.promoInvalid')}</Text>
-        ) : null}
-      </Card>
-
       <Button
         label={t('common.continue')}
         onPress={() => router.push('/(customer)/checkout/payment')}
@@ -193,7 +161,4 @@ const styles = themedStyles(() => ({
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalLabel: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
   totalValue: { fontSize: fontSizes.xl, color: colors.text },
-  promoCard: { gap: spacing.sm },
-  promoOk: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.success },
-  promoBad: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.danger },
 }));
