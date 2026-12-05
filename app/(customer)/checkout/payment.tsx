@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import { QuantityStepper } from '@/src/components/QuantityStepper';
 import { Screen } from '@/src/components/Screen';
 import { offerBusinessLogo, offerIcon, offerTitle, offerTone } from '@/src/lib/catalog';
 import { useThemeRefresh } from '@/src/lib/theme';
+import { useAuth } from '@/src/lib/auth';
 import { getOffer } from '@/src/lib/data';
 import { getSupabase } from '@/src/lib/supabase';
 import { env } from '@/src/lib/env';
@@ -24,7 +25,7 @@ import { formatMoney } from '@/src/lib/money';
 import { SERVICE_FEE_PERCENT, serviceFeeMinor } from '@/src/lib/pricing';
 import { formatDate } from '@/src/lib/time';
 import type { Offer } from '@/src/lib/types';
-import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
+import { colors, fonts, fontSizes, radii, spacing, themedStyles } from '@/src/theme';
 
 /**
  * One key per checkout attempt. Built outside the component so that rendering
@@ -34,10 +35,16 @@ function newIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** A draft recipient id for a wallet purchase, which has no saved recipient. */
+function newRecipientId(): string {
+  return `r_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export default function PaymentScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
   const { draft, update } = useGiftDraft();
+  const { user } = useAuth();
   const [offer, setOffer] = useState<Offer | null>(null);
   // Nothing to pay for without an offer, so start settled; the effect only
   // flips the flag when there is something to fetch.
@@ -60,6 +67,31 @@ export default function PaymentScreen() {
       active = false;
     };
   }, [draft.offerId]);
+
+  // Switching mode at checkout. A wallet purchase carries no recipient of its
+  // own, so choosing a gift opens the composer to collect one rather than
+  // inventing a delivery address here.
+  function chooseSelf() {
+    update({
+      buyForSelf: true,
+      recipient: {
+        id: user?.id ?? newRecipientId(),
+        name: String(user?.user_metadata?.full_name ?? '').trim() || user?.email || '',
+        email: user?.email ?? '',
+      },
+    });
+  }
+
+  function chooseGift() {
+    if (!draft.recipient || (user && draft.recipient.id === user.id)) {
+      router.push({
+        pathname: '/(customer)/gift/[id]/design',
+        params: { id: draft.offerId, intent: 'gift' },
+      });
+      return;
+    }
+    update({ buyForSelf: false });
+  }
 
   async function pay() {
     if (paying) return;
@@ -238,11 +270,42 @@ export default function PaymentScreen() {
       ) : null}
 
       <Card style={styles.summary}>
-        <Text style={styles.sectionTitle}>
-          {draft.buyForSelf ? t('checkout.walletDelivery') : t('checkout.deliveryMethod')}
-        </Text>
+        <Text style={styles.sectionTitle}>{t('gift.whoFor')}</Text>
+        <View style={styles.modeRow}>
+          <Pressable
+            onPress={chooseSelf}
+            accessibilityRole="button"
+            accessibilityState={{ selected: draft.buyForSelf }}
+            style={({ pressed }) => [
+              styles.modeOption,
+              draft.buyForSelf && styles.modeOptionActive,
+              pressed && styles.modeOptionPressed,
+            ]}
+          >
+            <Text style={[styles.modeLabel, draft.buyForSelf && styles.modeLabelActive]}>
+              {t('gift.forMe')}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={chooseGift}
+            accessibilityRole="button"
+            accessibilityState={{ selected: !draft.buyForSelf }}
+            style={({ pressed }) => [
+              styles.modeOption,
+              !draft.buyForSelf && styles.modeOptionActive,
+              pressed && styles.modeOptionPressed,
+            ]}
+          >
+            <Text style={[styles.modeLabel, !draft.buyForSelf && styles.modeLabelActive]}>
+              {t('gift.forSomeoneElse')}
+            </Text>
+          </Pressable>
+        </View>
         {draft.buyForSelf ? (
-          <Text style={styles.rowNote}>{t('checkout.walletDeliveryNote')}</Text>
+          <>
+            <Text style={styles.rowLabel}>{t('checkout.walletDelivery')}</Text>
+            <Text style={styles.rowNote}>{t('checkout.walletDeliveryNote')}</Text>
+          </>
         ) : (
           <>
             <Row label={t('send.recipientTitle')} value={draft.recipient?.name ?? '—'} />
@@ -315,6 +378,20 @@ const styles = themedStyles(() => ({
   },
   summary: { gap: spacing.sm },
   sectionTitle: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
+  modeRow: { flexDirection: 'row', gap: spacing.sm },
+  modeOption: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  modeOptionActive: { backgroundColor: colors.tealTint },
+  modeOptionPressed: { opacity: 0.9 },
+  modeLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.text },
+  modeLabelActive: { fontFamily: fonts.extrabold },
   itemCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   itemCopy: { flex: 1, gap: 1 },
   itemTitle: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },

@@ -160,6 +160,16 @@ export default function HomeScreen() {
     setPickerOffer(offer);
   }
 
+  // The quick-add control offers both: keep the card for the customer's wallet,
+  // or gift it through one of their baskets.
+  function addToWallet(offer: Offer) {
+    setPickerOffer(null);
+    router.push({
+      pathname: '/(customer)/gift/[id]/design',
+      params: { id: offer.id, intent: 'self' },
+    });
+  }
+
   function contributeTo(basketId: string) {
     const offer = pickerOffer;
     if (!offer) return;
@@ -449,6 +459,7 @@ export default function HomeScreen() {
         onClose={() => setPickerOffer(null)}
         onSelect={contributeTo}
         onCreateNew={startNewBasket}
+        onAddToWallet={() => pickerOffer && addToWallet(pickerOffer)}
       />
     </>
   );

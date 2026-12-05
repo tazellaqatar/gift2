@@ -22,6 +22,8 @@ interface BasketPickerModalProps {
   onClose: () => void;
   onSelect: (basketId: string) => void;
   onCreateNew: () => void;
+  /** Primary action: keep the card for the customer's own wallet. */
+  onAddToWallet: () => void;
 }
 
 export function BasketPickerModal({
@@ -32,6 +34,7 @@ export function BasketPickerModal({
   onClose,
   onSelect,
   onCreateNew,
+  onAddToWallet,
 }: BasketPickerModalProps) {
   const { t } = useTranslation();
   const open = baskets.filter((basket) => basket.status !== 'completed');
@@ -43,7 +46,7 @@ export function BasketPickerModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerCopy}>
-              <Text style={styles.title}>{t('discovery.chooseBasketTitle')}</Text>
+              <Text style={styles.title}>{t('discovery.addCardTitle')}</Text>
               {itemTitle ? (
                 <Text style={styles.subtitle} numberOfLines={1}>
                   {itemTitle}
@@ -59,6 +62,14 @@ export function BasketPickerModal({
               <X size={18} color={colors.ink} />
             </Pressable>
           </View>
+
+          <Button
+            label={t('discovery.addToWalletCta')}
+            fullWidth
+            onPress={onAddToWallet}
+          />
+
+          <Text style={styles.listLabel}>{t('discovery.giftWithBasket')}</Text>
 
           <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
             {open.length === 0 ? (
@@ -141,6 +152,12 @@ const styles = themedStyles(() => ({
     justifyContent: 'center',
   },
   list: { maxHeight: 320 },
+  listLabel: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.xs,
+    color: colors.textMuted,
+    letterSpacing: 0.4,
+  },
   empty: {
     fontFamily: fonts.regular,
     fontSize: fontSizes.md,
