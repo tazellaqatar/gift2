@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Alert, Linking, Platform, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
@@ -7,7 +7,9 @@ import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { Money } from '@/src/components/Money';
 import { Screen } from '@/src/components/Screen';
+import { buyerVoucherForOrder } from '@/src/lib/data';
 import { useGiftDraft } from '@/src/lib/gift-draft';
+import { fetchWalletPassLinks } from '@/src/lib/wallet-pass';
 import { getSupabase, hasSupabaseConfig } from '@/src/lib/supabase';
 import { formatDate } from '@/src/lib/time';
 import { formatMoney } from '@/src/lib/money';
@@ -23,6 +25,8 @@ export default function CheckoutSuccessScreen() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   const scheduled = Boolean(draft.deliveryDate);
   const [whatsappState, setWhatsappState] = useState<'idle' | 'sent' | 'error'>('idle');
+  const [voucherId, setVoucherId] = useState<string | null>(null);
+  const [walletBusy, setWalletBusy] = useState<'apple' | 'google' | null>(null);
   // The receipt reads the confirmed order from the backend when an order id is
   // present; the local draft is only a fallback for old/demo flows.
   const [confirmed, setConfirmed] = useState<{
@@ -62,6 +66,38 @@ export default function CheckoutSuccessScreen() {
   const wantsWhatsapp = !isSelf && draft.deliveryMethod === 'whatsapp';
   const whatsappPhone = draft.recipient?.phone ?? '';
   const canWhatsapp = wantsWhatsapp && isUsablePhone(whatsappPhone);
+
+  // A wallet purchase can go straight into Apple/Google Wallet, so the receipt
+  // needs the voucher the order created before it can offer the pass.
+  useEffect(() => {
+    let active = true;
+    if (!isSelf || !orderId || !hasSupabaseConfig) return;
+    void buyerVoucherForOrder(orderId)
+      .then((voucher) => {
+        if (active && voucher) setVoucherId(voucher.id);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isSelf, orderId]);
+
+  async function openWalletPass(provider: 'apple' | 'google') {
+    if (!voucherId) return;
+    setWalletBusy(provider);
+    const links = await fetchWalletPassLinks(voucherId);
+    setWalletBusy(null);
+    const url = links?.[provider] ?? null;
+    if (!url) {
+      Alert.alert(t('cards.walletTitle'), t('cards.walletNotConfigured'));
+      return;
+    }
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert(t('cards.walletTitle'), t('cards.walletNotConfigured'));
+    }
+  }
 
   async function sendOnWhatsapp() {
     const opened = await shareOnWhatsapp(
@@ -112,10 +148,17 @@ export default function CheckoutSuccessScreen() {
             <Text style={styles.receiptLabel}>{t('checkout.total')}</Text>
             <Money minor={confirmed?.amountMinor ?? draft.amountMinor} style={styles.receiptValue} />
           </View>
-          <View style={styles.receiptRow}>
-            <Text style={styles.receiptLabel}>{t('send.recipientTitle')}</Text>
-            <Text style={styles.receiptText}>{draft.recipient?.name ?? '—'}</Text>
-          </View>
+          {isSelf ? (
+            <View style={styles.receiptRow}>
+              <Text style={styles.receiptLabel}>{t('checkout.deliveredTo')}</Text>
+              <Text style={styles.receiptText}>{t('nav.gifts')}</Text>
+            </View>
+          ) : (
+            <View style={styles.receiptRow}>
+              <Text style={styles.receiptLabel}>{t('send.recipientTitle')}</Text>
+              <Text style={styles.receiptText}>{draft.recipient?.name ?? '—'}</Text>
+            </View>
+          )}
           <View style={styles.receiptRow}>
             <Text style={styles.receiptLabel}>{t('checkout.paymentTitle')}</Text>
             <Text style={styles.receiptText}>
@@ -142,8 +185,26 @@ export default function CheckoutSuccessScreen() {
             ) : null}
           </>
         ) : null}
+        {isSelf && voucherId ? (
+          <>
+            {Platform.OS === 'ios' ? (
+              <Button
+                label={t('cards.appleWallet')}
+                variant="secondary"
+                onPress={() => openWalletPass('apple')}
+                disabled={walletBusy !== null}
+              />
+            ) : null}
+            <Button
+              label={t('cards.googleWallet')}
+              variant="secondary"
+              onPress={() => openWalletPass('google')}
+              disabled={walletBusy !== null}
+            />
+          </>
+        ) : null}
         <Button
-          label={t('checkout.viewGift')}
+          label={isSelf ? t('checkout.viewWallet') : t('checkout.viewGift')}
           variant={wantsWhatsapp ? 'secondary' : 'primary'}
           onPress={() => finish('/(customer)/(tabs)/gifts')}
         />

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
@@ -238,18 +238,11 @@ export default function PaymentScreen() {
       ) : null}
 
       <Card style={styles.summary}>
-        <Text style={styles.sectionTitle}>{t('checkout.deliveryMethod')}</Text>
-        <View style={styles.row}>
-          <Text style={styles.rowLabel}>{t('checkout.addAsGift')}</Text>
-          <Switch
-            value={!draft.buyForSelf}
-            onValueChange={(on) => update({ buyForSelf: !on })}
-            trackColor={{ true: colors.teal, false: colors.borderSoft }}
-            thumbColor={colors.surface}
-          />
-        </View>
+        <Text style={styles.sectionTitle}>
+          {draft.buyForSelf ? t('checkout.walletDelivery') : t('checkout.deliveryMethod')}
+        </Text>
         {draft.buyForSelf ? (
-          <Text style={styles.rowNote}>{t('checkout.buyingForSelf')}</Text>
+          <Text style={styles.rowNote}>{t('checkout.walletDeliveryNote')}</Text>
         ) : (
           <>
             <Row label={t('send.recipientTitle')} value={draft.recipient?.name ?? '—'} />

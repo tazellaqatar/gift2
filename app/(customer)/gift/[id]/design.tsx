@@ -180,7 +180,10 @@ function GiftComposeContent() {
   if (loading) {
     return (
       <Screen>
-        <FlowHeader title={t('gift.composeTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
+        <FlowHeader
+          title={forSelf ? t('gift.walletComposeTitle') : t('gift.composeTitle')}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
+        />
         <ActivityIndicator color={colors.teal} style={styles.loader} />
       </Screen>
     );
@@ -189,7 +192,10 @@ function GiftComposeContent() {
   if (!offer) {
     return (
       <Screen>
-        <FlowHeader title={t('gift.composeTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))} />
+        <FlowHeader
+          title={forSelf ? t('gift.walletComposeTitle') : t('gift.composeTitle')}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
+        />
         <EmptyState
           title={t('states.not-found.title')}
           body={t('states.not-found.body')}
@@ -331,8 +337,8 @@ function GiftComposeContent() {
   return (
     <Screen>
       <FlowHeader
-        title={t('gift.composeTitle')}
-        subtitle={t('gift.composeSubtitle')}
+        title={forSelf ? t('gift.walletComposeTitle') : t('gift.composeTitle')}
+        subtitle={forSelf ? t('gift.walletComposeSubtitle') : t('gift.composeSubtitle')}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/(tabs)'))}
       />
 
@@ -350,7 +356,11 @@ function GiftComposeContent() {
           isExperience ? selectedPackage?.session_count ?? packages[0]?.session_count ?? undefined : undefined
         }
         message={message || undefined}
-        meta={recipientName.trim() ? `${t('send.recipientTitle')}: ${recipientName.trim()}` : undefined}
+        meta={
+          !forSelf && recipientName.trim()
+            ? `${t('send.recipientTitle')}: ${recipientName.trim()}`
+            : undefined
+        }
       />
 
       {/* Price: vendor packages for experiences, presets/custom for money cards */}
@@ -624,7 +634,11 @@ function GiftComposeContent() {
         onMainAttachmentsChange={setMainAttachments}
         title={offerTitle(offer, i18n.language)}
         logoUrl={offerBusinessLogo(offer)}
-        meta={recipientName.trim() ? `${t('send.recipientTitle')}: ${recipientName.trim()}` : undefined}
+        meta={
+          !forSelf && recipientName.trim()
+            ? `${t('send.recipientTitle')}: ${recipientName.trim()}`
+            : undefined
+        }
       />
 
       <Button
