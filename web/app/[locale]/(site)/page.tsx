@@ -45,7 +45,7 @@ export default async function HomePage() {
             <h1>
               {t.heroTitleLine1}
               <br />
-              <span className="highlight">{t.heroTitleLine2}.</span>
+              {t.heroTitleLine2} <span className="highlight">{t.heroTitleAccent}</span>.
             </h1>
             <p className="lede">{t.heroLede}</p>
             <div className="btn-row">

@@ -30,6 +30,7 @@ const publicRewritePaths = [
   'download',
   'vendors',
   'vendors/:slug',
+  'offers',
   'legal',
   'legal/:audience/:doc',
   'privacy',

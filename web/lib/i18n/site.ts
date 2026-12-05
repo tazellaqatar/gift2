@@ -25,7 +25,8 @@ const en = {
   },
   home: {
     heroTitleLine1: 'Your local favourites,',
-    heroTitleLine2: 'ready in your wallet',
+    heroTitleLine2: 'ready in your',
+    heroTitleAccent: 'wallet',
     heroLede:
       'The everyday prepaid wallet for local businesses in Qatar. Buy gift cards, prepaid bundles and store credit for yourself or as a gift — keep them in your wallet, spend in parts, and save when you prepay.',
     browseBusinesses: 'Browse businesses',
@@ -762,7 +763,8 @@ const ar: SiteCopy = {
   },
   home: {
     heroTitleLine1: 'مفضّلاتك المحلية،',
-    heroTitleLine2: 'جاهزة في محفظتك',
+    heroTitleLine2: 'جاهزة في',
+    heroTitleAccent: 'محفظتك',
     heroLede:
       'المحفظة اليومية المدفوعة مسبقاً للأنشطة المحلية في قطر. اشترِ بطاقات الهدايا والباقات المدفوعة مسبقاً ورصيد المتجر لنفسك أو كهدية — احتفظ بها في محفظتك، وأنفقها على دفعات، ووفر عند الدفع المسبق.',
     browseBusinesses: 'تصفّح المتاجر',
