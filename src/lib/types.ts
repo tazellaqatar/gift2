@@ -228,6 +228,7 @@ export interface Recipient {
 
 export type NotificationKind =
   | 'received'
+  | 'transfer'
   | 'delivered'
   | 'due'
   | 'opened'

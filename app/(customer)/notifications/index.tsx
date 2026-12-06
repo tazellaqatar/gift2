@@ -31,6 +31,7 @@ import { colors, fonts, fontSizes, spacing, themedStyles } from '@/src/theme';
 
 const KIND_ICON: Record<NotificationKind, string> = {
   received: 'gift',
+  transfer: 'gift',
   delivered: 'mail',
   due: 'send',
   opened: 'eye',
@@ -42,6 +43,7 @@ const KIND_ICON: Record<NotificationKind, string> = {
 
 const KIND_TONE: Record<NotificationKind, IconTileTone> = {
   received: 'pink',
+  transfer: 'pink',
   delivered: 'teal',
   due: 'pink',
   opened: 'lavender',

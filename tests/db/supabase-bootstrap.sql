@@ -56,6 +56,7 @@ create table auth.users (
   aud text,
   role text,
   email text unique,
+  phone text unique,
   encrypted_password text,
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb default '{}'::jsonb,

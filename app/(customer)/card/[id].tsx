@@ -30,8 +30,18 @@ export default function CardDetailScreen() {
   useWalletRealtime();
   const { t, i18n } = useTranslation();
   const { id, name: paramName } = useLocalSearchParams<{ id: string; name?: string }>();
-  const { ready, getCard, sentCards, sessionsLeft, valueLeft, canRedeem, revealPartnerCode, markPartnerCodeUsed, reload } =
-    useCards();
+  const {
+    ready,
+    ownerId,
+    getCard,
+    sentCards,
+    sessionsLeft,
+    valueLeft,
+    canRedeem,
+    revealPartnerCode,
+    markPartnerCodeUsed,
+    reload,
+  } = useCards();
   // Seeded from the wallet on first render; the realtime effect and the
   // partner-code flow keep it fresh afterwards.
   const [card, setCard] = useState<GiftCard | null>(() => (id ? getCard(id) : null));
@@ -131,6 +141,9 @@ export default function CardDetailScreen() {
   // A gift bought for a future date is in the wallet but must not be spendable yet.
   const waiting = card ? isGiftWaiting(card) : false;
   const redeemable = card && !waiting ? canRedeem(card) : false;
+  // Only the current holder can pass a card on, and only while it still has
+  // something left to spend.
+  const transferable = Boolean(card && ownerId && card.claimed_by === ownerId && redeemable);
   const redeemValue = `tazella:card:${card?.id ?? ''}`;
   // A partner code is shown at the partner's store, so it gets no
   // "scanned in person" note; the product's own instructions still show.
@@ -297,6 +310,26 @@ export default function CardDetailScreen() {
         </Card>
       ) : null}
 
+      {transferable ? (
+        <Card tone="lavender" style={styles.sendCard}>
+          <View style={styles.sendHeader}>
+            <Glyph name="send" size={18} />
+            <Text style={styles.sendTitle}>{t('cards.sendGift')}</Text>
+          </View>
+          <Text style={styles.sendBody}>{t('cards.sendGiftBody')}</Text>
+          <Button
+            label={t('cards.sendGiftCta')}
+            variant="secondary"
+            onPress={() =>
+              router.push({
+                pathname: '/(customer)/transfer/[id]',
+                params: { id: card.id },
+              })
+            }
+          />
+        </Card>
+      ) : null}
+
       {showRedemption ? (
         <Card style={styles.redeemCard}>
           {isPartnerCode ? null : (
@@ -387,6 +420,10 @@ const styles = themedStyles(() => ({
   },
   infoCard: { gap: spacing.sm },
   redeemCard: { gap: spacing.xs },
+  sendCard: { gap: spacing.xs },
+  sendHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  sendTitle: { fontSize: fontSizes.md, fontWeight: '700', color: colors.text },
+  sendBody: { fontSize: fontSizes.sm, color: colors.textMuted, lineHeight: 20 },
   redeemLabel: {
     fontSize: fontSizes.sm,
     fontWeight: '700',

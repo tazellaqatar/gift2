@@ -22,6 +22,7 @@ import { GuestGate } from '@/src/components/GuestGate';
 import { PageHeader } from '@/src/components/PageHeader';
 import { Screen } from '@/src/components/Screen';
 import { SectionHeader } from '@/src/components/SectionHeader';
+import { Glyph } from '@/src/components/Glyph';
 import { ShowMore, usePaged } from '@/src/components/ShowMore';
 import { useCards } from '@/src/lib/cards';
 import { useBaskets } from '@/src/lib/baskets';
@@ -61,8 +62,20 @@ const FILTER_LABEL: Record<Filter, string> = {
 export default function GiftsScreen() {
   useThemeRefresh();
   const { t, i18n } = useTranslation();
-  const { ready, cards, receivedCards, sentCards, usableCards, entries, sessionsLeft, valueLeft, savedTotal, reload } =
-    useCards();
+  const {
+    ready,
+    ownerId,
+    cards,
+    receivedCards,
+    sentCards,
+    usableCards,
+    entries,
+    sessionsLeft,
+    valueLeft,
+    savedTotal,
+    canRedeem,
+    reload,
+  } = useCards();
   const { claimedBaskets, reload: reloadBaskets } = useBaskets();
   const { user } = useAuth();
   const [filter, setFilter] = useState<Filter>('all');
@@ -126,6 +139,13 @@ export default function GiftsScreen() {
   const waitingGifts = useMemo(() => usable.filter((card) => isGiftWaiting(card)), [usable]);
   const readyGifts = useMemo(() => usable.filter((card) => !isGiftWaiting(card)), [usable]);
   const readyCount = usableCards.filter((card) => !isGiftWaiting(card)).length;
+  const transferableCards = useMemo(
+    () =>
+      usableCards.filter(
+        (card) => ownerId && card.claimed_by === ownerId && !isGiftWaiting(card) && canRedeem(card),
+      ),
+    [usableCards, ownerId, canRedeem],
+  );
   const availableTotal = useMemo(
     () =>
       usableCards
@@ -254,6 +274,21 @@ export default function GiftsScreen() {
               </View>
             </View>
           </Card>
+
+          {transferableCards.length > 0 ? (
+            <Pressable
+              onPress={() => router.push('/(customer)/transfer' as never)}
+              accessibilityRole="button"
+              accessibilityLabel={t('wallet.sendGift')}
+              style={({ pressed }) => [styles.sendCta, pressed && styles.pressed]}
+            >
+              <View style={styles.sendCtaCopy}>
+                <Text style={styles.sendCtaTitle}>{t('wallet.sendGift')}</Text>
+                <Text style={styles.sendCtaBody}>{t('wallet.sendGiftBody')}</Text>
+              </View>
+              <Glyph name="arrowRight" size={18} color={colors.primaryDark} />
+            </Pressable>
+          ) : null}
 
           <ScrollView
             horizontal
@@ -560,6 +595,21 @@ const styles = themedStyles(() => ({
     color: colors.text,
   },
   totalCard: { gap: spacing.sm },
+  sendCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    backgroundColor: colors.lavenderTint,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  sendCtaCopy: { flex: 1, gap: 2 },
+  sendCtaTitle: { fontFamily: fonts.bold, fontSize: fontSizes.md, color: colors.text },
+  sendCtaBody: { fontFamily: fonts.regular, fontSize: fontSizes.xs, color: colors.textMuted, lineHeight: 18 },
+  pressed: { opacity: 0.88 },
   totalRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   totalCopy: { flex: 1, gap: 0 },
   totalLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.text },
