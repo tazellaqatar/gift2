@@ -986,7 +986,8 @@ export async function uploadVendorImage(formData: FormData): Promise<ImageAction
     return { ok: false, error: 'Only owners and managers can change the storefront images.' };
   }
 
-  const kind = str(formData, 'kind') === 'banner' ? 'banner' : 'logo';
+  const rawKind = str(formData, 'kind');
+  const kind = rawKind === 'banner' ? 'banner' : rawKind === 'card' ? 'card' : 'logo';
   const file = formData.get('file');
   if (!(file instanceof File)) {
     return { ok: false, error: 'Choose an image to upload.' };
@@ -1006,8 +1007,14 @@ export async function uploadVendorImage(formData: FormData): Promise<ImageAction
   const { data } = ctx.supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
   const publicUrl = data.publicUrl;
 
-  const column = kind === 'logo' ? 'logo_url' : 'banner_url';
-  const previous = kind === 'logo' ? ctx.vendor.logo_url : ctx.vendor.banner_url;
+  const column =
+    kind === 'logo' ? 'logo_url' : kind === 'banner' ? 'banner_url' : 'card_image_url';
+  const previous =
+    kind === 'logo'
+      ? ctx.vendor.logo_url
+      : kind === 'banner'
+        ? ctx.vendor.banner_url
+        : (ctx.vendor.card_image_url ?? null);
 
   const { error: updateError } = await ctx.supabase
     .from('vendors')
@@ -1027,14 +1034,22 @@ export async function uploadVendorImage(formData: FormData): Promise<ImageAction
   return { ok: true, url: publicUrl };
 }
 
-export async function removeVendorImage(kind: 'logo' | 'banner'): Promise<ImageActionResult> {
+export async function removeVendorImage(
+  kind: 'logo' | 'banner' | 'card',
+): Promise<ImageActionResult> {
   const ctx = await requireVendor();
   if (ctx.role === 'redemption_staff') {
     return { ok: false, error: 'Only owners and managers can change the storefront images.' };
   }
 
-  const column = kind === 'logo' ? 'logo_url' : 'banner_url';
-  const previous = kind === 'logo' ? ctx.vendor.logo_url : ctx.vendor.banner_url;
+  const column =
+    kind === 'logo' ? 'logo_url' : kind === 'banner' ? 'banner_url' : 'card_image_url';
+  const previous =
+    kind === 'logo'
+      ? ctx.vendor.logo_url
+      : kind === 'banner'
+        ? ctx.vendor.banner_url
+        : (ctx.vendor.card_image_url ?? null);
 
   const { error } = await ctx.supabase
     .from('vendors')

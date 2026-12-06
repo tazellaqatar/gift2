@@ -4,12 +4,14 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
 import { removeVendorImage, uploadVendorImage } from '@/lib/actions/vendor';
+import { removePartnerImage, uploadPartnerImage } from '@/lib/actions/partner';
 import { formatBytes, resizeImage } from '@/lib/image';
 
 const COPY = {
   en: {
     logo: 'Logo',
     banner: 'Banner',
+    card: 'Card image',
     choose: 'Choose an image',
     replace: 'Replace',
     remove: 'Remove',
@@ -23,11 +25,13 @@ const COPY = {
     wrongType: 'Choose a PNG, JPEG or WebP image.',
     hintLogo: 'A square logo, at least 400 by 400 pixels.',
     hintBanner: 'A wide banner, at least 1400 by 500 pixels.',
+    hintCard: 'The artwork on your business card in the app. At least 1000 by 600 pixels.',
     noImage: 'No image yet',
   },
   ar: {
     logo: 'الشعار',
     banner: 'الغلاف',
+    card: 'صورة البطاقة',
     choose: 'اختر صورة',
     replace: 'استبدال',
     remove: 'إزالة',
@@ -41,6 +45,7 @@ const COPY = {
     wrongType: 'اختر صورة بصيغة PNG أو JPEG أو WebP.',
     hintLogo: 'شعار مربع، لا يقل عن 400 في 400 بكسل.',
     hintBanner: 'غلاف عريض، لا يقل عن 1400 في 500 بكسل.',
+    hintCard: 'الصورة الظاهرة على بطاقة نشاطك في التطبيق. لا تقل عن 1000 في 600 بكسل.',
     noImage: 'لا توجد صورة بعد',
   },
 };
@@ -49,10 +54,13 @@ export function VendorImageUpload({
   kind,
   currentUrl,
   locale = 'en',
+  scope = 'vendor',
 }: {
-  kind: 'logo' | 'banner';
+  kind: 'logo' | 'banner' | 'card';
   currentUrl: string | null;
   locale?: 'en' | 'ar';
+  /** Which dashboard the upload belongs to; picks the matching server action. */
+  scope?: 'vendor' | 'partner';
 }) {
   const copy = COPY[locale];
   const router = useRouter();
@@ -98,7 +106,10 @@ export function VendorImageUpload({
     const formData = new FormData();
     formData.append('kind', kind);
     formData.append('file', pending, pending.name || `${kind}.jpg`);
-    const result = await uploadVendorImage(formData);
+    const result =
+      scope === 'partner'
+        ? await uploadPartnerImage(formData)
+        : await uploadVendorImage(formData);
     setStatus('idle');
     if (result?.ok) {
       setPending(null);
@@ -113,7 +124,8 @@ export function VendorImageUpload({
   async function remove() {
     setStatus('uploading');
     setMessage(null);
-    const result = await removeVendorImage(kind);
+    const result =
+      scope === 'partner' ? await removePartnerImage(kind) : await removeVendorImage(kind);
     setStatus('idle');
     if (result?.ok) {
       setPending(null);
@@ -130,8 +142,10 @@ export function VendorImageUpload({
   return (
     <div className="image-upload">
       <div className="image-upload-head">
-        <span className="strong">{isLogo ? copy.logo : copy.banner}</span>
-        <span className="small muted">{isLogo ? copy.hintLogo : copy.hintBanner}</span>
+        <span className="strong">{kind === 'card' ? copy.card : isLogo ? copy.logo : copy.banner}</span>
+        <span className="small muted">
+          {kind === 'card' ? copy.hintCard : isLogo ? copy.hintLogo : copy.hintBanner}
+        </span>
       </div>
 
       <div className={`image-preview ${isLogo ? 'logo' : 'banner'}`}>

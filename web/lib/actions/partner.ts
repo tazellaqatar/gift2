@@ -18,7 +18,8 @@ export async function uploadPartnerImage(formData: FormData): Promise<{ ok: bool
     return { ok: false, error: 'Analysts have read-only access.' };
   }
 
-  const kind = str(formData, 'kind') === 'banner' ? 'banner' : 'logo';
+  const rawKind = str(formData, 'kind');
+  const kind = rawKind === 'banner' ? 'banner' : rawKind === 'card' ? 'card' : 'logo';
   const file = formData.get('file');
   if (!(file instanceof File)) {
     return { ok: false, error: 'Choose an image to upload.' };
@@ -38,8 +39,14 @@ export async function uploadPartnerImage(formData: FormData): Promise<{ ok: bool
   const { data } = ctx.supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
   const publicUrl = data.publicUrl;
 
-  const column = kind === 'logo' ? 'logo_url' : 'banner_url';
-  const previous = kind === 'logo' ? ctx.partner.logo_url : ctx.partner.banner_url;
+  const column =
+    kind === 'logo' ? 'logo_url' : kind === 'banner' ? 'banner_url' : 'card_image_url';
+  const previous =
+    kind === 'logo'
+      ? ctx.partner.logo_url
+      : kind === 'banner'
+        ? ctx.partner.banner_url
+        : (ctx.partner.card_image_url ?? null);
 
   const { error: updateError } = await ctx.supabase
     .from('enterprise_partners')
@@ -70,14 +77,22 @@ export async function uploadPartnerImage(formData: FormData): Promise<{ ok: bool
   return { ok: true, url: publicUrl };
 }
 
-export async function removePartnerImage(kind: 'logo' | 'banner'): Promise<{ ok: boolean; error?: string }> {
+export async function removePartnerImage(
+  kind: 'logo' | 'banner' | 'card',
+): Promise<{ ok: boolean; error?: string }> {
   const ctx = await requireEnterprise();
   if (ctx.role === 'analyst') {
     return { ok: false, error: 'Analysts have read-only access.' };
   }
 
-  const column = kind === 'logo' ? 'logo_url' : 'banner_url';
-  const previous = kind === 'logo' ? ctx.partner.logo_url : ctx.partner.banner_url;
+  const column =
+    kind === 'logo' ? 'logo_url' : kind === 'banner' ? 'banner_url' : 'card_image_url';
+  const previous =
+    kind === 'logo'
+      ? ctx.partner.logo_url
+      : kind === 'banner'
+        ? ctx.partner.banner_url
+        : (ctx.partner.card_image_url ?? null);
 
   const { error } = await ctx.supabase
     .from('enterprise_partners')

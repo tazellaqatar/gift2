@@ -45,6 +45,7 @@ export interface Vendor {
   description: string | null;
   logo_url: string | null;
   banner_url: string | null;
+  card_image_url?: string | null;
   status: VendorStatus;
   commission_bps: number;
   max_unredeemed_minor: number;
@@ -245,6 +246,7 @@ export interface EnterprisePartner {
   notes: string | null;
   logo_url: string | null;
   banner_url: string | null;
+  card_image_url?: string | null;
   status: string;
   commission_bps: number;
   legal_name: string | null;

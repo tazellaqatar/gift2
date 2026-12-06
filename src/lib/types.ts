@@ -314,6 +314,8 @@ export interface MarketplaceBusiness {
   slug: string | null;
   logo_url: string | null;
   banner_url: string | null;
+  /** Business-uploaded tile artwork; falls back to the logo monogram. */
+  card_image_url?: string | null;
   city: string | null;
   area: string | null;
   rating: number | null;

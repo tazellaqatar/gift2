@@ -180,6 +180,11 @@ export default async function VendorSettingsPage({
                   currentUrl={vendor.banner_url ?? null}
                   locale={locale}
                 />
+                <VendorImageUpload
+                  kind="card"
+                  currentUrl={vendor.card_image_url ?? null}
+                  locale={locale}
+                />
               </div>
             </div>
           </section>

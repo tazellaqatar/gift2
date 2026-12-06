@@ -29,7 +29,11 @@ export function MerchantTile({ business, index = 0, onPress, width, style }: Mer
   const { t } = useTranslation();
   const tone = colors[TONES[index % TONES.length]];
   const [logoFailed, setLogoFailed] = useState(false);
+  const [cardFailed, setCardFailed] = useState(false);
   const showLogo = Boolean(business.logo_url) && !logoFailed;
+  // A business that uploaded its own tile artwork gets it full-bleed instead
+  // of the colour field; anything broken falls back to the default card.
+  const showCard = Boolean(business.card_image_url) && !cardFailed;
   const initial = business.name.trim().charAt(0).toUpperCase() || '•';
   const KindIcon = business.business_kind === 'partner' ? CreditCard : Store;
 
@@ -46,30 +50,53 @@ export function MerchantTile({ business, index = 0, onPress, width, style }: Mer
       ]}
     >
       <View style={styles.edge}>
-        <View style={[styles.card, { backgroundColor: tone }]}>
-          <View pointerEvents="none" style={styles.waveBack} />
-          <View pointerEvents="none" style={styles.waveFront} />
-          <View style={styles.kind}>
-            <KindIcon size={14} color={colors.ink} strokeWidth={2.2} />
-          </View>
-          <View style={styles.art}>
-            <View style={styles.plate}>
-              {showLogo ? (
-                <Image
-                  source={business.logo_url}
-                  style={styles.logo}
-                  contentFit="contain"
-                  cachePolicy="memory-disk"
-                  transition={120}
-                  onError={() => setLogoFailed(true)}
-                />
-              ) : (
-                <Text style={styles.monogram} numberOfLines={1}>
-                  {initial}
-                </Text>
-              )}
+        <View
+          style={[
+            styles.card,
+            showCard && styles.cardArt,
+            { backgroundColor: showCard ? colors.surfaceAlt : tone },
+          ]}
+        >
+          {showCard ? (
+            // Full-bleed card artwork: a landscape frame matched to the
+            // uploaded art, so it fills the card with almost no cropping.
+            <View style={styles.cardImageWrap}>
+              <Image
+                source={business.card_image_url}
+                style={styles.cardImage}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={140}
+                onError={() => setCardFailed(true)}
+              />
             </View>
-          </View>
+          ) : (
+            <>
+              <View pointerEvents="none" style={styles.waveBack} />
+              <View pointerEvents="none" style={styles.waveFront} />
+              <View style={styles.art}>
+                <View style={styles.plate}>
+                  {showLogo ? (
+                    <Image
+                      source={business.logo_url}
+                      style={styles.logo}
+                      contentFit="contain"
+                      cachePolicy="memory-disk"
+                      transition={120}
+                      onError={() => setLogoFailed(true)}
+                    />
+                  ) : (
+                    <Text style={styles.monogram} numberOfLines={1}>
+                      {initial}
+                    </Text>
+                  )}
+                </View>
+              </View>
+              <View style={styles.kind}>
+                <KindIcon size={14} color={colors.ink} strokeWidth={2.2} />
+              </View>
+            </>
+          )}
           <View style={styles.footer}>
             <Text style={styles.name} numberOfLines={1}>
               {business.name}
@@ -102,6 +129,10 @@ const styles = themedStyles(() => ({
     minHeight: 156,
     justifyContent: 'flex-end',
   },
+  cardImageWrap: { width: '100%', aspectRatio: 1.5, overflow: 'hidden' },
+  cardImage: { width: '100%', height: '100%' },
+  // Artwork mode: the image sets the card's shape; no fixed text-card height.
+  cardArt: { minHeight: 0 },
   // Two pale arcs, so the colour field has the reference's soft wave rather
   // than reading as a flat block.
   waveBack: {

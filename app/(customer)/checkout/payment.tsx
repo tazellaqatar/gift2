@@ -89,6 +89,7 @@ export default function PaymentScreen() {
   }
 
   function chooseGift() {
+    if (!draft.offerId) return;
     if (!draft.recipient || (user && draft.recipient.id === user.id)) {
       router.push({
         pathname: '/(customer)/gift/[id]/design',

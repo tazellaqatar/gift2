@@ -147,8 +147,13 @@ export default async function EnterpriseSettingsPage({
               {t.storefrontImagesBody}
             </p>
             <div style={{ display: 'grid', gap: 16 }}>
-              <VendorImageUpload kind="logo" currentUrl={partner.logo_url} />
-              <VendorImageUpload kind="banner" currentUrl={partner.banner_url} />
+              <VendorImageUpload kind="logo" currentUrl={partner.logo_url} scope="partner" />
+              <VendorImageUpload kind="banner" currentUrl={partner.banner_url} scope="partner" />
+              <VendorImageUpload
+                kind="card"
+                currentUrl={partner.card_image_url ?? null}
+                scope="partner"
+              />
             </div>
           </div>
         </section>

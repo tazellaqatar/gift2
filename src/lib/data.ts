@@ -310,7 +310,7 @@ export async function listVendorLocations(vendorId: string): Promise<BusinessLoc
 
 /** Business fields every catalog screen reads. Avoids `select *` on a view. */
 const BUSINESS_COLUMNS =
-  'id, business_kind, name, slug, logo_url, banner_url, city, area, rating, description, status, is_featured, gift_count';
+  'id, business_kind, name, slug, logo_url, banner_url, card_image_url, city, area, rating, description, status, is_featured, gift_count';
 
 /** Seeds one business record without touching the directory cache. */
 export function primeBusiness(business: MarketplaceBusiness): void {
