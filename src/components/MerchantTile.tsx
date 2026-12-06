@@ -116,12 +116,12 @@ export function MerchantTile({ business, index = 0, onPress, width, style }: Mer
 const styles = themedStyles(() => ({
   // A wrapping grid gets two per row; a shared flex put every tile on one line.
   wrap: { flexGrow: 0, flexShrink: 0, flexBasis: '47%' },
+  // Sticker frame with no lip: the border hugs the card on every side.
   edge: {
     borderRadius: radii.lg,
     borderWidth: 2,
     borderColor: colors.border,
-    backgroundColor: colors.border,
-    paddingBottom: 5,
+    overflow: 'hidden',
   },
   card: {
     borderRadius: radii.lg - 2,
@@ -129,10 +129,11 @@ const styles = themedStyles(() => ({
     minHeight: 156,
     justifyContent: 'flex-end',
   },
-  cardImageWrap: { width: '100%', aspectRatio: 1.5, overflow: 'hidden' },
+  cardImageWrap: { flex: 1, width: '100%', minHeight: 96, overflow: 'hidden' },
   cardImage: { width: '100%', height: '100%' },
-  // Artwork mode: the image sets the card's shape; no fixed text-card height.
-  cardArt: { minHeight: 0 },
+  // Artwork mode: the image absorbs any extra row height, so no strip is left
+  // uncovered when the grid stretches the card.
+  cardArt: { minHeight: 156 },
   // Two pale arcs, so the colour field has the reference's soft wave rather
   // than reading as a flat block.
   waveBack: {
